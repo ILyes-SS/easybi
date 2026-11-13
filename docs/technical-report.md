@@ -23,6 +23,12 @@ on any dataset.
 | The engine proposes the fixes | Each quality issue comes with its possible steps, the recommended one first. The interface only draws buttons, so a new kind of fix needs no interface code. |
 | A step is validated before it is saved | The web app runs the new list of steps through the engine first. A recipe that does not fit a file is refused with an explanation instead of breaking the dataset. |
 | Fill values are computed at run time | "Fill with the median" stores the method, not the number, so a replayed recipe uses the new file's median. |
+| A widget is a description, not a picture | A chart is stored as `{chart, x, y, agg, groupBy...}`. The engine computes its numbers on demand, so a dashboard always reflects the current prepared data and can be recomputed on a new file. |
+| One engine call per dashboard | `/dashboard-data` receives all widgets and filters at once: the file is read and prepared a single time. |
+| A broken widget returns an error, not an exception | If a column disappears (a new recipe, a new file), that card explains why and the rest of the dashboard still works. |
+| Filters are applied in the engine, before aggregation | Every chart and KPI is computed on the same filtered rows, so they always agree. |
+| ECharts, wrapped in one small component | Hover, zoom and click events are built in. `to-option.ts` is the only file that knows how each chart type is drawn. |
+| A fixed, validated colour palette | Eight colours in a fixed order checked for colour-blind readers, with separate light and dark values. The user picks among them; series are never coloured arbitrarily. |
 | A recipe is a copy of the steps | Editing a dataset after saving does not silently change a recipe other files rely on. |
 | Column roles, not column names | Every feature asks "which columns are dates / measures / categories?" instead of expecting specific names. This is what makes the app generic. |
 | One service layer in the web app | Pages, API routes and (later) the MCP server call the same functions in `web/src/lib/services`, so nothing is implemented twice. |
@@ -70,7 +76,11 @@ then reloads its report, now computed on the prepared data.
 
 A step: `{ "id": "…", "type": "fill_missing", "params": { "column": "Région", "method": "constant", "value": "Unknown" }, "inputs": ["<id of previous step>"] }`
 
-*(planned)* `Dashboard`, `MlModel`.
+| `Dashboard` | name, datasetId (deleted with its dataset), widgets, ownerId, createdAt, updatedAt |
+
+A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région", "chart": "bar", "x": "Région", "y": "Quantité", "agg": "sum", "groupBy": null, "dateUnit": "auto", "color": 0 }`
+
+*(planned)* `MlModel`.
 
 ## 4. Implemented functions
 
@@ -82,13 +92,16 @@ A step: `{ "id": "…", "type": "fill_missing", "params": { "column": "Région",
 | 3 | Data preparation: one-click fixes, steps with undo, saved recipes | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/components/prepare` |
 | 4 | Recipe replay on a new file | Data part done (apply a saved recipe to another dataset); dashboard part planned (milestone 3) | `applyRecipe` in `web/src/lib/services/preparation.ts` |
 | 10 | Export prepared data as CSV / Excel | Done (dashboard export planned, milestone 3) | `engine/api/main.py` `/export` |
-| 6-10, 14 | Dashboards, charts, filters, export, templates | Planned (milestone 3) | |
+| 7 | Chart builder: type (bar, line, area, pie, scatter, histogram), axes, grouping, aggregation, date grouping, colour; hover and zoom | Done (click-to-filter planned) | `engine/pybi/charts.py`, `web/src/components/dashboard/widget-builder.tsx`, `web/src/components/charts` |
+| 8 | KPI cards | Done. Dashboard-wide filters: computed by the engine and tested; interface planned | `engine/pybi/charts.py` `apply_filters`, `kpi_value` |
+| 10 | Save, reload dashboards | Done (saved on every change). Duplicate and PDF/HTML export planned | `web/src/lib/services/dashboards.ts` |
+| 6, 9, 14 | Auto-dashboard, drag-and-drop layout, templates | Planned (rest of milestone 3) | |
 | 11-13 | ML wizard, what-if, forecasting | Planned (milestone 4) | |
 | 15 | MCP server | Planned (milestone 5) | |
 
 ## 5. Evidence that it works on different datasets
 
-### Automated tests (`cd engine && uv run pytest`): 18 passed
+### Automated tests (`cd engine && uv run pytest`): 25 passed
 
 | Dataset | Domain | Format detected | Rows | Roles detected correctly | Issues found |
 |---|---|---|---|---|---|
@@ -109,7 +122,24 @@ Preparation, on each of the three datasets:
 | Bad steps (unknown type, missing column, wrong parameters) | Refused with a clear message |
 | `/profile` with steps, `/export` as CSV and Excel | 1,215 → 1,200 rows on `sales.csv`; exported files re-read correctly, accents intact |
 
+Charts (7 tests): bar totals compared with a plain pandas `groupby` on `sales.csv`;
+monthly line in time order with 24 points; one series per machine on
+`sensors.json` (45 days x 3 machines); scatter, histogram and KPI on
+`students.xlsx`; value, range and date filters; a dashboard with a deleted
+column and a text column used as a value returns two explained errors and one
+correct KPI.
+
 ### Manual check in the browser
+
+Dashboards: on `sales.csv`, a dashboard with five charts (bar, grouped monthly
+line, pie, scatter, histogram) and two indicators was built through the chart
+builder, renamed, reloaded (everything persisted), edited (axis, colour, title)
+and one chart deleted. On `students.xlsx` and `sensors.json`, the default chart
+and indicator worked without choosing anything. Checked in dark mode and at phone
+width. Deleting a dataset removed its dashboards.
+
+- *Screenshot placeholder: chart builder with live preview*
+- *Screenshot placeholder: sales dashboard, light and dark*
 
 Preparation on `sales.csv`: five clicks on the recommended fixes took the report
 from 5 issues to "No quality problems found" (1,215 → 1,200 rows). Undo restored
@@ -140,3 +170,5 @@ dark mode, desktop and phone width).
 - Fixes exist for the issues the report detects (duplicates, missing values, outliers, empty or constant columns). There is no free-form step such as "rename a column" yet.
 - After capping or removing outliers, the report may flag a few new, milder ones: the "normal range" is recomputed on the cleaned data.
 - Saved recipes cannot be renamed or deleted from the interface yet.
+- Charts show at most 20 categories (the largest), 8 coloured series and 2,000 scatter points; a pie groups everything after 7 slices as "Other".
+- The default calculation of a new chart is a sum, which is not meaningful for every measure (a temperature should be averaged); the user changes it in the builder.

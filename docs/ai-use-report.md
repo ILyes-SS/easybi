@@ -216,3 +216,59 @@ means later edits to a dataset cannot silently change a recipe used elsewhere.
 ### My verification
 
 - *To complete (restart `./dev.sh`, redo the demo-guide steps 5 to 12 myself, read `steps.py` and `preparation.ts`).*
+
+---
+
+## Entry 4 — Double-click bug, merge, and first half of milestone 3: dashboards and chart builder
+
+### Prompt
+
+> double clicking on save recipe button wil insert it twice so fix that , you can
+> merge to main, then impement the next milestone
+
+### Generated output
+
+| Area | Files | What it does |
+|---|---|---|
+| Bug fix | `web/src/lib/use-action.ts` | A second click while a call is running is ignored. The fix is in the helper every action button uses, so it covers all of them, not only "Save recipe" |
+| Git | | `main` fast-forwarded to milestone 2; work continues on `milestone-3-dashboards` |
+| Engine: charts | `engine/pybi/charts.py`, `/dashboard-data` | Filters, chart series for six chart types, KPI values; per-widget errors |
+| Tests | `engine/tests/test_charts.py` | 7 new tests on the three datasets |
+| Database | `web/prisma/` | `Dashboard` table |
+| Web: services and API | `web/src/lib/services/dashboards.ts`, `web/src/app/api/dashboards/` | Create, rename, save widgets, delete, compute |
+| Web: charts | `web/src/components/charts/`, `web/src/lib/dashboard/` | ECharts wrapper, `toOption`, widget types, defaults, palette |
+| Web: interface | `web/src/components/dashboard/`, `web/src/app/dashboards/` | Dashboard page, chart builder with live preview, KPI cards, dashboard lists |
+
+As agreed in the plan, the AI stopped here for a checkpoint. Still to do in
+milestone 3: filter controls, click-to-filter, drag-and-drop layout, duplicate,
+auto-dashboard, templates, recipe replay with dashboard, PDF/HTML export.
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| Double click: the button is only disabled after React re-renders, and the second click arrives before that | Reasoning from my bug report | An immediate flag (`useRef`) checked before any call |
+| Range filter compared against a stale copy of the column | A pandas warning in the test output | Read the column again after each filter |
+| Dashboard histogram had empty gaps for a column with 8 distinct values (the problem I reported on the quality report) | Screenshot review | Reuse the quality report's `number_distribution` |
+| Dashboard wider than the screen on a phone | Automated check at 390 px | Cards allowed to shrink (`min-w-0`) |
+| Default scatter plot used the row identifier as an axis | Trying the builder on `students.xlsx` | Only measures are offered for number axes |
+| Default chart put dates on a bar chart and categories on a line chart | Same | Bar starts on a category; switching to line/area moves to the date column |
+
+### How the AI verified the results
+
+- `uv run pytest`: 25 passed. Type check, ESLint and production build: no errors.
+- Chart colours come from a palette documented as validated for colour-blind
+  readers in light and dark mode; the AI did not re-run that validation itself.
+- Browser session on a separate copy of the app with a local database: see
+  "Manual check in the browser" in the technical report. The double click was
+  checked on "New dashboard" (one dashboard created), not on "Save recipe" itself;
+  both use the same helper.
+- Not verified by the AI: the new migration on the Neon database.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete (restart `./dev.sh`, double-click "Save as recipe", build a dashboard on each dataset, read `charts.py` and `to-option.ts`).*

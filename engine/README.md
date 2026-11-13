@@ -9,6 +9,7 @@ on and nothing is remembered. It never accesses the database.
 | `pybi/roles.py` | Decide what each column is: date, measure, category, identifier, free text |
 | `pybi/profiling.py` | Quality report: missing values, duplicates, outliers, distributions, issues |
 | `pybi/steps.py` | Preparation steps and `apply_steps`, which runs a recipe on a table |
+| `pybi/charts.py` | Dashboard numbers: filters, chart series (bar, line, area, pie, scatter, histogram), KPI values |
 | `api/main.py` | FastAPI routes. Thin: they only call `pybi` |
 | `tests/` | pytest suite run on the files in `../datasets` |
 

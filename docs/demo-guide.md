@@ -1,6 +1,6 @@
 # PyBI Studio — Demo guide
 
-> Completed after each milestone. Currently covers milestones 1 and 2.
+> Completed after each milestone. Currently covers milestones 1, 2 and the first half of 3.
 
 ## Before the demo
 
@@ -24,9 +24,12 @@
 | 10 | Upload `sales.csv` again (as "next month"), "Apply a recipe" | "Same cleaning in one click. The median is recomputed on the new file." |
 | 11 | On `students.xlsx`, apply the sales recipe | "It is refused with an explanation, and nothing is changed." |
 | 12 | Click Download CSV / Excel | "The prepared data can leave the app at any time." |
-| 13 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
-| 14 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
-| 15 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
+| 13 | On the dataset page, click "New dashboard", then "Add a chart" | "A sensible chart is proposed straight away: the first measure by the first category. The preview is computed by the Python engine on every change." |
+| 14 | Switch to Line: the axis moves to the date. Choose "Group dates by: month", "Split by colour: Catégorie" | "Type, axes, calculation, grouping and colour are all choices, not code. Hover for values; long axes can be zoomed." |
+| 15 | Save; add a pie, a histogram and two indicators | "Every change is saved immediately. Reload the page: it is all still there." |
+| 16 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
+| 17 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
+| 18 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
 
 ## Key code to explain
 
@@ -44,6 +47,13 @@
 | What happens when I click a fix? | `web/src/components/prepare/fix-button.tsx` → `web/src/app/api/datasets/[id]/steps/route.ts` → `addStep` in `web/src/lib/services/preparation.ts` |
 | Why can a bad recipe not break a dataset? | `web/src/lib/services/preparation.ts` → `saveSteps` |
 | How does undo work? | `web/src/lib/services/preparation.ts` → `undoLastStep` |
+| How are a chart's numbers computed? | `engine/pybi/charts.py` → `grouped_chart` (one `groupby`, or a `pivot_table` when split by colour) |
+| How do filters work? | `engine/pybi/charts.py` → `apply_filters` |
+| Why does one broken chart not break the dashboard? | `engine/pybi/charts.py` → `widget_data` |
+| How does a description become a drawing? | `web/src/components/charts/to-option.ts` → `toOption` |
+| What is stored for a chart? | `web/src/lib/dashboard/types.ts` → `ChartWidget` |
+| How is the first chart chosen for any dataset? | `web/src/lib/dashboard/defaults.ts` → `defaultChart`, `withChartType` |
+| How is a change saved? | `web/src/components/dashboard/dashboard-view.tsx` → `change` |
 | What happens on upload? | `web/src/lib/services/datasets.ts` → `importDataset` |
 | How does the web app call Python? | `web/src/lib/engine/client.ts` → `profileFile` |
 
@@ -60,6 +70,11 @@
 | "Offer another fix for missing values" | `engine/pybi/profiling.py`, `missing_value_fixes`: add a `fix(...)` line. No interface change needed |
 | "Recommend the average instead of the median" | Same function: swap the order of the two lines (the first fix is the recommended one) |
 | "Change the default recipe name" | `web/src/components/prepare/step-list.tsx`: `defaultName` |
+| "Add a calculation" (e.g. standard deviation) | `engine/pybi/charts.py`: add `"std"` to `AGGREGATIONS`; `web/src/lib/dashboard/types.ts`: add it to `Aggregation` and `AGGREGATION_LABELS` |
+| "Show 10 categories instead of 20" | `engine/pybi/charts.py`: `MAX_CATEGORIES` |
+| "Make bars square / lines thicker" | `web/src/components/charts/to-option.ts`: `borderRadius`, `lineStyle.width` |
+| "Change a chart colour" | `web/src/lib/dashboard/palette.ts` (keep light and dark in step) |
+| "Change the default chart" | `web/src/lib/dashboard/defaults.ts`: `defaultChart` |
 | "Change the accent colour" | `web/src/app/globals.css`: `--primary` (light and `.dark`) |
 | "Raise the 50 MB limit" | `web/src/lib/services/datasets.ts`: `MAX_SIZE_BYTES` |
 
