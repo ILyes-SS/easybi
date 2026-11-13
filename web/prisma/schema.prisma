@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Database schema. Only metadata lives here: the rows of a dataset stay in
+// the uploaded file, which is stored on disk (see src/lib/storage.ts).
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +8,18 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+/// One uploaded file.
+model Dataset {
+  id            String   @id @default(cuid())
+  name          String
+  fileName      String // original file name, shown to the user
+  storageKey    String // name of the stored copy (never the user's file name)
+  sizeBytes     Int
+  rowCount      Int
+  columns       Json // [{ name, type, role }] as detected by the engine
+  importOptions Json // separator, encoding... detected at import, reused on every read
+  ownerId       String? // empty for now; will hold the user once accounts exist
+  createdAt     DateTime @default(now())
 }
