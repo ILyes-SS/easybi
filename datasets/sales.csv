@@ -1,0 +1,1216 @@
+N° commande;Date;Région;Catégorie;Canal;Quantité;Remise (%);Chiffre d'affaires;Satisfaction client
+CMD-00381;04/01/2023;Sud;Alimentation;En ligne;4.0;0;38,15;4.0
+CMD-00773;04/01/2023;Est;Vêtements;Boutique;2.0;10;79,42;3.0
+CMD-00901;04/01/2023;Centre;Vêtements;En ligne;6.0;20;256,05;5.0
+CMD-00845;04/01/2023;Centre;Électronique;En ligne;6.0;0;2 021,51;2.0
+CMD-00846;04/01/2023;Ouest;Vêtements;Boutique;4.0;5;179,70;5.0
+CMD-00465;05/01/2023;Centre;Mobilier;En ligne;7.0;0;1 322,41;2.0
+CMD-00104;06/01/2023;Centre;Alimentation;En ligne;8.0;10;83,02;2.0
+CMD-01190;06/01/2023;Centre;Électronique;En ligne;5.0;0;1 739,47;
+CMD-00575;06/01/2023;Est;Vêtements;En ligne;4.0;5;229,58;1.0
+CMD-00707;06/01/2023;Ouest;Vêtements;Boutique;6.0;0;402,80;5.0
+CMD-01175;07/01/2023;Centre;Vêtements;Boutique;3.0;0;157,61;
+CMD-00303;08/01/2023;Nord;Électronique;En ligne;5.0;0;1 977,64;1.0
+CMD-01070;08/01/2023;Centre;Alimentation;Revendeur;4.0;20;41,16;3.0
+CMD-00790;09/01/2023;Nord;Électronique;Boutique;5.0;0;1 603,26;
+CMD-00801;09/01/2023;Ouest;Vêtements;Boutique;4.0;10;177,25;3.0
+CMD-01038;11/01/2023;Ouest;Alimentation;En ligne;4.0;0;50,72;5.0
+CMD-00839;11/01/2023;Nord;Alimentation;En ligne;3.0;0;30,54;5.0
+CMD-01121;11/01/2023;Nord;Électronique;Boutique;5.0;5;805,49;
+CMD-00410;11/01/2023;Centre;Vêtements;En ligne;1.0;0;51,14;5.0
+CMD-00889;12/01/2023;Ouest;Alimentation;Revendeur;6.0;0;71,34;2.0
+CMD-00415;14/01/2023;Sud;Mobilier;Boutique;3.0;0;456,26;3.0
+CMD-00478;14/01/2023;Est;Vêtements;Boutique;5.0;0;202,51;3.0
+CMD-00233;15/01/2023;Est;Mobilier;Boutique;7.0;10;1 014,80;1.0
+CMD-00540;16/01/2023;Ouest;Vêtements;Revendeur;5.0;0;238,82;2.0
+CMD-00300;16/01/2023;Nord;Vêtements;Revendeur;8.0;10;289,81;1.0
+CMD-00369;17/01/2023;;Vêtements;En ligne;5.0;10;180,48;1.0
+CMD-00170;17/01/2023;Centre;Vêtements;Revendeur;3.0;20;112,92;4.0
+CMD-00272;17/01/2023;Ouest;Électronique;En ligne;1.0;0;323,72;2.0
+CMD-01167;17/01/2023;Nord;Alimentation;Boutique;5.0;10;49,21;5.0
+CMD-00821;18/01/2023;Centre;Alimentation;Revendeur;6.0;0;74,05;1.0
+CMD-00429;19/01/2023;Centre;Alimentation;En ligne;6.0;10;77,29;3.0
+CMD-01180;19/01/2023;Nord;Vêtements;Boutique;1.0;0;47,72;1.0
+CMD-00454;19/01/2023;Nord;Électronique;Boutique;7.0;0;1 903,69;2.0
+CMD-00830;22/01/2023;Nord;Vêtements;En ligne;8.0;0;382,09;3.0
+CMD-00138;23/01/2023;;Mobilier;Boutique;5.0;0;1 004,66;5.0
+CMD-00787;24/01/2023;Nord;Alimentation;En ligne;3.0;10;29,12;
+CMD-00385;24/01/2023;Ouest;Électronique;Boutique;7.0;0;2 475,47;4.0
+CMD-00663;26/01/2023;Sud;Mobilier;Boutique;3.0;0;373,16;5.0
+CMD-00147;26/01/2023;Est;Mobilier;En ligne;4.0;20;543,64;3.0
+CMD-00844;27/01/2023;Centre;Électronique;En ligne;4.0;0;1 670,53;2.0
+CMD-00970;27/01/2023;Est;Vêtements;En ligne;2.0;0;82,09;2.0
+CMD-00117;28/01/2023;Est;Vêtements;Boutique;3.0;0;122,95;1.0
+CMD-00328;28/01/2023;Est;Alimentation;Revendeur;2.0;0;30,96;
+CMD-00870;30/01/2023;Centre;Électronique;Boutique;6.0;0;1 829,26;3.0
+CMD-00902;31/01/2023;Nord;Alimentation;Boutique;5.0;0;63,48;4.0
+CMD-01099;31/01/2023;Centre;Alimentation;En ligne;3.0;0;33,38;2.0
+CMD-01019;31/01/2023;Ouest;Alimentation;En ligne;6.0;0;72,69;3.0
+CMD-00250;31/01/2023;Sud;Alimentation;En ligne;2.0;10;;3.0
+CMD-00817;01/02/2023;Nord;Vêtements;En ligne;4.0;0;223,75;3.0
+CMD-00056;01/02/2023;Centre;Mobilier;En ligne;4.0;5;773,10;
+CMD-00562;01/02/2023;Nord;Vêtements;Boutique;4.0;20;135,11;4.0
+CMD-01110;02/02/2023;Est;Mobilier;En ligne;4.0;0;770,80;1.0
+CMD-00397;02/02/2023;Nord;Vêtements;En ligne;1.0;5;40,16;1.0
+CMD-00811;02/02/2023;Ouest;Alimentation;Boutique;1.0;0;14,04;2.0
+CMD-00352;02/02/2023;Est;Électronique;En ligne;2.0;10;728,14;4.0
+CMD-00574;05/02/2023;Ouest;Alimentation;Revendeur;3.0;20;32,47;4.0
+CMD-00699;06/02/2023;Sud;Alimentation;En ligne;1.0;0;11,94;2.0
+CMD-00584;07/02/2023;Nord;Électronique;En ligne;7.0;5;2 085,87;1.0
+CMD-00848;07/02/2023;Est;Vêtements;Boutique;2.0;10;74,76;1.0
+CMD-00546;08/02/2023;Nord;Mobilier;En ligne;3.0;0;634,91;4.0
+CMD-00887;08/02/2023;Centre;Alimentation;Boutique;5.0;5;51,85;3.0
+CMD-00898;09/02/2023;Centre;Vêtements;Revendeur;4.0;0;161,99;
+CMD-01026;10/02/2023;Ouest;Alimentation;En ligne;4.0;5;48,17;
+CMD-00542;10/02/2023;Centre;Alimentation;Boutique;7.0;0;94,37;3.0
+CMD-01021;10/02/2023;Centre;Électronique;En ligne;5.0;10;1 260,84;4.0
+CMD-00858;11/02/2023;Nord;Vêtements;Revendeur;1.0;0;57,82;2.0
+CMD-00150;12/02/2023;Ouest;Alimentation;En ligne;8.0;0;74,36;4.0
+CMD-01136;12/02/2023;Sud;Alimentation;Revendeur;4.0;10;50,40;2.0
+CMD-00619;14/02/2023;Ouest;Vêtements;En ligne;5.0;0;192,58;2.0
+CMD-00036;16/02/2023;Ouest;Électronique;Boutique;4.0;20;856,52;5.0
+CMD-00279;17/02/2023;Ouest;Vêtements;Revendeur;2.0;10;64,16;5.0
+CMD-00518;18/02/2023;Sud;Alimentation;En ligne;2.0;10;23,95;1.0
+CMD-01035;18/02/2023;Est;Alimentation;Revendeur;1.0;0;14,04;1.0
+CMD-00045;19/02/2023;Est;Vêtements;En ligne;8.0;0;406,09;1.0
+CMD-00387;19/02/2023;Est;Mobilier;En ligne;3.0;5;403,14;4.0
+CMD-00899;21/02/2023;Nord;Mobilier;En ligne;2.0;0;357,84;5.0
+CMD-01022;22/02/2023;Sud;Vêtements;En ligne;8.0;0;;5.0
+CMD-00659;22/02/2023;Centre;Vêtements;En ligne;5.0;0;192,56;3.0
+CMD-00069;25/02/2023;Sud;Mobilier;Boutique;4.0;5;730,59;1.0
+CMD-01055;25/02/2023;Nord;Alimentation;Boutique;1.0;20;9,65;2.0
+CMD-01027;26/02/2023;Ouest;Mobilier;Boutique;1.0;0;132,73;2.0
+CMD-00217;27/02/2023;Sud;Alimentation;Revendeur;4.0;0;;
+CMD-00127;27/02/2023;Centre;Électronique;Revendeur;1.0;20;257,99;3.0
+CMD-01096;28/02/2023;;Vêtements;Boutique;7.0;10;376,27;3.0
+CMD-00439;01/03/2023;Ouest;Vêtements;Boutique;3.0;0;138,56;3.0
+CMD-00280;02/03/2023;Centre;Vêtements;En ligne;1.0;0;44,84;5.0
+CMD-01122;03/03/2023;Est;Électronique;Boutique;7.0;10;1 739,77;4.0
+CMD-00678;03/03/2023;Centre;Électronique;Boutique;7.0;5;1 849,68;2.0
+CMD-00246;03/03/2023;Centre;Alimentation;Boutique;4.0;10;49,24;4.0
+CMD-00431;03/03/2023;Ouest;Vêtements;En ligne;5.0;0;275,39;2.0
+CMD-00007;04/03/2023;Est;Alimentation;Boutique;3.0;5;33,37;5.0
+CMD-00881;04/03/2023;Est;Vêtements;En ligne;4.0;5;176,77;2.0
+CMD-00753;04/03/2023;Centre;Mobilier;En ligne;5.0;0;1 081,26;3.0
+CMD-00196;05/03/2023;Ouest;Mobilier;Boutique;3.0;20;486,71;
+CMD-00728;06/03/2023;Sud;Vêtements;En ligne;4.0;0;163,59;2.0
+CMD-00001;07/03/2023;Nord;Vêtements;En ligne;4.0;5;186,98;2.0
+CMD-00172;07/03/2023;Est;Vêtements;En ligne;3.0;5;139,86;3.0
+CMD-00695;07/03/2023;Est;Mobilier;En ligne;8.0;0;1 483,28;1.0
+CMD-00133;08/03/2023;Ouest;Électronique;En ligne;4.0;5;1 502,34;
+CMD-00826;08/03/2023;Est;Mobilier;Boutique;7.0;10;1 358,20;2.0
+CMD-00359;08/03/2023;Centre;Vêtements;Boutique;1.0;5;35,42;
+CMD-00910;08/03/2023;Sud;Alimentation;En ligne;8.0;0;109,16;1.0
+CMD-00033;09/03/2023;Nord;Électronique;En ligne;1.0;5;276,20;4.0
+CMD-00951;10/03/2023;Centre;Électronique;Boutique;1.0;0;327,73;
+CMD-00376;10/03/2023;Centre;Vêtements;En ligne;6.0;0;218,28;5.0
+CMD-00581;10/03/2023;Ouest;Alimentation;Boutique;6.0;5;75,97;3.0
+CMD-00010;10/03/2023;Nord;Vêtements;En ligne;6.0;20;273,75;4.0
+CMD-00243;11/03/2023;Centre;Vêtements;Boutique;5.0;5;232,46;5.0
+CMD-00700;11/03/2023;Ouest;Mobilier;Boutique;1.0;0;222,99;4.0
+CMD-00674;11/03/2023;Ouest;Vêtements;Boutique;3.0;10;164,40;4.0
+CMD-00977;11/03/2023;Centre;Alimentation;Boutique;1.0;0;10,96;2.0
+CMD-00791;11/03/2023;Nord;Alimentation;En ligne;2.0;0;25,59;5.0
+CMD-00218;12/03/2023;;Vêtements;En ligne;7.0;10;274,73;1.0
+CMD-00087;12/03/2023;Est;Vêtements;En ligne;1.0;10;32,92;5.0
+CMD-00588;14/03/2023;Sud;Alimentation;Revendeur;2.0;5;29,93;5.0
+CMD-00891;14/03/2023;Est;Électronique;En ligne;2.0;0;605,06;2.0
+CMD-00580;16/03/2023;Est;Électronique;En ligne;4.0;10;871,13;3.0
+CMD-00258;17/03/2023;Est;Alimentation;Boutique;1.0;5;12,69;5.0
+CMD-01166;18/03/2023;Nord;Électronique;Boutique;2.0;10;601,79;4.0
+CMD-00516;18/03/2023;Ouest;Électronique;En ligne;4.0;0;1 226,15;2.0
+CMD-00460;19/03/2023;Nord;Alimentation;En ligne;5.0;0;64,52;2.0
+CMD-00818;19/03/2023;Sud;Vêtements;Boutique;2.0;0;106,86;1.0
+CMD-00171;19/03/2023;Nord;Électronique;En ligne;4.0;0;1 078,15;2.0
+CMD-00583;19/03/2023;Est;Électronique;Boutique;1.0;0;351,03;2.0
+CMD-00322;20/03/2023;Est;Alimentation;En ligne;5.0;10;54,47;4.0
+CMD-00310;21/03/2023;Centre;Mobilier;Revendeur;8.0;5;1 355,50;4.0
+CMD-00480;21/03/2023;Est;Mobilier;Boutique;7.0;0;1 166,11;2.0
+CMD-00808;22/03/2023;Nord;Électronique;Boutique;2.0;0;671,24;4.0
+CMD-00873;25/03/2023;Est;Électronique;En ligne;4.0;5;948,27;1.0
+CMD-00120;25/03/2023;Sud;Alimentation;Boutique;3.0;0;29,96;5.0
+CMD-00501;25/03/2023;Centre;Électronique;Boutique;1.0;0;404,98;4.0
+CMD-01020;26/03/2023;Est;Électronique;Boutique;8.0;10;2 509,36;1.0
+CMD-00365;26/03/2023;Centre;Alimentation;En ligne;2.0;0;22,96;4.0
+CMD-00538;26/03/2023;Nord;Vêtements;Boutique;3.0;0;128,05;4.0
+CMD-00726;27/03/2023;Est;Alimentation;Revendeur;4.0;0;43,26;4.0
+CMD-00313;28/03/2023;Est;Alimentation;Boutique;2.0;0;25,67;2.0
+CMD-00497;28/03/2023;Est;Électronique;Revendeur;5.0;20;1 458,77;3.0
+CMD-00198;28/03/2023;Ouest;Électronique;Boutique;1.0;0;334,62;5.0
+CMD-00778;28/03/2023;Nord;Alimentation;En ligne;3.0;0;44,34;
+CMD-00946;29/03/2023;Centre;Mobilier;En ligne;7.0;5;1 227,31;4.0
+CMD-00724;29/03/2023;Centre;Alimentation;Boutique;3.0;0;40,79;5.0
+CMD-01157;29/03/2023;Ouest;Électronique;Boutique;5.0;0;1 792,23;5.0
+CMD-01050;29/03/2023;Sud;Alimentation;En ligne;3.0;10;34,08;1.0
+CMD-00863;29/03/2023;Sud;Électronique;En ligne;5.0;0;1 536,56;1.0
+CMD-00418;30/03/2023;Sud;Alimentation;Revendeur;2.0;5;27,46;4.0
+CMD-00784;31/03/2023;Est;Alimentation;En ligne;5.0;0;60,31;
+CMD-00386;31/03/2023;Est;Alimentation;En ligne;3.0;5;38,89;1.0
+CMD-00783;31/03/2023;Ouest;Vêtements;En ligne;3.0;0;174,78;2.0
+CMD-00436;01/04/2023;Est;Vêtements;Boutique;1.0;5;60,06;2.0
+CMD-00874;02/04/2023;Centre;Vêtements;En ligne;2.0;10;103,94;4.0
+CMD-00157;03/04/2023;;Mobilier;En ligne;6.0;0;1 213,60;5.0
+CMD-01005;04/04/2023;Sud;Électronique;Revendeur;2.0;10;502,19;3.0
+CMD-00759;04/04/2023;Ouest;Vêtements;Boutique;6.0;20;236,99;2.0
+CMD-00018;04/04/2023;;Mobilier;En ligne;4.0;5;746,03;
+CMD-00221;04/04/2023;Centre;Électronique;Boutique;2.0;10;553,05;5.0
+CMD-00945;05/04/2023;Nord;Vêtements;Boutique;4.0;5;187,37;5.0
+CMD-00705;05/04/2023;Sud;Alimentation;Boutique;6.0;5;88,15;
+CMD-00074;05/04/2023;Est;Alimentation;En ligne;1.0;5;10,85;2.0
+CMD-00434;06/04/2023;Sud;Alimentation;En ligne;3.0;10;;5.0
+CMD-00414;07/04/2023;Sud;Alimentation;Boutique;4.0;0;44,14;4.0
+CMD-00670;07/04/2023;Nord;Vêtements;En ligne;5.0;0;246,82;3.0
+CMD-00443;07/04/2023;Est;Vêtements;En ligne;7.0;0;295,89;1.0
+CMD-00948;08/04/2023;Sud;Alimentation;Revendeur;7.0;5;75,14;3.0
+CMD-00604;09/04/2023;Est;Alimentation;Boutique;2.0;10;19,95;
+CMD-00823;10/04/2023;Centre;Vêtements;En ligne;7.0;10;295,67;5.0
+CMD-00682;11/04/2023;Nord;Vêtements;En ligne;8.0;0;282,01;3.0
+CMD-00721;12/04/2023;Nord;Vêtements;En ligne;6.0;0;289,18;4.0
+CMD-00241;13/04/2023;;Électronique;En ligne;7.0;10;2 033,33;3.0
+CMD-00100;13/04/2023;Sud;Mobilier;Boutique;7.0;0;1 479,22;5.0
+CMD-00306;13/04/2023;Ouest;Vêtements;Boutique;7.0;0;387,99;3.0
+CMD-00118;13/04/2023;Est;Électronique;Boutique;3.0;0;978,97;5.0
+CMD-00462;13/04/2023;Centre;Vêtements;En ligne;1.0;5;42,75;3.0
+CMD-00769;13/04/2023;Sud;Électronique;En ligne;8.0;0;2 497,57;3.0
+CMD-00620;13/04/2023;Centre;Électronique;Boutique;2.0;0;604,55;3.0
+CMD-00329;14/04/2023;Centre;Vêtements;En ligne;6.0;0;284,42;1.0
+CMD-01187;14/04/2023;Sud;Mobilier;En ligne;5.0;0;681,51;
+CMD-01090;14/04/2023;Sud;Mobilier;Boutique;6.0;0;1 155,15;
+CMD-00834;15/04/2023;Est;Électronique;En ligne;1.0;0;358,85;5.0
+CMD-00408;16/04/2023;Nord;Mobilier;Boutique;6.0;10;1 112,70;4.0
+CMD-00256;16/04/2023;Nord;Vêtements;Revendeur;6.0;20;;3.0
+CMD-01063;16/04/2023;Est;Alimentation;En ligne;2.0;0;23,19;1.0
+CMD-00924;16/04/2023;Est;Alimentation;Revendeur;8.0;10;76,94;2.0
+CMD-00528;16/04/2023;Ouest;Vêtements;Boutique;1.0;5;34,86;1.0
+CMD-00522;17/04/2023;Centre;Électronique;En ligne;8.0;0;2 658,44;1.0
+CMD-00975;18/04/2023;Ouest;Électronique;En ligne;6.0;5;2 401,32;4.0
+CMD-00752;18/04/2023;Nord;Alimentation;En ligne;5.0;5;62,42;3.0
+CMD-00938;19/04/2023;Ouest;Alimentation;Boutique;6.0;10;71,64;3.0
+CMD-00457;19/04/2023;Centre;Alimentation;Revendeur;7.0;5;86,08;
+CMD-01104;20/04/2023;Ouest;Vêtements;En ligne;7.0;5;339,59;3.0
+CMD-00357;21/04/2023;Nord;Alimentation;En ligne;5.0;10;52,17;1.0
+CMD-00273;21/04/2023;Est;Alimentation;Revendeur;7.0;0;111,00;1.0
+CMD-00182;22/04/2023;Est;Alimentation;Boutique;2.0;10;21,97;3.0
+CMD-00390;22/04/2023;Est;Alimentation;Boutique;4.0;0;68,45;4.0
+CMD-00536;23/04/2023;Sud;Mobilier;En ligne;8.0;0;1 480,42;3.0
+CMD-01046;23/04/2023;Est;Vêtements;Boutique;4.0;0;167,16;
+CMD-00058;23/04/2023;Sud;Mobilier;En ligne;8.0;0;1 486,46;1.0
+CMD-00961;23/04/2023;;Alimentation;En ligne;4.0;0;52,03;
+CMD-00884;24/04/2023;Ouest;Électronique;En ligne;1.0;0;;3.0
+CMD-00533;24/04/2023;Sud;Électronique;En ligne;6.0;5;1 853,69;3.0
+CMD-00847;25/04/2023;Sud;Alimentation;En ligne;3.0;0;35,51;5.0
+CMD-00750;26/04/2023;Nord;Électronique;En ligne;3.0;0;931,15;1.0
+CMD-00937;26/04/2023;Ouest;Alimentation;Revendeur;1.0;5;9,51;
+CMD-00083;28/04/2023;Sud;Électronique;Boutique;2.0;0;491,02;1.0
+CMD-00178;28/04/2023;Sud;Électronique;En ligne;7.0;10;1 689,84;3.0
+CMD-00287;28/04/2023;Est;Mobilier;En ligne;1.0;0;181,98;
+CMD-01076;30/04/2023;Centre;Alimentation;En ligne;3.0;0;46,41;3.0
+CMD-00350;01/05/2023;Ouest;Mobilier;Revendeur;2.0;0;315,09;3.0
+CMD-00532;01/05/2023;Centre;Vêtements;Boutique;8.0;0;344,84;5.0
+CMD-00041;01/05/2023;Centre;Alimentation;En ligne;6.0;20;58,38;2.0
+CMD-00623;01/05/2023;Sud;Alimentation;Boutique;7.0;0;74,62;4.0
+CMD-00467;02/05/2023;Nord;Mobilier;En ligne;7.0;0;1 248,71;4.0
+CMD-00168;02/05/2023;Ouest;Électronique;Boutique;6.0;0;1 875,42;5.0
+CMD-00187;02/05/2023;Ouest;Alimentation;En ligne;2.0;0;22,34;2.0
+CMD-01078;02/05/2023;Nord;Vêtements;Boutique;5.0;20;180,22;4.0
+CMD-00703;03/05/2023;Nord;Alimentation;Revendeur;2.0;20;25,30;5.0
+CMD-00685;04/05/2023;Sud;Alimentation;Revendeur;1.0;10;9,94;
+CMD-00262;05/05/2023;Sud;Alimentation;Boutique;6.0;0;80,69;2.0
+CMD-01193;05/05/2023;Nord;Électronique;En ligne;8.0;10;2 123,21;5.0
+CMD-00704;06/05/2023;Centre;Mobilier;Boutique;1.0;10;160,06;4.0
+CMD-01032;07/05/2023;Sud;Alimentation;Revendeur;3.0;5;42,57;4.0
+CMD-00908;07/05/2023;Est;Vêtements;Revendeur;5.0;0;211,44;2.0
+CMD-00411;08/05/2023;Centre;Vêtements;En ligne;3.0;0;158,49;5.0
+CMD-00259;08/05/2023;Est;Mobilier;En ligne;3.0;0;659,49;5.0
+CMD-00544;08/05/2023;Est;Alimentation;Boutique;4.0;0;49,64;5.0
+CMD-00761;09/05/2023;;Vêtements;Boutique;1.0;20;42,14;4.0
+CMD-01174;10/05/2023;Sud;Alimentation;Boutique;8.0;0;91,87;2.0
+CMD-00661;10/05/2023;Ouest;Électronique;Revendeur;2.0;5;677,91;
+CMD-00230;10/05/2023;;Mobilier;Boutique;2.0;0;357,35;3.0
+CMD-00392;11/05/2023;Nord;Alimentation;Boutique;7.0;0;;4.0
+CMD-00251;12/05/2023;Ouest;Électronique;En ligne;6.0;20;1 838,60;5.0
+CMD-00349;12/05/2023;Centre;Alimentation;En ligne;8.0;0;74,94;4.0
+CMD-00564;13/05/2023;Centre;Électronique;En ligne;2.0;5;590,46;5.0
+CMD-00469;13/05/2023;Sud;Électronique;Boutique;6.0;20;1 419,99;
+CMD-01106;13/05/2023;Nord;Alimentation;En ligne;2.0;5;23,83;2.0
+CMD-00912;14/05/2023;Ouest;Électronique;En ligne;5.0;20;1 065,70;2.0
+CMD-00635;14/05/2023;Nord;Électronique;Boutique;3.0;20;759,95;4.0
+CMD-00023;14/05/2023;Nord;Alimentation;Boutique;3.0;10;38,50;1.0
+CMD-00253;18/05/2023;Sud;Alimentation;Boutique;1.0;10;12,96;5.0
+CMD-00072;19/05/2023;Ouest;Vêtements;Boutique;1.0;10;43,99;5.0
+CMD-01178;20/05/2023;Ouest;Vêtements;Boutique;6.0;0;252,95;3.0
+CMD-00888;21/05/2023;Ouest;Vêtements;Boutique;3.0;0;175,44;5.0
+CMD-01113;21/05/2023;Sud;Alimentation;Boutique;8.0;20;72,52;2.0
+CMD-00523;21/05/2023;Nord;Alimentation;En ligne;8.0;0;90,73;1.0
+CMD-01115;22/05/2023;Est;Mobilier;En ligne;1.0;20;111,84;3.0
+CMD-00543;23/05/2023;Sud;Alimentation;En ligne;2.0;10;24,81;4.0
+CMD-00052;23/05/2023;Sud;Alimentation;Revendeur;1.0;10;9,36;3.0
+CMD-00398;24/05/2023;Nord;Électronique;Boutique;7.0;0;1 896,93;2.0
+CMD-00993;24/05/2023;Est;Alimentation;Boutique;1.0;20;8,74;5.0
+CMD-00838;25/05/2023;Sud;Vêtements;Boutique;8.0;0;296,76;2.0
+CMD-00102;26/05/2023;;Mobilier;En ligne;2.0;5;323,40;2.0
+CMD-00426;26/05/2023;Sud;Mobilier;Boutique;2.0;10;326,77;
+CMD-01085;27/05/2023;;Électronique;Boutique;5.0;5;1 785,94;2.0
+CMD-00653;28/05/2023;Centre;Électronique;En ligne;8.0;5;2 535,77;2.0
+CMD-00224;28/05/2023;Centre;Vêtements;En ligne;2.0;20;70,73;1.0
+CMD-00872;28/05/2023;Est;Électronique;Boutique;8.0;5;;
+CMD-00339;28/05/2023;Ouest;Alimentation;Boutique;6.0;10;69,47;
+CMD-00664;28/05/2023;Ouest;Alimentation;En ligne;7.0;10;70,53;3.0
+CMD-00009;28/05/2023;Centre;Alimentation;En ligne;5.0;0;54,69;2.0
+CMD-00735;02/06/2023;Ouest;Alimentation;Boutique;8.0;10;87,87;1.0
+CMD-01072;02/06/2023;Sud;Vêtements;Boutique;6.0;0;350,53;1.0
+CMD-00142;06/06/2023;Ouest;Électronique;Boutique;3.0;0;1 311,45;3.0
+CMD-00964;08/06/2023;;Alimentation;Boutique;2.0;5;25,63;
+CMD-00903;09/06/2023;Ouest;Mobilier;En ligne;8.0;0;1 614,09;4.0
+CMD-00363;13/06/2023;Nord;Électronique;En ligne;6.0;0;1 643,96;2.0
+CMD-00976;14/06/2023;Ouest;Électronique;Boutique;7.0;0;2 061,14;1.0
+CMD-00078;15/06/2023;Ouest;Vêtements;En ligne;7.0;0;357,96;3.0
+CMD-00032;15/06/2023;Ouest;Alimentation;En ligne;5.0;10;66,55;2.0
+CMD-00567;16/06/2023;Centre;Alimentation;En ligne;4.0;0;51,73;1.0
+CMD-00412;17/06/2023;Ouest;Vêtements;Revendeur;8.0;10;271,62;5.0
+CMD-00326;18/06/2023;Nord;Mobilier;Boutique;5.0;10;852,07;
+CMD-01112;19/06/2023;Centre;Mobilier;En ligne;7.0;10;1 352,07;
+CMD-00626;19/06/2023;Centre;Alimentation;Revendeur;2.0;0;38,85;4.0
+CMD-00486;19/06/2023;Est;Alimentation;Boutique;6.0;0;87,09;1.0
+CMD-00148;20/06/2023;Nord;Vêtements;Boutique;8.0;0;402,18;3.0
+CMD-00637;21/06/2023;Centre;Électronique;Revendeur;8.0;5;2 741,84;2.0
+CMD-00719;22/06/2023;Nord;Alimentation;Boutique;7.0;0;106,21;2.0
+CMD-00510;22/06/2023;Centre;Électronique;En ligne;3.0;5;832,75;
+CMD-00566;22/06/2023;Ouest;Alimentation;En ligne;6.0;5;82,45;
+CMD-00327;22/06/2023;Centre;Électronique;Boutique;5.0;10;1 605,61;5.0
+CMD-00189;24/06/2023;Sud;Alimentation;En ligne;8.0;0;110,60;
+CMD-00854;24/06/2023;Ouest;Alimentation;Revendeur;6.0;0;85,42;1.0
+CMD-00097;24/06/2023;;Alimentation;Boutique;3.0;5;33,36;
+CMD-01047;24/06/2023;Sud;Mobilier;En ligne;6.0;5;1 148,54;5.0
+CMD-00832;25/06/2023;Centre;Vêtements;En ligne;1.0;0;31,83;2.0
+CMD-00384;25/06/2023;Ouest;Vêtements;Boutique;6.0;0;302,47;3.0
+CMD-00593;25/06/2023;Nord;Alimentation;Boutique;6.0;0;93,91;4.0
+CMD-01124;27/06/2023;Est;Vêtements;Boutique;1.0;0;43,76;5.0
+CMD-00315;28/06/2023;Sud;Alimentation;Revendeur;7.0;10;69,15;4.0
+CMD-00857;28/06/2023;Est;Électronique;En ligne;5.0;0;1 420,20;1.0
+CMD-01107;28/06/2023;Nord;Électronique;Revendeur;4.0;0;1 383,46;4.0
+CMD-00119;29/06/2023;Est;Vêtements;Boutique;6.0;5;267,50;5.0
+CMD-01013;29/06/2023;Centre;Alimentation;En ligne;7.0;5;76,40;4.0
+CMD-00831;29/06/2023;Ouest;Alimentation;En ligne;8.0;0;88,98;3.0
+CMD-00989;29/06/2023;Ouest;Mobilier;En ligne;5.0;0;862,06;5.0
+CMD-00508;30/06/2023;Est;Mobilier;En ligne;7.0;0;1 037,04;2.0
+CMD-00925;01/07/2023;Sud;Alimentation;En ligne;7.0;5;89,75;4.0
+CMD-00483;02/07/2023;Ouest;Alimentation;En ligne;7.0;5;77,18;3.0
+CMD-00617;02/07/2023;Est;Mobilier;En ligne;4.0;20;649,63;3.0
+CMD-00568;02/07/2023;Ouest;Vêtements;Boutique;2.0;0;91,08;4.0
+CMD-00696;04/07/2023;Sud;Mobilier;Boutique;8.0;0;1 613,89;5.0
+CMD-00919;05/07/2023;Sud;Électronique;En ligne;6.0;0;2 649,27;3.0
+CMD-00346;06/07/2023;Ouest;Électronique;Boutique;6.0;10;2 053,14;3.0
+CMD-00933;07/07/2023;Ouest;Vêtements;En ligne;6.0;0;350,76;
+CMD-01179;09/07/2023;Nord;Mobilier;En ligne;1.0;10;170,89;4.0
+CMD-00211;10/07/2023;Est;Électronique;En ligne;2.0;10;640,30;2.0
+CMD-00380;11/07/2023;Ouest;Électronique;En ligne;2.0;0;523,13;1.0
+CMD-00209;12/07/2023;Centre;Vêtements;En ligne;5.0;5;226,43;2.0
+CMD-00206;14/07/2023;Sud;Électronique;En ligne;7.0;0;2 663,01;1.0
+CMD-00292;14/07/2023;Centre;Alimentation;Revendeur;8.0;0;105,80;4.0
+CMD-00618;14/07/2023;Sud;Vêtements;En ligne;3.0;0;143,76;3.0
+CMD-01123;16/07/2023;Ouest;Alimentation;Revendeur;8.0;0;96,09;2.0
+CMD-00509;16/07/2023;;Alimentation;Boutique;5.0;20;44,82;4.0
+CMD-01011;16/07/2023;Sud;Mobilier;Boutique;1.0;5;;5.0
+CMD-00779;17/07/2023;Est;Vêtements;Boutique;2.0;0;98,07;5.0
+CMD-00890;17/07/2023;Nord;Vêtements;Boutique;4.0;0;230,92;1.0
+CMD-00744;17/07/2023;Nord;Vêtements;Boutique;3.0;0;137,41;3.0
+CMD-00216;18/07/2023;Nord;Alimentation;Boutique;1.0;0;14,30;2.0
+CMD-00505;20/07/2023;Est;Électronique;En ligne;1.0;0;355,33;5.0
+CMD-00281;21/07/2023;Centre;Vêtements;Boutique;7.0;10;229,79;1.0
+CMD-00143;21/07/2023;Centre;Alimentation;Revendeur;8.0;0;89,51;5.0
+CMD-00039;22/07/2023;Sud;Alimentation;Revendeur;1.0;0;14,76;3.0
+CMD-00111;22/07/2023;Ouest;Alimentation;En ligne;3.0;0;39,14;3.0
+CMD-00950;22/07/2023;Nord;Mobilier;En ligne;7.0;0;1 470,17;2.0
+CMD-01192;22/07/2023;Ouest;Mobilier;Revendeur;8.0;0;1 473,34;
+CMD-00413;23/07/2023;Nord;Vêtements;Revendeur;6.0;5;217,42;4.0
+CMD-01028;24/07/2023;Ouest;Électronique;En ligne;2.0;10;532,06;4.0
+CMD-00399;24/07/2023;Ouest;Alimentation;Boutique;6.0;5;;4.0
+CMD-00314;25/07/2023;Nord;Alimentation;Revendeur;5.0;0;;2.0
+CMD-00152;25/07/2023;;Mobilier;Revendeur;7.0;0;1 136,99;1.0
+CMD-00573;26/07/2023;Ouest;Mobilier;En ligne;5.0;0;908,66;4.0
+CMD-00534;27/07/2023;Est;Alimentation;Boutique;5.0;10;58,94;2.0
+CMD-00814;27/07/2023;Nord;Alimentation;Revendeur;6.0;5;54,33;
+CMD-00299;27/07/2023;Ouest;Électronique;En ligne;3.0;0;1 217,25;
+CMD-00450;29/07/2023;Ouest;Électronique;Revendeur;4.0;0;1 218,35;2.0
+CMD-00096;30/07/2023;Est;Vêtements;En ligne;6.0;5;245,85;5.0
+CMD-00855;30/07/2023;Sud;Mobilier;Boutique;5.0;0;747,26;5.0
+CMD-00481;30/07/2023;;Électronique;Boutique;8.0;0;3 192,61;1.0
+CMD-00841;30/07/2023;Est;Électronique;Boutique;3.0;10;1 053,97;1.0
+CMD-00660;30/07/2023;Est;Alimentation;En ligne;1.0;0;12,00;2.0
+CMD-00495;31/07/2023;;Vêtements;Revendeur;8.0;20;328,88;5.0
+CMD-00342;01/08/2023;;Alimentation;Boutique;3.0;10;35,16;5.0
+CMD-01114;02/08/2023;Est;Alimentation;En ligne;4.0;20;35,17;3.0
+CMD-00154;03/08/2023;Nord;Vêtements;Boutique;3.0;20;119,52;1.0
+CMD-00796;04/08/2023;Centre;Électronique;En ligne;5.0;0;;2.0
+CMD-00271;04/08/2023;Ouest;Alimentation;En ligne;1.0;5;11,76;2.0
+CMD-00638;05/08/2023;Est;Vêtements;Boutique;1.0;0;42,69;1.0
+CMD-00419;05/08/2023;Est;Électronique;Boutique;2.0;0;735,83;1.0
+CMD-00353;07/08/2023;Sud;Électronique;Revendeur;6.0;10;1 965,29;4.0
+CMD-00971;07/08/2023;Ouest;Vêtements;Boutique;6.0;10;330,95;2.0
+CMD-00263;07/08/2023;Sud;Alimentation;Boutique;2.0;0;25,79;5.0
+CMD-00442;08/08/2023;Centre;Vêtements;En ligne;6.0;0;336,59;1.0
+CMD-00928;08/08/2023;Sud;Vêtements;En ligne;1.0;10;37,27;2.0
+CMD-00802;09/08/2023;Ouest;Électronique;Boutique;1.0;20;255,60;1.0
+CMD-00190;09/08/2023;Ouest;Vêtements;En ligne;3.0;0;141,61;4.0
+CMD-00307;09/08/2023;Est;Vêtements;En ligne;6.0;10;261,57;4.0
+CMD-00136;10/08/2023;Sud;Vêtements;Revendeur;2.0;5;96,53;4.0
+CMD-00952;11/08/2023;Sud;Vêtements;Revendeur;1.0;0;46,63;1.0
+CMD-01155;11/08/2023;Nord;Mobilier;Revendeur;2.0;0;241,14;5.0
+CMD-01105;12/08/2023;Ouest;Vêtements;En ligne;6.0;10;220,52;5.0
+CMD-00226;12/08/2023;Est;Électronique;En ligne;8.0;0;2 468,76;4.0
+CMD-01186;13/08/2023;Centre;Alimentation;Boutique;3.0;10;32,67;1.0
+CMD-00239;14/08/2023;Centre;Vêtements;Boutique;8.0;10;340,74;3.0
+CMD-00526;15/08/2023;Ouest;Vêtements;Boutique;5.0;5;227,54;5.0
+CMD-00400;15/08/2023;Est;Mobilier;En ligne;5.0;10;849,95;5.0
+CMD-00333;15/08/2023;Sud;Vêtements;Boutique;6.0;5;315,69;3.0
+CMD-01060;16/08/2023;Centre;Électronique;Boutique;4.0;10;1 323,49;4.0
+CMD-00749;17/08/2023;Nord;Vêtements;En ligne;7.0;10;277,91;2.0
+CMD-00088;17/08/2023;Ouest;Alimentation;Boutique;8.0;10;114,77;5.0
+CMD-01014;18/08/2023;Sud;Mobilier;En ligne;5.0;0;1 192,08;
+CMD-01034;18/08/2023;Centre;Vêtements;En ligne;2.0;0;86,08;3.0
+CMD-00748;18/08/2023;Centre;Mobilier;En ligne;2.0;10;399,28;1.0
+CMD-00447;18/08/2023;Ouest;Électronique;Boutique;4.0;0;1 503,95;1.0
+CMD-00799;19/08/2023;Sud;Vêtements;En ligne;1.0;0;48,87;3.0
+CMD-00368;19/08/2023;Est;Électronique;En ligne;2.0;5;786,14;1.0
+CMD-00988;19/08/2023;Centre;Vêtements;En ligne;3.0;20;131,89;3.0
+CMD-00309;19/08/2023;Sud;Mobilier;En ligne;2.0;0;373,31;4.0
+CMD-01177;20/08/2023;Ouest;Alimentation;En ligne;3.0;10;36,76;1.0
+CMD-00338;20/08/2023;Ouest;Électronique;Revendeur;4.0;5;1 257,56;3.0
+CMD-00968;20/08/2023;Centre;Électronique;Boutique;6.0;5;2 058,83;4.0
+CMD-00525;21/08/2023;Nord;Vêtements;En ligne;7.0;0;348,61;5.0
+CMD-00554;21/08/2023;Nord;Électronique;Boutique;8.0;20;1 492,73;4.0
+CMD-00403;22/08/2023;Sud;Électronique;Revendeur;1.0;0;361,04;5.0
+CMD-00321;23/08/2023;Ouest;Électronique;Boutique;8.0;5;2 887,12;1.0
+CMD-00167;23/08/2023;Nord;Électronique;En ligne;6.0;0;2 140,44;3.0
+CMD-00595;23/08/2023;Centre;Alimentation;Revendeur;5.0;5;67,49;3.0
+CMD-00607;24/08/2023;Sud;Vêtements;En ligne;8.0;5;317,68;5.0
+CMD-00066;26/08/2023;Sud;Alimentation;Boutique;4.0;10;61,80;5.0
+CMD-00632;28/08/2023;Sud;Vêtements;Revendeur;8.0;0;511,85;5.0
+CMD-00646;28/08/2023;Sud;Mobilier;Revendeur;3.0;20;378,61;2.0
+CMD-01095;28/08/2023;Centre;Vêtements;En ligne;6.0;0;299,81;5.0
+CMD-00254;29/08/2023;Nord;Alimentation;Boutique;3.0;10;39,46;1.0
+CMD-01145;30/08/2023;Est;Alimentation;Revendeur;6.0;0;59,66;4.0
+CMD-00077;30/08/2023;Est;Alimentation;Boutique;3.0;0;50,08;
+CMD-00294;31/08/2023;Centre;Électronique;Boutique;2.0;20;594,89;2.0
+CMD-01030;01/09/2023;Ouest;Vêtements;Boutique;3.0;10;133,59;
+CMD-00487;01/09/2023;Est;Alimentation;En ligne;3.0;0;41,07;5.0
+CMD-01069;01/09/2023;Nord;Électronique;En ligne;6.0;0;2 011,14;3.0
+CMD-00738;01/09/2023;;Vêtements;En ligne;3.0;0;107,20;
+CMD-00169;02/09/2023;Est;Électronique;Revendeur;7.0;5;1 965,61;3.0
+CMD-00371;02/09/2023;Centre;Mobilier;En ligne;4.0;0;673,24;1.0
+CMD-00627;04/09/2023;Ouest;Vêtements;En ligne;4.0;0;205,94;5.0
+CMD-00199;05/09/2023;Sud;Alimentation;En ligne;1.0;20;9,30;2.0
+CMD-01142;05/09/2023;;Électronique;En ligne;4.0;5;;4.0
+CMD-01176;05/09/2023;Est;Vêtements;Boutique;1.0;0;51,56;1.0
+CMD-01160;06/09/2023;Nord;Alimentation;En ligne;6.0;5;89,98;4.0
+CMD-00991;08/09/2023;Nord;Électronique;Boutique;6.0;0;2 346,89;3.0
+CMD-00197;08/09/2023;Ouest;Électronique;En ligne;6.0;0;2 063,15;4.0
+CMD-00139;11/09/2023;Centre;Mobilier;En ligne;6.0;0;1 299,07;1.0
+CMD-00268;11/09/2023;Sud;Alimentation;Boutique;7.0;0;111,13;3.0
+CMD-00979;14/09/2023;Sud;Alimentation;En ligne;3.0;0;41,57;3.0
+CMD-00044;16/09/2023;Centre;Électronique;En ligne;4.0;5;1 173,93;2.0
+CMD-00521;19/09/2023;Nord;Vêtements;En ligne;6.0;20;316,89;2.0
+CMD-00765;21/09/2023;Sud;Vêtements;En ligne;5.0;5;;3.0
+CMD-00998;21/09/2023;Sud;Électronique;En ligne;1.0;0;313,61;1.0
+CMD-00194;22/09/2023;Ouest;Électronique;En ligne;6.0;0;2 031,94;5.0
+CMD-00301;23/09/2023;Sud;Vêtements;Boutique;5.0;5;233,93;3.0
+CMD-00053;23/09/2023;Centre;Vêtements;Revendeur;4.0;5;202,82;3.0
+CMD-00746;23/09/2023;Nord;Vêtements;En ligne;5.0;5;275,79;5.0
+CMD-01052;24/09/2023;Centre;Mobilier;Revendeur;8.0;5;;1.0
+CMD-00201;25/09/2023;Est;Alimentation;Boutique;8.0;0;118,38;3.0
+CMD-00063;25/09/2023;Centre;Électronique;Revendeur;8.0;0;3 067,06;4.0
+CMD-00630;25/09/2023;Centre;Électronique;En ligne;1.0;0;256,09;4.0
+CMD-01138;25/09/2023;Sud;Électronique;En ligne;3.0;5;940,54;1.0
+CMD-00393;26/09/2023;Nord;Alimentation;En ligne;2.0;10;20,16;4.0
+CMD-00628;26/09/2023;Est;Vêtements;En ligne;5.0;10;211,18;4.0
+CMD-00332;28/09/2023;Ouest;Mobilier;En ligne;1.0;0;281,09;1.0
+CMD-00068;28/09/2023;Sud;Alimentation;En ligne;2.0;5;25,00;
+CMD-00909;28/09/2023;Centre;Électronique;Revendeur;3.0;5;857,40;1.0
+CMD-01151;28/09/2023;Est;Vêtements;En ligne;1.0;10;53,60;
+CMD-00022;28/09/2023;Sud;Vêtements;En ligne;2.0;0;94,61;4.0
+CMD-01044;29/09/2023;Centre;Électronique;En ligne;1.0;0;287,50;4.0
+CMD-00374;30/09/2023;Centre;Alimentation;En ligne;3.0;0;35,53;4.0
+CMD-00576;30/09/2023;Sud;Alimentation;Revendeur;3.0;10;36,22;4.0
+CMD-00498;01/10/2023;Est;Alimentation;Boutique;2.0;0;33,46;2.0
+CMD-00913;02/10/2023;Ouest;Vêtements;Revendeur;1.0;5;46,04;
+CMD-00770;02/10/2023;Sud;Mobilier;Boutique;5.0;5;1 188,25;1.0
+CMD-00634;05/10/2023;Ouest;Vêtements;Boutique;3.0;0;110,85;
+CMD-00379;05/10/2023;Est;Vêtements;En ligne;5.0;0;273,16;3.0
+CMD-00188;06/10/2023;Est;Mobilier;Boutique;1.0;0;176,39;2.0
+CMD-00758;07/10/2023;Centre;Vêtements;Boutique;3.0;0;191,37;1.0
+CMD-01017;08/10/2023;Ouest;Électronique;Boutique;3.0;5;1 285,70;2.0
+CMD-01159;08/10/2023;Est;Alimentation;En ligne;4.0;5;52,75;5.0
+CMD-00614;09/10/2023;Ouest;Mobilier;Boutique;6.0;5;972,97;4.0
+CMD-00094;10/10/2023;Nord;Mobilier;Boutique;3.0;20;477,41;4.0
+CMD-01066;11/10/2023;Est;Alimentation;En ligne;7.0;10;94,17;4.0
+CMD-00809;13/10/2023;Ouest;Alimentation;Boutique;3.0;0;34,45;
+CMD-01173;13/10/2023;;Vêtements;Revendeur;2.0;0;97,22;2.0
+CMD-01094;14/10/2023;Sud;Alimentation;Boutique;7.0;5;83,08;2.0
+CMD-00552;15/10/2023;Centre;Alimentation;Boutique;5.0;10;59,46;
+CMD-01168;18/10/2023;Centre;Électronique;Boutique;1.0;0;323,48;4.0
+CMD-00440;18/10/2023;Nord;Électronique;Boutique;3.0;0;748,69;3.0
+CMD-00957;20/10/2023;Centre;Alimentation;Boutique;2.0;5;32,25;
+CMD-00027;21/10/2023;;Alimentation;En ligne;7.0;0;91,58;2.0
+CMD-00585;22/10/2023;Ouest;Électronique;En ligne;1.0;0;387,52;2.0
+CMD-00942;22/10/2023;Nord;Électronique;Boutique;6.0;10;1 851,65;2.0
+CMD-01131;24/10/2023;Nord;Alimentation;En ligne;8.0;0;106,31;4.0
+CMD-00687;24/10/2023;Ouest;Mobilier;Boutique;6.0;0;1 304,42;5.0
+CMD-00164;24/10/2023;Centre;Électronique;En ligne;6.0;5;2 062,13;
+CMD-00163;26/10/2023;Nord;Électronique;Revendeur;5.0;10;1 444,03;2.0
+CMD-00962;26/10/2023;Sud;Vêtements;En ligne;4.0;0;185,65;5.0
+CMD-00144;26/10/2023;Est;Électronique;En ligne;4.0;0;1 431,96;3.0
+CMD-00065;27/10/2023;Est;Mobilier;Boutique;5.0;0;1 103,95;4.0
+CMD-00373;27/10/2023;Est;Électronique;En ligne;1.0;10;309,44;2.0
+CMD-00907;28/10/2023;Ouest;Alimentation;Revendeur;3.0;0;31,69;2.0
+CMD-00960;28/10/2023;Ouest;Alimentation;Boutique;6.0;5;82,41;3.0
+CMD-00496;29/10/2023;Est;Vêtements;Boutique;5.0;0;261,51;4.0
+CMD-01191;31/10/2023;Nord;Alimentation;Boutique;2.0;10;25,72;4.0
+CMD-00572;31/10/2023;Est;Alimentation;En ligne;3.0;5;28,44;3.0
+CMD-00248;31/10/2023;Sud;Vêtements;Boutique;3.0;10;148,13;5.0
+CMD-01043;31/10/2023;Sud;Vêtements;En ligne;8.0;0;451,07;1.0
+CMD-01079;01/11/2023;Est;Alimentation;Boutique;6.0;20;91,11;1.0
+CMD-00624;01/11/2023;Centre;Vêtements;En ligne;5.0;5;317,52;4.0
+CMD-00425;01/11/2023;Est;Vêtements;En ligne;4.0;20;208,07;4.0
+CMD-00275;02/11/2023;Centre;Alimentation;Boutique;5.0;5;75,19;1.0
+CMD-00972;02/11/2023;Sud;Vêtements;En ligne;1.0;0;53,86;4.0
+CMD-00929;02/11/2023;Sud;Électronique;En ligne;4.0;5;1 753,95;1.0
+CMD-00732;02/11/2023;Est;Vêtements;En ligne;3.0;20;;4.0
+CMD-00165;02/11/2023;Sud;Alimentation;En ligne;4.0;5;58,63;4.0
+CMD-00464;02/11/2023;Est;Vêtements;En ligne;5.0;0;356,85;2.0
+CMD-01185;03/11/2023;Centre;Électronique;Boutique;7.0;20;2 849,67;4.0
+CMD-01059;06/11/2023;Ouest;Mobilier;En ligne;4.0;0;1 184,58;3.0
+CMD-00777;06/11/2023;Centre;Vêtements;Boutique;3.0;10;150,38;5.0
+CMD-00500;07/11/2023;Nord;Électronique;Boutique;3.0;0;1 342,73;5.0
+CMD-00954;09/11/2023;Est;Mobilier;Boutique;5.0;0;1 124,22;5.0
+CMD-00547;10/11/2023;Centre;Alimentation;En ligne;4.0;0;61,67;
+CMD-00795;11/11/2023;Nord;Alimentation;En ligne;5.0;5;85,16;4.0
+CMD-00994;11/11/2023;Ouest;Vêtements;Boutique;6.0;0;419,52;3.0
+CMD-01153;11/11/2023;Centre;Alimentation;Boutique;7.0;0;152,90;3.0
+CMD-00473;12/11/2023;Sud;Vêtements;En ligne;7.0;0;;3.0
+CMD-00238;12/11/2023;Sud;Alimentation;Revendeur;5.0;0;95,21;4.0
+CMD-00435;13/11/2023;Centre;Vêtements;Boutique;4.0;5;217,13;5.0
+CMD-00633;13/11/2023;Nord;Électronique;En ligne;5.0;0;2 240,57;5.0
+CMD-00407;13/11/2023;Ouest;Alimentation;Boutique;3.0;0;42,83;2.0
+CMD-01100;13/11/2023;Nord;Alimentation;Boutique;1.0;10;19,22;2.0
+CMD-00005;13/11/2023;Centre;Alimentation;Revendeur;8.0;10;109,70;3.0
+CMD-00621;13/11/2023;Sud;Électronique;Boutique;1.0;0;550,67;5.0
+CMD-00155;14/11/2023;Sud;Vêtements;En ligne;1.0;0;68,85;4.0
+CMD-00354;14/11/2023;Sud;Électronique;En ligne;4.0;0;1 978,83;1.0
+CMD-00091;14/11/2023;Centre;Mobilier;Boutique;4.0;20;618,19;1.0
+CMD-01039;15/11/2023;Ouest;Électronique;Revendeur;5.0;0;2 891,14;
+CMD-00140;15/11/2023;Centre;Vêtements;Revendeur;7.0;5;449,00;1.0
+CMD-00756;16/11/2023;Sud;Électronique;En ligne;7.0;0;2 676,23;5.0
+CMD-00082;16/11/2023;Est;Électronique;Revendeur;1.0;0;;4.0
+CMD-00121;17/11/2023;Ouest;Vêtements;En ligne;6.0;0;370,00;
+CMD-00004;17/11/2023;Centre;Alimentation;Boutique;5.0;10;84,64;
+CMD-00298;17/11/2023;Sud;Électronique;Revendeur;1.0;0;439,76;4.0
+CMD-00800;19/11/2023;Est;Mobilier;Boutique;6.0;20;1 223,71;1.0
+CMD-00285;19/11/2023;Nord;Électronique;Boutique;2.0;0;869,93;5.0
+CMD-00030;20/11/2023;Nord;Alimentation;En ligne;7.0;10;;
+CMD-00935;20/11/2023;Nord;Électronique;En ligne;1.0;0;404,27;5.0
+CMD-00689;21/11/2023;Nord;Vêtements;En ligne;7.0;5;516,54;4.0
+CMD-00869;22/11/2023;Nord;Alimentation;En ligne;8.0;20;121,62;2.0
+CMD-00923;22/11/2023;Centre;Alimentation;Boutique;5.0;10;60,98;1.0
+CMD-00047;22/11/2023;Ouest;Électronique;Boutique;6.0;0;2 226,44;4.0
+CMD-00186;22/11/2023;Sud;Mobilier;Boutique;5.0;0;1 113,95;1.0
+CMD-00267;23/11/2023;Nord;Alimentation;En ligne;5.0;10;66,23;2.0
+CMD-00219;23/11/2023;Ouest;Vêtements;En ligne;6.0;10;350,99;4.0
+CMD-01184;24/11/2023;Ouest;Électronique;Revendeur;7.0;10;2 885,53;1.0
+CMD-01092;24/11/2023;Centre;Alimentation;Revendeur;1.0;0;20,49;2.0
+CMD-00883;24/11/2023;;Vêtements;En ligne;7.0;0;381,83;2.0
+CMD-01057;25/11/2023;Centre;Électronique;Boutique;2.0;20;766,36;
+CMD-00031;25/11/2023;Ouest;Alimentation;Boutique;4.0;10;76,65;1.0
+CMD-00214;25/11/2023;Centre;Vêtements;Boutique;4.0;10;240,24;3.0
+CMD-00020;25/11/2023;Est;Électronique;Boutique;1.0;20;292,73;2.0
+CMD-00833;27/11/2023;Nord;Électronique;Boutique;8.0;5;3 692,21;5.0
+CMD-00506;28/11/2023;Ouest;Alimentation;En ligne;4.0;5;68,80;3.0
+CMD-00792;28/11/2023;Sud;Alimentation;Boutique;7.0;0;157,94;5.0
+CMD-00537;29/11/2023;;Vêtements;Boutique;8.0;0;546,23;4.0
+CMD-00222;29/11/2023;Est;Vêtements;Boutique;1.0;20;63,48;1.0
+CMD-00205;30/11/2023;Ouest;Électronique;Boutique;1.0;0;461,42;1.0
+CMD-00871;30/11/2023;Nord;Alimentation;En ligne;4.0;20;52,65;1.0
+CMD-00916;01/12/2023;Est;Mobilier;En ligne;7.0;0;1 356,68;3.0
+CMD-00798;01/12/2023;Est;Alimentation;En ligne;3.0;0;53,47;2.0
+CMD-00114;02/12/2023;Sud;Alimentation;En ligne;2.0;0;37,64;3.0
+CMD-00335;02/12/2023;Est;Alimentation;Boutique;2.0;0;37,44;2.0
+CMD-00905;02/12/2023;Nord;Alimentation;Boutique;1.0;10;18,16;
+CMD-00647;03/12/2023;Est;Vêtements;Boutique;3.0;0;208,96;5.0
+CMD-00073;04/12/2023;Sud;Alimentation;Boutique;5.0;10;68,13;
+CMD-00612;04/12/2023;Centre;Alimentation;Boutique;6.0;10;88,66;
+CMD-00176;04/12/2023;Nord;Alimentation;En ligne;2.0;5;32,27;2.0
+CMD-00485;04/12/2023;Sud;Alimentation;Revendeur;5.0;5;84,82;5.0
+CMD-00939;04/12/2023;Est;Alimentation;Revendeur;7.0;0;131,08;5.0
+CMD-00231;05/12/2023;Ouest;Vêtements;Boutique;8.0;0;387,17;1.0
+CMD-01075;07/12/2023;Est;Alimentation;En ligne;7.0;5;129,07;2.0
+CMD-00054;07/12/2023;Est;Électronique;Boutique;5.0;10;2 329,81;2.0
+CMD-00710;07/12/2023;Centre;Alimentation;En ligne;5.0;20;73,20;1.0
+CMD-00277;07/12/2023;Nord;Mobilier;En ligne;6.0;0;1 462,47;5.0
+CMD-00474;08/12/2023;Sud;Alimentation;En ligne;8.0;0;119,01;4.0
+CMD-01102;09/12/2023;Sud;Alimentation;Boutique;1.0;5;13,90;1.0
+CMD-00070;09/12/2023;Est;Vêtements;En ligne;2.0;0;168,59;1.0
+CMD-00367;09/12/2023;Ouest;Alimentation;En ligne;7.0;0;126,45;
+CMD-00124;10/12/2023;Est;Alimentation;Boutique;8.0;5;104,52;2.0
+CMD-00109;11/12/2023;Centre;Vêtements;En ligne;4.0;5;243,27;2.0
+CMD-00290;12/12/2023;Centre;Vêtements;Revendeur;7.0;5;260,66;2.0
+CMD-00974;13/12/2023;Nord;Alimentation;Boutique;8.0;0;131,34;2.0
+CMD-00944;13/12/2023;Ouest;Électronique;Revendeur;5.0;0;2 372,68;1.0
+CMD-00076;14/12/2023;Sud;Mobilier;En ligne;4.0;0;;2.0
+CMD-00709;14/12/2023;Est;Électronique;Boutique;7.0;0;2 887,25;1.0
+CMD-00519;14/12/2023;Est;Mobilier;En ligne;2.0;0;461,29;4.0
+CMD-00622;15/12/2023;Sud;Électronique;Boutique;5.0;10;2 133,36;2.0
+CMD-00973;15/12/2023;Est;Vêtements;Revendeur;4.0;10;247,90;4.0
+CMD-00768;16/12/2023;Nord;Électronique;En ligne;2.0;0;856,54;1.0
+CMD-00785;16/12/2023;Centre;Alimentation;Boutique;4.0;0;64,45;2.0
+CMD-01101;17/12/2023;Sud;Alimentation;En ligne;8.0;0;79,86;2.0
+CMD-00644;18/12/2023;Nord;Électronique;Boutique;1.0;0;492,05;3.0
+CMD-00276;19/12/2023;Nord;Alimentation;En ligne;5.0;5;101,12;
+CMD-01146;19/12/2023;Sud;Vêtements;Revendeur;3.0;0;183,89;
+CMD-00282;22/12/2023;Est;Vêtements;Boutique;2.0;10;98,23;3.0
+CMD-01031;22/12/2023;Ouest;Vêtements;En ligne;2.0;5;73,41;
+CMD-00729;23/12/2023;Ouest;Mobilier;Boutique;1.0;5;254,66;5.0
+CMD-00444;23/12/2023;Sud;Vêtements;Boutique;1.0;0;56,79;2.0
+CMD-00651;24/12/2023;;Électronique;Boutique;4.0;10;1 377,34;
+CMD-01116;24/12/2023;Sud;Alimentation;Boutique;5.0;10;;2.0
+CMD-00284;25/12/2023;Est;Vêtements;Revendeur;4.0;5;244,74;2.0
+CMD-00563;26/12/2023;Nord;Alimentation;En ligne;5.0;0;;5.0
+CMD-00235;26/12/2023;Sud;Alimentation;En ligne;2.0;5;31,50;3.0
+CMD-00718;26/12/2023;Nord;Électronique;En ligne;4.0;5;2 124,33;5.0
+CMD-01018;27/12/2023;Centre;Vêtements;Boutique;5.0;10;226,48;4.0
+CMD-01120;27/12/2023;Est;Alimentation;Boutique;2.0;10;25,56;3.0
+CMD-00252;27/12/2023;Ouest;Électronique;Boutique;1.0;0;;2.0
+CMD-00203;28/12/2023;Ouest;Alimentation;Boutique;7.0;0;129,51;4.0
+CMD-00185;28/12/2023;Centre;Alimentation;En ligne;8.0;0;137,50;2.0
+CMD-00055;30/12/2023;Nord;Alimentation;En ligne;6.0;5;109,52;4.0
+CMD-00183;30/12/2023;Nord;Vêtements;En ligne;1.0;0;54,63;1.0
+CMD-01162;31/12/2023;Ouest;Électronique;Boutique;7.0;5;3 442,02;5.0
+CMD-00405;31/12/2023;Sud;Vêtements;En ligne;7.0;0;477,04;2.0
+CMD-00453;31/12/2023;Est;Mobilier;Boutique;7.0;10;1 486,10;2.0
+CMD-00180;01/01/2024;Centre;Alimentation;En ligne;4.0;20;38,75;1.0
+CMD-00406;01/01/2024;Centre;Mobilier;Boutique;8.0;0;1 570,34;1.0
+CMD-00021;01/01/2024;Sud;Alimentation;Revendeur;8.0;0;125,36;4.0
+CMD-01053;02/01/2024;Est;Mobilier;Boutique;3.0;0;677,97;
+CMD-01091;03/01/2024;Est;Alimentation;Boutique;1.0;5;10,99;
+CMD-01008;03/01/2024;Ouest;Mobilier;Revendeur;4.0;0;834,10;2.0
+CMD-00667;03/01/2024;Sud;Électronique;En ligne;3.0;0;866,02;5.0
+CMD-00629;04/01/2024;Est;Alimentation;Boutique;3.0;5;47,54;5.0
+CMD-00876;04/01/2024;Centre;Vêtements;En ligne;3.0;10;165,99;2.0
+CMD-01152;04/01/2024;Centre;Électronique;Boutique;2.0;5;779,88;4.0
+CMD-00556;04/01/2024;Ouest;Électronique;En ligne;2.0;0;716,13;4.0
+CMD-00159;04/01/2024;Centre;Électronique;En ligne;1.0;0;291,85;1.0
+CMD-00420;05/01/2024;Sud;Vêtements;Boutique;6.0;20;255,37;2.0
+CMD-00115;05/01/2024;Centre;Alimentation;En ligne;6.0;0;91,54;4.0
+CMD-00445;07/01/2024;Nord;Électronique;En ligne;4.0;0;1 756,86;
+CMD-01051;07/01/2024;Sud;Mobilier;Revendeur;4.0;5;422,98;
+CMD-00897;07/01/2024;Centre;Alimentation;En ligne;3.0;10;;2.0
+CMD-00940;07/01/2024;Sud;Vêtements;En ligne;7.0;5;470,45;1.0
+CMD-01000;10/01/2024;Nord;Mobilier;Revendeur;6.0;5;1 346,98;3.0
+CMD-00017;10/01/2024;Ouest;Alimentation;Boutique;1.0;0;16,48;3.0
+CMD-00344;11/01/2024;Est;Vêtements;En ligne;8.0;10;394,25;
+CMD-00608;11/01/2024;Nord;Vêtements;Boutique;8.0;0;435,70;3.0
+CMD-00549;12/01/2024;Est;Vêtements;En ligne;7.0;20;297,48;5.0
+CMD-00803;12/01/2024;Est;Alimentation;En ligne;4.0;20;37,86;3.0
+CMD-01165;13/01/2024;Sud;Électronique;Boutique;4.0;20;1 462,21;5.0
+CMD-00717;13/01/2024;Ouest;Vêtements;En ligne;8.0;0;354,20;
+CMD-00366;14/01/2024;Est;Vêtements;Boutique;7.0;20;350,95;4.0
+CMD-01015;15/01/2024;Ouest;Alimentation;En ligne;5.0;0;78,43;2.0
+CMD-00701;15/01/2024;Sud;Électronique;Boutique;3.0;20;1 043,80;5.0
+CMD-01010;15/01/2024;Centre;Vêtements;En ligne;4.0;0;170,19;4.0
+CMD-00296;16/01/2024;Sud;Alimentation;Boutique;8.0;0;105,42;2.0
+CMD-00449;16/01/2024;Centre;Alimentation;En ligne;3.0;10;35,95;3.0
+CMD-00679;17/01/2024;Centre;Alimentation;Boutique;6.0;5;93,83;5.0
+CMD-00893;17/01/2024;Ouest;Vêtements;En ligne;6.0;5;292,83;
+CMD-00712;17/01/2024;Est;Alimentation;En ligne;7.0;0;124,99;1.0
+CMD-00578;18/01/2024;Est;Mobilier;En ligne;6.0;10;920,40;3.0
+CMD-01074;19/01/2024;;Électronique;Boutique;7.0;0;2 403,04;3.0
+CMD-01195;19/01/2024;Nord;Alimentation;Boutique;4.0;0;58,83;1.0
+CMD-00997;20/01/2024;Sud;Électronique;En ligne;8.0;0;3 513,14;5.0
+CMD-00011;20/01/2024;Centre;Vêtements;Revendeur;5.0;5;260,54;1.0
+CMD-00995;22/01/2024;Sud;Alimentation;En ligne;5.0;10;59,82;3.0
+CMD-01147;23/01/2024;;Alimentation;En ligne;7.0;0;105,14;1.0
+CMD-00488;23/01/2024;Nord;Alimentation;Boutique;8.0;20;118,35;2.0
+CMD-01164;23/01/2024;Est;Électronique;Boutique;2.0;0;616,99;1.0
+CMD-00507;23/01/2024;Centre;Électronique;En ligne;1.0;20;235,23;4.0
+CMD-00656;24/01/2024;;Alimentation;En ligne;3.0;0;45,33;1.0
+CMD-00747;24/01/2024;Sud;Vêtements;Boutique;1.0;10;43,46;1.0
+CMD-00351;25/01/2024;Centre;Vêtements;Boutique;4.0;0;220,80;5.0
+CMD-00648;26/01/2024;Est;Électronique;Boutique;2.0;5;560,42;3.0
+CMD-00561;27/01/2024;Nord;Électronique;En ligne;4.0;10;809,35;1.0
+CMD-00606;27/01/2024;Nord;Électronique;En ligne;7.0;10;2 584,82;5.0
+CMD-00931;28/01/2024;Centre;Mobilier;Revendeur;1.0;20;177,00;4.0
+CMD-01140;29/01/2024;Nord;Alimentation;En ligne;5.0;0;68,49;5.0
+CMD-00877;30/01/2024;Est;Vêtements;Boutique;8.0;0;349,15;
+CMD-00539;30/01/2024;Centre;Électronique;En ligne;8.0;0;3 214,43;5.0
+CMD-00289;31/01/2024;Ouest;Électronique;Boutique;2.0;0;849,51;2.0
+CMD-00927;31/01/2024;;Mobilier;Boutique;1.0;0;207,06;2.0
+CMD-00305;01/02/2024;Ouest;Alimentation;Revendeur;7.0;10;100,07;
+CMD-00917;01/02/2024;Est;Électronique;En ligne;3.0;10;1 079,13;3.0
+CMD-00807;02/02/2024;Sud;Alimentation;En ligne;3.0;0;32,32;
+CMD-00295;02/02/2024;Ouest;Alimentation;Revendeur;5.0;10;65,02;
+CMD-00789;02/02/2024;Sud;Alimentation;En ligne;3.0;0;41,74;4.0
+CMD-00057;03/02/2024;Sud;Alimentation;Boutique;5.0;5;69,60;2.0
+CMD-00029;03/02/2024;Est;Vêtements;Boutique;7.0;5;332,68;5.0
+CMD-00983;04/02/2024;Est;Vêtements;En ligne;2.0;20;86,41;5.0
+CMD-00331;04/02/2024;Est;Mobilier;En ligne;6.0;0;1 233,43;5.0
+CMD-00229;04/02/2024;Centre;Alimentation;En ligne;6.0;0;118,43;4.0
+CMD-00992;05/02/2024;Sud;Électronique;Boutique;1.0;5;299,01;2.0
+CMD-00879;05/02/2024;Centre;Vêtements;Revendeur;7.0;0;301,40;2.0
+CMD-00655;08/02/2024;Est;Électronique;Boutique;3.0;5;1 226,37;2.0
+CMD-00762;08/02/2024;Est;Mobilier;En ligne;7.0;20;1 127,27;2.0
+CMD-00132;09/02/2024;Ouest;Électronique;Boutique;7.0;5;2 323,74;3.0
+CMD-00034;09/02/2024;Sud;Mobilier;Boutique;7.0;0;1 586,77;4.0
+CMD-00308;09/02/2024;Nord;Électronique;En ligne;8.0;0;2 876,73;4.0
+CMD-01084;10/02/2024;Ouest;Mobilier;En ligne;1.0;5;254,78;1.0
+CMD-00755;10/02/2024;Centre;Alimentation;En ligne;4.0;0;45,09;5.0
+CMD-00330;10/02/2024;Sud;Alimentation;Revendeur;6.0;10;48,88;3.0
+CMD-00113;10/02/2024;Sud;Alimentation;Revendeur;7.0;0;115,45;3.0
+CMD-00456;10/02/2024;Nord;Vêtements;Boutique;4.0;20;172,66;5.0
+CMD-00158;11/02/2024;Sud;Alimentation;En ligne;5.0;0;49,47;2.0
+CMD-01129;11/02/2024;Sud;Électronique;Boutique;1.0;10;332,30;2.0
+CMD-01003;12/02/2024;Sud;Vêtements;En ligne;3.0;5;142,52;3.0
+CMD-00134;13/02/2024;Est;Mobilier;Boutique;8.0;0;1 686,24;2.0
+CMD-00706;17/02/2024;Nord;Alimentation;En ligne;7.0;5;100,41;3.0
+CMD-00079;17/02/2024;Sud;Électronique;En ligne;5.0;0;1 756,59;3.0
+CMD-00126;17/02/2024;Sud;Électronique;Boutique;8.0;0;3 722,68;2.0
+CMD-01029;17/02/2024;Nord;Électronique;En ligne;7.0;20;2 261,80;2.0
+CMD-00131;17/02/2024;Ouest;Mobilier;Revendeur;6.0;5;1 448,70;3.0
+CMD-01189;18/02/2024;Ouest;Alimentation;Boutique;3.0;10;41,82;5.0
+CMD-00980;18/02/2024;Nord;Alimentation;Revendeur;3.0;20;26,62;5.0
+CMD-00437;19/02/2024;Est;Mobilier;En ligne;6.0;5;1 182,81;3.0
+CMD-00116;20/02/2024;Sud;Électronique;En ligne;3.0;10;1 186,12;1.0
+CMD-00570;21/02/2024;Nord;Électronique;Boutique;6.0;0;2 230,55;2.0
+CMD-00708;22/02/2024;Est;Vêtements;Boutique;7.0;5;286,41;1.0
+CMD-00922;22/02/2024;Ouest;Vêtements;En ligne;6.0;0;353,33;4.0
+CMD-00978;22/02/2024;Centre;Alimentation;En ligne;2.0;20;19,12;5.0
+CMD-00288;22/02/2024;Sud;Électronique;Boutique;2.0;5;740,69;3.0
+CMD-00129;24/02/2024;Ouest;Vêtements;Boutique;3.0;10;135,89;3.0
+CMD-00535;26/02/2024;Centre;Alimentation;En ligne;8.0;5;120,65;4.0
+CMD-00930;26/02/2024;Sud;Mobilier;Boutique;5.0;0;880,66;2.0
+CMD-00597;27/02/2024;Ouest;Électronique;Boutique;5.0;5;;5.0
+CMD-00228;27/02/2024;Ouest;Électronique;Boutique;5.0;0;2 045,21;3.0
+CMD-00677;28/02/2024;Ouest;Électronique;Boutique;1.0;0;406,07;4.0
+CMD-00266;29/02/2024;;Alimentation;Boutique;7.0;10;63,79;5.0
+CMD-00424;29/02/2024;Centre;Vêtements;En ligne;3.0;20;154,21;1.0
+CMD-01161;01/03/2024;Ouest;Mobilier;Revendeur;8.0;10;1 601,57;
+CMD-00242;02/03/2024;Sud;Alimentation;Revendeur;4.0;10;40,87;3.0
+CMD-00260;04/03/2024;Sud;Vêtements;Revendeur;4.0;0;181,02;4.0
+CMD-00985;04/03/2024;Centre;Vêtements;Revendeur;5.0;0;;5.0
+CMD-01156;04/03/2024;Ouest;Vêtements;En ligne;5.0;10;221,07;
+CMD-01118;04/03/2024;Centre;Vêtements;Boutique;8.0;0;346,79;3.0
+CMD-00966;05/03/2024;Nord;Vêtements;En ligne;3.0;0;157,01;2.0
+CMD-00786;05/03/2024;Nord;Électronique;En ligne;6.0;0;2 616,65;3.0
+CMD-00981;06/03/2024;Sud;Alimentation;En ligne;2.0;0;26,08;2.0
+CMD-00698;06/03/2024;Nord;Électronique;En ligne;7.0;0;2 570,24;2.0
+CMD-00548;07/03/2024;Sud;Alimentation;En ligne;7.0;10;3 207,86;5.0
+CMD-00270;07/03/2024;Nord;Électronique;En ligne;6.0;0;1 838,66;5.0
+CMD-00915;08/03/2024;Ouest;Alimentation;En ligne;8.0;0;;4.0
+CMD-00520;09/03/2024;Sud;Alimentation;Boutique;1.0;10;12,96;2.0
+CMD-00688;09/03/2024;Nord;Mobilier;Boutique;7.0;0;1 946,33;
+CMD-00455;11/03/2024;Ouest;Mobilier;En ligne;1.0;10;145,43;5.0
+CMD-00468;11/03/2024;Sud;Vêtements;Boutique;4.0;5;159,40;1.0
+CMD-00531;12/03/2024;Centre;Alimentation;En ligne;1.0;5;13,04;3.0
+CMD-00665;12/03/2024;Est;Vêtements;En ligne;5.0;0;311,66;2.0
+CMD-01188;12/03/2024;Centre;Vêtements;Boutique;1.0;0;54,92;
+CMD-00720;13/03/2024;Ouest;Alimentation;Boutique;1.0;0;15,35;3.0
+CMD-00394;13/03/2024;Nord;Électronique;Boutique;3.0;20;698,98;3.0
+CMD-01048;14/03/2024;Est;Alimentation;En ligne;1.0;10;12,25;5.0
+CMD-00967;15/03/2024;Nord;Électronique;Boutique;6.0;5;2 280,61;3.0
+CMD-00494;16/03/2024;Nord;Mobilier;En ligne;4.0;5;944,14;1.0
+CMD-00137;16/03/2024;Centre;Électronique;Boutique;4.0;10;1 526,58;3.0
+CMD-00625;17/03/2024;Nord;Électronique;En ligne;7.0;0;2 574,75;5.0
+CMD-00490;18/03/2024;Sud;Vêtements;Boutique;8.0;0;403,69;
+CMD-00850;18/03/2024;Est;Électronique;Boutique;8.0;0;3 446,85;3.0
+CMD-01181;19/03/2024;Centre;Électronique;Revendeur;7.0;10;2 625,51;3.0
+CMD-00193;19/03/2024;Est;Mobilier;En ligne;3.0;5;590,43;4.0
+CMD-00896;22/03/2024;Sud;Vêtements;Boutique;6.0;20;249,12;5.0
+CMD-00956;22/03/2024;Sud;Alimentation;Boutique;2.0;0;25,07;3.0
+CMD-00269;23/03/2024;Est;Électronique;Boutique;2.0;5;36 478,70;3.0
+CMD-00767;23/03/2024;Ouest;Électronique;En ligne;2.0;0;843,86;3.0
+CMD-00953;24/03/2024;Sud;Mobilier;Boutique;1.0;0;289,22;5.0
+CMD-00672;24/03/2024;Sud;Mobilier;Revendeur;5.0;20;801,39;3.0
+CMD-01135;24/03/2024;Sud;Alimentation;En ligne;7.0;10;76,44;2.0
+CMD-00323;24/03/2024;Sud;Vêtements;Boutique;4.0;0;201,90;1.0
+CMD-00601;25/03/2024;Sud;Vêtements;Revendeur;6.0;10;334,76;4.0
+CMD-00900;25/03/2024;Sud;Vêtements;En ligne;3.0;0;138,40;2.0
+CMD-00702;25/03/2024;Nord;Vêtements;Boutique;6.0;0;;2.0
+CMD-00987;26/03/2024;Sud;Mobilier;Boutique;2.0;5;324,07;
+CMD-01200;28/03/2024;;Vêtements;En ligne;5.0;0;330,56;2.0
+CMD-00675;29/03/2024;Centre;Électronique;Boutique;1.0;10;390,98;5.0
+CMD-00343;29/03/2024;Ouest;Électronique;En ligne;8.0;0;2 835,85;2.0
+CMD-00825;31/03/2024;Nord;Mobilier;En ligne;3.0;0;442,65;1.0
+CMD-00996;01/04/2024;Ouest;Vêtements;Boutique;1.0;20;41,44;4.0
+CMD-00240;02/04/2024;Centre;Vêtements;En ligne;8.0;0;393,68;5.0
+CMD-00245;03/04/2024;Est;Électronique;En ligne;8.0;0;;
+CMD-00599;03/04/2024;Sud;Mobilier;Boutique;8.0;20;1 196,50;2.0
+CMD-00880;04/04/2024;Centre;Vêtements;Boutique;5.0;0;276,03;
+CMD-01171;04/04/2024;Nord;Vêtements;En ligne;3.0;10;116,01;1.0
+CMD-00085;04/04/2024;Ouest;Vêtements;Boutique;8.0;10;438,74;2.0
+CMD-01172;05/04/2024;Sud;Alimentation;Boutique;7.0;0;76,99;1.0
+CMD-00192;05/04/2024;Sud;Vêtements;En ligne;2.0;10;104,39;3.0
+CMD-01111;06/04/2024;Sud;Alimentation;Boutique;3.0;20;31,32;3.0
+CMD-00040;06/04/2024;Nord;Alimentation;Boutique;5.0;10;61,47;3.0
+CMD-00658;07/04/2024;Nord;Alimentation;Boutique;1.0;0;12,61;3.0
+CMD-00458;07/04/2024;Sud;Électronique;En ligne;5.0;0;2 376,89;1.0
+CMD-01196;07/04/2024;Est;Mobilier;En ligne;2.0;20;312,20;2.0
+CMD-00743;08/04/2024;Ouest;Vêtements;En ligne;4.0;20;209,14;4.0
+CMD-00130;08/04/2024;Centre;Vêtements;Boutique;6.0;5;236,40;4.0
+CMD-00475;08/04/2024;Est;Alimentation;Boutique;3.0;0;44,44;2.0
+CMD-00958;08/04/2024;Sud;Vêtements;En ligne;7.0;0;422,57;4.0
+CMD-00341;08/04/2024;Centre;Mobilier;Boutique;5.0;0;881,92;1.0
+CMD-00099;09/04/2024;Sud;Vêtements;En ligne;3.0;10;103,91;1.0
+CMD-00920;09/04/2024;Ouest;Électronique;En ligne;4.0;0;1 708,84;4.0
+CMD-00673;09/04/2024;Ouest;Mobilier;Revendeur;8.0;10;1 367,46;4.0
+CMD-00782;10/04/2024;Est;Électronique;Boutique;1.0;0;341,63;1.0
+CMD-01128;10/04/2024;Sud;Alimentation;Boutique;8.0;0;113,42;5.0
+CMD-00616;11/04/2024;Est;Vêtements;En ligne;8.0;10;339,85;3.0
+CMD-01068;12/04/2024;Ouest;Électronique;Boutique;2.0;0;905,39;1.0
+CMD-00600;14/04/2024;;Alimentation;Boutique;2.0;0;25,87;4.0
+CMD-00569;14/04/2024;Centre;Alimentation;En ligne;5.0;5;78,03;
+CMD-00026;15/04/2024;Nord;Vêtements;Boutique;6.0;10;303,62;1.0
+CMD-01130;18/04/2024;Ouest;Mobilier;Revendeur;6.0;0;1 122,27;4.0
+CMD-00984;18/04/2024;Nord;Mobilier;Boutique;6.0;5;1 127,43;5.0
+CMD-00934;18/04/2024;Est;Alimentation;Boutique;7.0;0;99,89;2.0
+CMD-00244;19/04/2024;Sud;Vêtements;En ligne;3.0;10;105,69;1.0
+CMD-00824;19/04/2024;Ouest;Mobilier;Boutique;4.0;5;782,40;5.0
+CMD-00771;20/04/2024;Nord;Électronique;Boutique;5.0;20;1 358,66;1.0
+CMD-00502;20/04/2024;Centre;Mobilier;En ligne;8.0;20;1 568,26;5.0
+CMD-01089;20/04/2024;Nord;Vêtements;Boutique;1.0;0;52,57;
+CMD-00652;21/04/2024;;Électronique;En ligne;4.0;0;1 288,31;
+CMD-00986;21/04/2024;Ouest;Alimentation;En ligne;5.0;5;78,82;2.0
+CMD-00123;22/04/2024;Sud;Électronique;Boutique;7.0;0;2 759,57;1.0
+CMD-00003;22/04/2024;Ouest;Alimentation;En ligne;2.0;10;25,74;3.0
+CMD-00842;24/04/2024;Ouest;Électronique;En ligne;3.0;5;;1.0
+CMD-00730;25/04/2024;Ouest;Électronique;En ligne;8.0;20;2 428,90;5.0
+CMD-00316;26/04/2024;Centre;Alimentation;Revendeur;1.0;0;18,89;2.0
+CMD-00255;27/04/2024;Ouest;Électronique;En ligne;4.0;0;1 424,70;2.0
+CMD-00372;28/04/2024;Est;Électronique;En ligne;8.0;10;2 575,98;5.0
+CMD-00156;28/04/2024;Est;Électronique;En ligne;3.0;5;1 172,99;5.0
+CMD-00446;28/04/2024;Est;Mobilier;Boutique;1.0;5;244,81;
+CMD-00479;29/04/2024;Centre;Vêtements;En ligne;2.0;5;111,15;1.0
+CMD-00237;29/04/2024;Ouest;Alimentation;En ligne;2.0;0;27,85;1.0
+CMD-00162;29/04/2024;Sud;Électronique;En ligne;5.0;5;1 978,52;4.0
+CMD-00819;30/04/2024;Centre;Alimentation;En ligne;6.0;0;93,32;3.0
+CMD-00822;30/04/2024;Est;Vêtements;Revendeur;8.0;10;359,17;5.0
+CMD-00108;30/04/2024;Ouest;Alimentation;En ligne;7.0;20;;
+CMD-00311;01/05/2024;Sud;Alimentation;En ligne;2.0;20;25,84;2.0
+CMD-01049;02/05/2024;Ouest;Alimentation;Revendeur;3.0;0;46,20;3.0
+CMD-00122;02/05/2024;Ouest;Vêtements;Revendeur;5.0;5;306,27;3.0
+CMD-00859;03/05/2024;;Alimentation;Revendeur;1.0;5;15,40;
+CMD-00080;03/05/2024;Est;Mobilier;Boutique;6.0;20;1 417,35;3.0
+CMD-00641;04/05/2024;Nord;Alimentation;En ligne;3.0;0;45,33;3.0
+CMD-01132;04/05/2024;Nord;Électronique;En ligne;6.0;0;2 030,06;4.0
+CMD-00736;04/05/2024;Nord;Alimentation;En ligne;4.0;10;48,24;5.0
+CMD-00283;04/05/2024;Est;Alimentation;En ligne;5.0;0;80,69;3.0
+CMD-00312;05/05/2024;Nord;Alimentation;Boutique;8.0;0;118,68;5.0
+CMD-01071;07/05/2024;Nord;Mobilier;En ligne;1.0;0;231,54;3.0
+CMD-00416;09/05/2024;Nord;Électronique;En ligne;2.0;5;809,82;
+CMD-00257;09/05/2024;Nord;Alimentation;En ligne;3.0;0;45,79;3.0
+CMD-00049;09/05/2024;Ouest;Vêtements;Boutique;8.0;5;493,95;3.0
+CMD-00711;10/05/2024;Sud;Mobilier;En ligne;5.0;0;1 141,30;3.0
+CMD-00550;11/05/2024;Est;Alimentation;Boutique;4.0;10;54,94;5.0
+CMD-00827;11/05/2024;Est;Électronique;Revendeur;3.0;5;1 078,56;2.0
+CMD-00098;13/05/2024;Ouest;Vêtements;En ligne;4.0;0;200,65;3.0
+CMD-00060;13/05/2024;Ouest;Mobilier;Boutique;4.0;5;586,15;5.0
+CMD-00191;14/05/2024;Sud;Électronique;Boutique;1.0;10;335,89;1.0
+CMD-00813;14/05/2024;Sud;Alimentation;Revendeur;3.0;10;42,14;1.0
+CMD-00615;15/05/2024;Nord;Mobilier;Boutique;6.0;0;1 492,25;5.0
+CMD-00788;15/05/2024;Nord;Mobilier;Boutique;1.0;10;176,88;2.0
+CMD-00636;15/05/2024;Nord;Électronique;Boutique;1.0;10;420,58;5.0
+CMD-01062;16/05/2024;Centre;Vêtements;Boutique;5.0;10;154,02;5.0
+CMD-00075;16/05/2024;Est;Vêtements;En ligne;6.0;0;321,38;2.0
+CMD-01149;18/05/2024;Ouest;Vêtements;En ligne;7.0;0;520,92;5.0
+CMD-00587;18/05/2024;Nord;Mobilier;Revendeur;3.0;0;572,37;3.0
+CMD-00941;19/05/2024;Nord;Alimentation;Boutique;5.0;0;65,31;4.0
+CMD-01183;19/05/2024;Nord;Mobilier;En ligne;3.0;0;753,14;4.0
+CMD-00422;21/05/2024;Sud;Alimentation;En ligne;1.0;5;14,66;
+CMD-00666;22/05/2024;Sud;Alimentation;Boutique;8.0;0;;3.0
+CMD-00184;23/05/2024;Sud;Vêtements;En ligne;7.0;0;308,96;2.0
+CMD-00175;23/05/2024;Ouest;Électronique;En ligne;4.0;5;1 619,13;1.0
+CMD-00866;24/05/2024;Sud;Vêtements;Revendeur;1.0;0;56,64;4.0
+CMD-00008;24/05/2024;Nord;Électronique;En ligne;6.0;0;1 759,53;4.0
+CMD-00875;24/05/2024;Ouest;Vêtements;Boutique;7.0;10;350,21;4.0
+CMD-00932;25/05/2024;Nord;Électronique;Boutique;2.0;0;772,02;1.0
+CMD-00204;25/05/2024;Nord;Vêtements;En ligne;1.0;10;50,77;5.0
+CMD-00043;26/05/2024;Nord;Électronique;Boutique;8.0;0;3 348,72;
+CMD-00086;26/05/2024;Sud;Mobilier;En ligne;2.0;0;590,24;3.0
+CMD-00982;27/05/2024;Nord;Mobilier;Boutique;8.0;10;1 056,26;2.0
+CMD-00223;28/05/2024;Est;Mobilier;Revendeur;5.0;0;974,22;2.0
+CMD-01194;28/05/2024;Sud;Vêtements;En ligne;3.0;0;175,99;2.0
+CMD-01064;29/05/2024;Centre;Électronique;En ligne;4.0;0;1 717,60;
+CMD-00110;29/05/2024;;Vêtements;En ligne;7.0;5;469,74;3.0
+CMD-01041;30/05/2024;Ouest;Alimentation;Boutique;7.0;0;106,66;
+CMD-00541;01/06/2024;Ouest;Mobilier;Revendeur;6.0;20;1 176,92;1.0
+CMD-01045;01/06/2024;Ouest;Électronique;Boutique;1.0;10;380,76;2.0
+CMD-00906;01/06/2024;Ouest;Vêtements;En ligne;4.0;0;241,92;4.0
+CMD-00892;02/06/2024;Ouest;Alimentation;Boutique;2.0;10;27,01;5.0
+CMD-01077;03/06/2024;Centre;Alimentation;En ligne;5.0;10;67,49;1.0
+CMD-01197;04/06/2024;Centre;Vêtements;En ligne;5.0;10;285,04;4.0
+CMD-00430;06/06/2024;Nord;Vêtements;En ligne;4.0;10;194,15;2.0
+CMD-00177;07/06/2024;Ouest;Vêtements;Boutique;5.0;5;183,12;
+CMD-00774;07/06/2024;Nord;Alimentation;Boutique;7.0;20;86,22;5.0
+CMD-00015;07/06/2024;Est;Mobilier;En ligne;7.0;0;1 878,52;4.0
+CMD-00212;07/06/2024;Nord;Électronique;Boutique;4.0;10;1 523,62;2.0
+CMD-00236;09/06/2024;Ouest;Vêtements;En ligne;6.0;0;295,44;
+CMD-00395;09/06/2024;Centre;Alimentation;En ligne;5.0;10;78,52;3.0
+CMD-00697;10/06/2024;Est;Électronique;Boutique;4.0;0;1 676,37;3.0
+CMD-00225;10/06/2024;Nord;Alimentation;Boutique;5.0;5;52,51;2.0
+CMD-00727;10/06/2024;Sud;Mobilier;En ligne;7.0;5;1 219,75;
+CMD-00174;11/06/2024;Sud;Alimentation;En ligne;2.0;10;31,42;2.0
+CMD-01119;11/06/2024;Nord;Vêtements;En ligne;4.0;5;216,56;1.0
+CMD-00793;11/06/2024;Centre;Électronique;En ligne;1.0;5;386,27;
+CMD-00461;12/06/2024;Sud;Alimentation;Boutique;2.0;0;30,40;3.0
+CMD-00681;12/06/2024;Ouest;Mobilier;En ligne;4.0;0;908,22;2.0
+CMD-00676;13/06/2024;Ouest;Mobilier;En ligne;7.0;20;1 370,51;
+CMD-01137;13/06/2024;Ouest;Alimentation;En ligne;1.0;0;15,45;5.0
+CMD-00318;14/06/2024;Ouest;Électronique;Boutique;7.0;20;1 917,59;4.0
+CMD-00713;15/06/2024;Ouest;Vêtements;En ligne;3.0;10;132,41;5.0
+CMD-00760;16/06/2024;Centre;Électronique;En ligne;8.0;0;2 921,69;4.0
+CMD-00731;16/06/2024;Sud;Alimentation;Revendeur;2.0;0;30,02;
+CMD-01033;17/06/2024;;Vêtements;Boutique;3.0;20;133,58;2.0
+CMD-00317;17/06/2024;Sud;Électronique;Boutique;1.0;5;358,62;1.0
+CMD-00737;17/06/2024;Centre;Électronique;Revendeur;7.0;10;2 620,19;3.0
+CMD-01009;19/06/2024;Sud;Vêtements;En ligne;7.0;5;;2.0
+CMD-00662;20/06/2024;Ouest;Vêtements;Boutique;2.0;0;114,70;1.0
+CMD-00886;20/06/2024;Est;Électronique;En ligne;3.0;5;1 029,17;2.0
+CMD-01002;21/06/2024;Sud;Électronique;Boutique;8.0;10;2 729,19;2.0
+CMD-00631;21/06/2024;Ouest;Électronique;Boutique;1.0;10;354,46;5.0
+CMD-00557;21/06/2024;Ouest;Électronique;Boutique;6.0;0;2 274,09;3.0
+CMD-00013;21/06/2024;Nord;Alimentation;En ligne;5.0;0;55,99;4.0
+CMD-00215;21/06/2024;Sud;Électronique;En ligne;4.0;0;1 381,97;1.0
+CMD-00377;21/06/2024;Est;Vêtements;En ligne;6.0;5;202,04;2.0
+CMD-00739;22/06/2024;Sud;Alimentation;Boutique;6.0;10;69,34;1.0
+CMD-00805;22/06/2024;Ouest;Électronique;En ligne;3.0;20;832,24;1.0
+CMD-00757;22/06/2024;Nord;Vêtements;En ligne;8.0;0;462,91;
+CMD-00471;22/06/2024;Sud;Alimentation;En ligne;1.0;5;11,51;4.0
+CMD-00432;23/06/2024;Centre;Alimentation;Boutique;5.0;0;51,33;5.0
+CMD-00603;23/06/2024;Centre;Alimentation;Revendeur;3.0;0;;1.0
+CMD-01036;26/06/2024;Ouest;Vêtements;Revendeur;7.0;5;326,80;4.0
+CMD-01139;26/06/2024;Ouest;Vêtements;En ligne;3.0;0;167,69;3.0
+CMD-00059;26/06/2024;Centre;Vêtements;Boutique;3.0;0;149,13;5.0
+CMD-00878;27/06/2024;Centre;Alimentation;En ligne;3.0;5;35,83;2.0
+CMD-00062;27/06/2024;Ouest;Alimentation;Boutique;4.0;5;57,00;
+CMD-00512;28/06/2024;Sud;Vêtements;Boutique;4.0;0;239,80;
+CMD-00378;29/06/2024;Centre;Vêtements;Boutique;8.0;5;350,21;3.0
+CMD-00391;29/06/2024;Est;Vêtements;Boutique;7.0;10;262,44;1.0
+CMD-00463;30/06/2024;Sud;Mobilier;Boutique;6.0;0;1 461,35;
+CMD-00360;30/06/2024;Ouest;Vêtements;Boutique;2.0;5;110,34;1.0
+CMD-00895;01/07/2024;Sud;Vêtements;En ligne;3.0;0;199,59;2.0
+CMD-01065;03/07/2024;Sud;Alimentation;Boutique;3.0;10;37,39;2.0
+CMD-00493;03/07/2024;Centre;Mobilier;En ligne;3.0;5;546,47;5.0
+CMD-01098;05/07/2024;Ouest;Alimentation;Revendeur;1.0;10;11,85;4.0
+CMD-00247;06/07/2024;Est;Mobilier;Revendeur;7.0;10;1 445,89;2.0
+CMD-01073;06/07/2024;Est;Alimentation;Revendeur;2.0;5;20,69;1.0
+CMD-00042;07/07/2024;Nord;Alimentation;Boutique;8.0;0;124,32;3.0
+CMD-00234;07/07/2024;Sud;Vêtements;Revendeur;6.0;5;373,92;
+CMD-00051;08/07/2024;Est;Vêtements;Revendeur;1.0;5;57,79;
+CMD-00014;09/07/2024;Centre;Alimentation;Boutique;1.0;5;13,68;1.0
+CMD-01134;10/07/2024;Ouest;Mobilier;En ligne;3.0;0;636,08;2.0
+CMD-00742;10/07/2024;Nord;Alimentation;Revendeur;4.0;0;68,44;5.0
+CMD-00207;11/07/2024;Centre;Vêtements;Boutique;1.0;5;59,55;5.0
+CMD-00714;11/07/2024;Ouest;Électronique;Boutique;1.0;5;421,77;1.0
+CMD-00128;12/07/2024;Est;Électronique;Boutique;5.0;20;1 412,26;1.0
+CMD-00489;12/07/2024;Nord;Vêtements;En ligne;8.0;0;534,27;4.0
+CMD-00423;13/07/2024;Nord;Alimentation;En ligne;5.0;0;74,09;
+CMD-00657;13/07/2024;Est;Alimentation;Boutique;3.0;5;42,27;4.0
+CMD-00089;14/07/2024;Sud;Alimentation;En ligne;8.0;0;118,62;4.0
+CMD-01148;15/07/2024;Nord;Vêtements;En ligne;3.0;20;118,34;1.0
+CMD-00320;15/07/2024;Sud;Vêtements;En ligne;5.0;5;272,51;3.0
+CMD-01061;16/07/2024;Est;Électronique;En ligne;7.0;0;2 371,66;1.0
+CMD-00911;16/07/2024;Est;Électronique;Boutique;3.0;20;38 551,19;5.0
+CMD-00645;16/07/2024;Est;Mobilier;Boutique;3.0;10;475,89;2.0
+CMD-01058;17/07/2024;Nord;Alimentation;En ligne;5.0;20;62,61;3.0
+CMD-00370;17/07/2024;Ouest;Électronique;En ligne;5.0;20;1 579,91;1.0
+CMD-00864;17/07/2024;Nord;Mobilier;En ligne;6.0;0;1 059,31;
+CMD-00173;17/07/2024;Centre;Vêtements;Boutique;5.0;10;345,51;5.0
+CMD-00002;18/07/2024;Sud;Alimentation;Boutique;5.0;10;65,52;4.0
+CMD-00734;19/07/2024;Sud;Alimentation;En ligne;8.0;0;143,43;4.0
+CMD-00815;21/07/2024;Centre;Électronique;En ligne;4.0;0;2 001,02;1.0
+CMD-00836;21/07/2024;Nord;Alimentation;Boutique;8.0;0;97,40;2.0
+CMD-00402;21/07/2024;Ouest;Vêtements;Boutique;7.0;0;348,35;3.0
+CMD-00602;22/07/2024;Centre;Vêtements;Revendeur;6.0;5;360,44;4.0
+CMD-00210;22/07/2024;Ouest;Alimentation;Boutique;5.0;0;88,86;4.0
+CMD-00050;22/07/2024;Nord;Électronique;Boutique;6.0;5;2 798,61;4.0
+CMD-00598;23/07/2024;Sud;Vêtements;En ligne;1.0;0;59,72;3.0
+CMD-00107;23/07/2024;Nord;Alimentation;Revendeur;2.0;20;20,43;5.0
+CMD-00766;23/07/2024;Sud;Vêtements;Revendeur;7.0;5;227,22;
+CMD-00112;23/07/2024;Centre;Vêtements;Boutique;8.0;0;380,17;3.0
+CMD-00025;24/07/2024;Est;Alimentation;Boutique;7.0;20;84,63;1.0
+CMD-00806;24/07/2024;Nord;Mobilier;En ligne;8.0;0;1 793,13;1.0
+CMD-00278;25/07/2024;Sud;Mobilier;En ligne;2.0;10;440,69;3.0
+CMD-00690;25/07/2024;Est;Vêtements;Boutique;3.0;20;5 096,88;4.0
+CMD-00476;26/07/2024;Sud;Mobilier;Boutique;1.0;0;186,69;3.0
+CMD-00613;26/07/2024;Ouest;Vêtements;Boutique;4.0;10;192,49;2.0
+CMD-00918;26/07/2024;Centre;Alimentation;Revendeur;1.0;0;15,57;5.0
+CMD-00160;26/07/2024;Centre;Vêtements;Boutique;5.0;0;357,98;4.0
+CMD-00016;27/07/2024;Est;Alimentation;En ligne;4.0;0;57,29;5.0
+CMD-00955;27/07/2024;Centre;Électronique;Revendeur;6.0;0;2 463,13;3.0
+CMD-00725;27/07/2024;;Mobilier;Boutique;8.0;0;1 776,58;5.0
+CMD-00106;28/07/2024;Nord;Vêtements;Boutique;5.0;0;250,37;5.0
+CMD-00249;28/07/2024;Nord;Électronique;Boutique;6.0;5;2 218,74;2.0
+CMD-00990;28/07/2024;Est;Électronique;En ligne;3.0;0;1 462,57;5.0
+CMD-00213;29/07/2024;Sud;Alimentation;En ligne;6.0;0;92,22;2.0
+CMD-00639;01/08/2024;Ouest;Électronique;Boutique;7.0;0;2 472,00;5.0
+CMD-00559;01/08/2024;Sud;Vêtements;Revendeur;2.0;0;90,51;
+CMD-01133;02/08/2024;Est;Alimentation;En ligne;7.0;0;105,99;1.0
+CMD-00261;02/08/2024;Sud;Alimentation;En ligne;5.0;10;57,41;4.0
+CMD-00071;03/08/2024;Centre;Électronique;Revendeur;2.0;0;666,76;5.0
+CMD-00135;03/08/2024;Ouest;Électronique;Boutique;3.0;20;1 147,95;2.0
+CMD-00692;03/08/2024;Est;Vêtements;Boutique;8.0;20;401,67;4.0
+CMD-00745;03/08/2024;Centre;Alimentation;Boutique;3.0;10;41,62;5.0
+CMD-00105;04/08/2024;Centre;Mobilier;Boutique;8.0;0;1 860,23;1.0
+CMD-00484;04/08/2024;Sud;Alimentation;En ligne;7.0;0;83,98;3.0
+CMD-00716;06/08/2024;Ouest;Vêtements;En ligne;3.0;5;174,70;2.0
+CMD-01012;06/08/2024;Sud;Alimentation;Boutique;3.0;0;45,61;1.0
+CMD-00860;07/08/2024;;Mobilier;Revendeur;6.0;0;891,23;1.0
+CMD-00591;07/08/2024;Est;Vêtements;En ligne;4.0;10;127,22;1.0
+CMD-00686;07/08/2024;Nord;Alimentation;Boutique;7.0;0;72,63;5.0
+CMD-00852;08/08/2024;Nord;Vêtements;En ligne;3.0;5;153,86;3.0
+CMD-01087;08/08/2024;Ouest;Vêtements;Revendeur;8.0;5;418,20;5.0
+CMD-00596;08/08/2024;Nord;Électronique;Boutique;4.0;0;1 710,18;4.0
+CMD-01199;09/08/2024;Sud;Vêtements;Revendeur;4.0;20;162,04;4.0
+CMD-00551;09/08/2024;Ouest;Électronique;En ligne;3.0;0;1 037,53;4.0
+CMD-00654;10/08/2024;Centre;Vêtements;Boutique;3.0;10;161,21;2.0
+CMD-00092;10/08/2024;Sud;Alimentation;Revendeur;6.0;0;108,38;3.0
+CMD-00428;10/08/2024;Centre;Mobilier;Boutique;4.0;0;981,86;3.0
+CMD-00103;10/08/2024;Nord;Électronique;Boutique;2.0;20;664,59;2.0
+CMD-00472;10/08/2024;Est;Vêtements;Revendeur;7.0;0;414,23;3.0
+CMD-00291;12/08/2024;Sud;Mobilier;En ligne;5.0;20;777,88;3.0
+CMD-00227;13/08/2024;Est;Vêtements;En ligne;3.0;5;117,78;1.0
+CMD-01001;13/08/2024;Est;Alimentation;En ligne;8.0;0;132,93;1.0
+CMD-00837;13/08/2024;Sud;Électronique;En ligne;6.0;20;1 921,95;3.0
+CMD-00336;13/08/2024;Ouest;Électronique;En ligne;7.0;0;2 458,10;4.0
+CMD-00885;16/08/2024;Centre;Vêtements;En ligne;4.0;0;220,86;5.0
+CMD-00166;17/08/2024;Ouest;Électronique;En ligne;4.0;0;1 715,90;4.0
+CMD-00514;19/08/2024;Est;Alimentation;En ligne;8.0;5;116,16;
+CMD-00741;19/08/2024;Sud;Électronique;En ligne;1.0;0;292,73;
+CMD-00849;21/08/2024;Centre;Vêtements;Boutique;5.0;10;168,48;5.0
+CMD-00867;21/08/2024;Centre;Vêtements;Boutique;7.0;0;417,74;3.0
+CMD-01025;22/08/2024;Ouest;Mobilier;En ligne;4.0;0;1 033,13;1.0
+CMD-00149;22/08/2024;Sud;Alimentation;Boutique;8.0;0;115,88;3.0
+CMD-00028;23/08/2024;Ouest;Électronique;Boutique;2.0;5;798,90;1.0
+CMD-00524;25/08/2024;Est;Électronique;Boutique;3.0;5;1 101,05;1.0
+CMD-00794;25/08/2024;Centre;Électronique;Boutique;1.0;5;242,42;1.0
+CMD-00433;25/08/2024;Centre;Vêtements;En ligne;3.0;0;165,95;2.0
+CMD-00605;26/08/2024;Est;Électronique;Boutique;3.0;0;1 075,12;1.0
+CMD-01040;26/08/2024;Ouest;Alimentation;En ligne;8.0;5;140,63;3.0
+CMD-00302;26/08/2024;Sud;Mobilier;Revendeur;8.0;5;1 742,97;4.0
+CMD-00553;27/08/2024;Sud;Électronique;Boutique;8.0;0;3 130,65;3.0
+CMD-00038;27/08/2024;Centre;Alimentation;Boutique;4.0;5;42,10;4.0
+CMD-00334;28/08/2024;Sud;Alimentation;En ligne;6.0;0;78,47;3.0
+CMD-00482;28/08/2024;Centre;Alimentation;En ligne;3.0;0;43,02;2.0
+CMD-00388;29/08/2024;Sud;Électronique;En ligne;1.0;5;364,25;5.0
+CMD-00545;29/08/2024;Centre;Vêtements;Boutique;2.0;0;115,81;2.0
+CMD-00084;30/08/2024;Est;Vêtements;Boutique;5.0;0;337,86;1.0
+CMD-00101;30/08/2024;Ouest;Électronique;En ligne;2.0;0;936,65;3.0
+CMD-00090;30/08/2024;Sud;Vêtements;En ligne;2.0;5;118,99;1.0
+CMD-00582;31/08/2024;Est;Électronique;Boutique;3.0;0;1 338,57;2.0
+CMD-00611;31/08/2024;Sud;Alimentation;En ligne;2.0;0;34,32;5.0
+CMD-01097;01/09/2024;Centre;Électronique;Boutique;1.0;10;335,13;2.0
+CMD-00816;02/09/2024;Sud;Alimentation;Boutique;4.0;10;44,09;1.0
+CMD-01080;02/09/2024;Est;Vêtements;En ligne;1.0;5;60,05;4.0
+CMD-01016;03/09/2024;Nord;Électronique;En ligne;4.0;0;1 660,55;4.0
+CMD-00868;03/09/2024;Centre;Électronique;En ligne;8.0;10;2 567,01;5.0
+CMD-00589;03/09/2024;Ouest;Électronique;Boutique;1.0;0;376,84;1.0
+CMD-01086;04/09/2024;Sud;Électronique;Boutique;6.0;10;2 163,17;1.0
+CMD-01125;05/09/2024;Sud;Vêtements;Revendeur;3.0;5;195,91;4.0
+CMD-00963;05/09/2024;Nord;Alimentation;En ligne;1.0;5;15,79;3.0
+CMD-00513;05/09/2024;Centre;Vêtements;Boutique;2.0;5;103,67;2.0
+CMD-00019;05/09/2024;Ouest;Électronique;En ligne;4.0;0;1 704,88;4.0
+CMD-00459;05/09/2024;Est;Vêtements;En ligne;2.0;10;90,66;1.0
+CMD-01024;06/09/2024;Nord;Électronique;En ligne;1.0;0;439,46;4.0
+CMD-00093;06/09/2024;Est;Électronique;Boutique;2.0;0;890,38;3.0
+CMD-01126;07/09/2024;Sud;Électronique;Boutique;4.0;0;1 446,71;1.0
+CMD-00590;07/09/2024;Centre;Vêtements;Revendeur;8.0;5;475,26;2.0
+CMD-01093;07/09/2024;Sud;Électronique;Boutique;8.0;10;2 377,51;3.0
+CMD-00723;08/09/2024;Nord;Électronique;En ligne;4.0;0;1 575,03;
+CMD-01144;08/09/2024;Ouest;Alimentation;En ligne;3.0;0;38,47;3.0
+CMD-00775;09/09/2024;Sud;Alimentation;Boutique;3.0;5;39,78;3.0
+CMD-00865;09/09/2024;Ouest;Vêtements;Boutique;4.0;0;289,61;5.0
+CMD-00361;09/09/2024;Ouest;Vêtements;En ligne;8.0;5;354,22;4.0
+CMD-00477;10/09/2024;Sud;Vêtements;Revendeur;8.0;0;428,04;2.0
+CMD-01163;11/09/2024;Sud;Électronique;Boutique;1.0;20;274,11;5.0
+CMD-00650;11/09/2024;Est;Alimentation;Boutique;4.0;0;62,56;2.0
+CMD-00780;12/09/2024;Nord;Vêtements;En ligne;8.0;5;455,26;3.0
+CMD-00856;12/09/2024;Est;Électronique;Revendeur;1.0;10;327,31;1.0
+CMD-00297;12/09/2024;Ouest;Mobilier;Boutique;5.0;10;930,10;
+CMD-01007;12/09/2024;Ouest;Alimentation;En ligne;2.0;5;27,84;
+CMD-01158;12/09/2024;Sud;Alimentation;En ligne;2.0;20;24,48;
+CMD-00560;13/09/2024;Centre;Alimentation;Revendeur;1.0;20;10,49;4.0
+CMD-00882;13/09/2024;Sud;Électronique;En ligne;3.0;0;1 113,91;4.0
+CMD-01150;13/09/2024;Sud;Vêtements;Boutique;3.0;10;171,67;1.0
+CMD-00146;14/09/2024;Centre;Vêtements;En ligne;8.0;0;476,25;1.0
+CMD-00835;15/09/2024;Ouest;Électronique;Boutique;5.0;0;1 937,01;2.0
+CMD-01127;15/09/2024;Sud;Mobilier;En ligne;1.0;0;254,32;3.0
+CMD-00643;15/09/2024;Sud;Mobilier;En ligne;7.0;10;1 638,65;1.0
+CMD-00151;16/09/2024;Est;Mobilier;En ligne;5.0;5;1 068,91;3.0
+CMD-00125;16/09/2024;Nord;Électronique;En ligne;1.0;20;245,01;4.0
+CMD-00232;17/09/2024;Ouest;Vêtements;En ligne;2.0;0;127,56;4.0
+CMD-01042;17/09/2024;Centre;Électronique;Boutique;1.0;0;427,33;5.0
+CMD-00610;18/09/2024;Sud;Vêtements;Revendeur;5.0;10;249,61;1.0
+CMD-00006;18/09/2024;Nord;Alimentation;Boutique;2.0;0;30,16;1.0
+CMD-00037;18/09/2024;Nord;Vêtements;En ligne;5.0;5;308,42;4.0
+CMD-00668;20/09/2024;Ouest;Alimentation;Boutique;8.0;0;162,40;1.0
+CMD-00427;22/09/2024;Centre;Alimentation;En ligne;2.0;0;26,25;1.0
+CMD-00829;22/09/2024;Est;Alimentation;Boutique;7.0;5;91,42;3.0
+CMD-00492;25/09/2024;Ouest;Vêtements;Boutique;1.0;20;48,25;1.0
+CMD-00504;25/09/2024;Est;Alimentation;Boutique;1.0;20;12,03;5.0
+CMD-01023;26/09/2024;;Alimentation;En ligne;7.0;5;83,35;3.0
+CMD-00921;29/09/2024;Centre;Mobilier;Boutique;8.0;0;1 690,67;
+CMD-00396;30/09/2024;Centre;Vêtements;En ligne;3.0;5;219,26;4.0
+CMD-00558;30/09/2024;Ouest;Électronique;En ligne;3.0;0;1 459,52;
+CMD-00781;02/10/2024;Est;Vêtements;Boutique;8.0;20;347,21;
+CMD-00812;03/10/2024;;Alimentation;Boutique;5.0;10;72,58;5.0
+CMD-00517;05/10/2024;Centre;Électronique;Boutique;1.0;0;437,32;5.0
+CMD-01141;05/10/2024;Nord;Électronique;En ligne;3.0;10;943,96;5.0
+CMD-00904;07/10/2024;Nord;Vêtements;Boutique;7.0;20;381,24;4.0
+CMD-00375;08/10/2024;Sud;Mobilier;Boutique;1.0;10;166,53;5.0
+CMD-01004;09/10/2024;Ouest;Alimentation;Boutique;7.0;20;62,47;4.0
+CMD-00035;10/10/2024;Sud;Électronique;En ligne;8.0;5;2 718,63;3.0
+CMD-00565;11/10/2024;Nord;Électronique;Revendeur;6.0;0;2 817,57;5.0
+CMD-00358;12/10/2024;Sud;Vêtements;En ligne;6.0;5;264,19;2.0
+CMD-00362;12/10/2024;Nord;Vêtements;En ligne;7.0;20;332,42;3.0
+CMD-00048;13/10/2024;Ouest;Vêtements;Boutique;5.0;0;276,10;5.0
+CMD-00389;13/10/2024;Ouest;Mobilier;En ligne;4.0;20;549,24;
+CMD-00364;14/10/2024;Sud;Électronique;Revendeur;4.0;0;1 683,97;1.0
+CMD-00579;14/10/2024;Sud;Électronique;Boutique;4.0;10;1 571,20;3.0
+CMD-00304;16/10/2024;;Vêtements;En ligne;1.0;10;48,75;3.0
+CMD-00828;16/10/2024;Sud;Électronique;Boutique;4.0;0;1 495,99;2.0
+CMD-00095;17/10/2024;Centre;Alimentation;Revendeur;4.0;10;59,74;1.0
+CMD-00740;17/10/2024;Est;Mobilier;En ligne;5.0;0;1 301,71;3.0
+CMD-00179;19/10/2024;Est;Alimentation;Boutique;8.0;0;144,42;1.0
+CMD-00592;20/10/2024;Centre;Mobilier;Revendeur;3.0;10;730,77;5.0
+CMD-00220;20/10/2024;Centre;Mobilier;Boutique;8.0;20;;1.0
+CMD-01037;21/10/2024;Est;Vêtements;En ligne;7.0;0;356,59;1.0
+CMD-00067;23/10/2024;;Alimentation;Boutique;5.0;10;69,02;5.0
+CMD-00345;23/10/2024;Ouest;Vêtements;En ligne;2.0;0;92,97;4.0
+CMD-01108;24/10/2024;Nord;Vêtements;Boutique;5.0;10;288,35;
+CMD-01154;25/10/2024;Sud;Alimentation;Revendeur;7.0;5;88,96;3.0
+CMD-00843;25/10/2024;Est;Électronique;Boutique;6.0;20;1 811,07;
+CMD-00202;25/10/2024;Ouest;Mobilier;En ligne;5.0;5;1 152,85;1.0
+CMD-00840;26/10/2024;Centre;Alimentation;Boutique;3.0;0;40,39;3.0
+CMD-00943;29/10/2024;Sud;Mobilier;Boutique;8.0;0;1 665,07;
+CMD-00642;30/10/2024;Nord;Mobilier;En ligne;3.0;20;656,69;4.0
+CMD-00529;30/10/2024;Ouest;Vêtements;En ligne;5.0;0;243,72;5.0
+CMD-00324;30/10/2024;Sud;Vêtements;En ligne;4.0;0;222,08;3.0
+CMD-01170;31/10/2024;Nord;Alimentation;Boutique;1.0;0;13,58;2.0
+CMD-00153;31/10/2024;Ouest;Électronique;En ligne;8.0;5;2 278,63;1.0
+CMD-01103;01/11/2024;Nord;Mobilier;Boutique;5.0;0;1 987,84;1.0
+CMD-00804;01/11/2024;Ouest;Mobilier;En ligne;8.0;5;3 115,55;4.0
+CMD-00669;01/11/2024;Sud;Vêtements;En ligne;1.0;10;63,18;3.0
+CMD-01081;02/11/2024;Nord;Alimentation;Boutique;3.0;0;53,38;5.0
+CMD-00715;02/11/2024;Sud;Électronique;Revendeur;7.0;0;4 122,66;1.0
+CMD-00969;02/11/2024;Nord;Vêtements;Boutique;3.0;0;213,45;5.0
+CMD-00530;03/11/2024;Centre;Alimentation;Boutique;4.0;5;69,88;
+CMD-01006;03/11/2024;Ouest;Mobilier;En ligne;4.0;10;1 064,31;1.0
+CMD-00733;03/11/2024;Centre;Vêtements;En ligne;7.0;0;447,33;2.0
+CMD-00061;04/11/2024;Centre;Mobilier;Revendeur;5.0;10;1 334,79;5.0
+CMD-00527;05/11/2024;Centre;Vêtements;Boutique;1.0;5;66,73;3.0
+CMD-01067;06/11/2024;Sud;Alimentation;Revendeur;3.0;5;54,85;4.0
+CMD-00577;06/11/2024;Nord;Vêtements;En ligne;3.0;5;178,10;3.0
+CMD-00452;06/11/2024;Nord;Électronique;Boutique;4.0;0;1 693,48;1.0
+CMD-00264;06/11/2024;Nord;Vêtements;Revendeur;5.0;0;253,13;4.0
+CMD-00586;06/11/2024;;Alimentation;Revendeur;5.0;0;96,54;2.0
+CMD-00024;07/11/2024;Sud;Vêtements;En ligne;4.0;0;247,96;1.0
+CMD-00499;07/11/2024;Sud;Alimentation;Boutique;7.0;5;128,43;1.0
+CMD-00862;08/11/2024;Sud;Vêtements;En ligne;3.0;5;197,30;
+CMD-00421;08/11/2024;Est;Alimentation;Boutique;2.0;0;44,45;2.0
+CMD-01182;08/11/2024;Centre;Alimentation;Boutique;5.0;10;83,56;
+CMD-00438;08/11/2024;Est;Vêtements;Boutique;5.0;0;331,56;4.0
+CMD-00722;10/11/2024;Centre;Vêtements;Boutique;4.0;0;292,26;
+CMD-00693;10/11/2024;Est;Vêtements;Boutique;4.0;10;297,23;4.0
+CMD-01143;10/11/2024;Sud;Électronique;En ligne;4.0;10;1 640,58;5.0
+CMD-00491;12/11/2024;Centre;Électronique;En ligne;6.0;0;2 872,79;5.0
+CMD-00470;12/11/2024;Sud;Vêtements;En ligne;1.0;0;64,11;4.0
+CMD-00409;13/11/2024;Est;Alimentation;Boutique;2.0;0;37,79;2.0
+CMD-00754;14/11/2024;Est;Mobilier;Boutique;4.0;0;1 100,58;1.0
+CMD-00764;14/11/2024;Est;Électronique;Boutique;8.0;10;3 101,17;
+CMD-00382;14/11/2024;Ouest;Alimentation;En ligne;1.0;0;23,93;3.0
+CMD-00680;14/11/2024;Nord;Vêtements;Revendeur;7.0;0;432,55;5.0
+CMD-00348;14/11/2024;Ouest;Alimentation;Revendeur;3.0;0;70,54;5.0
+CMD-00181;15/11/2024;Ouest;Mobilier;En ligne;1.0;0;253,35;2.0
+CMD-00286;15/11/2024;Est;Mobilier;Boutique;4.0;10;904,48;2.0
+CMD-00319;16/11/2024;Est;Mobilier;En ligne;1.0;0;343,88;
+CMD-00081;17/11/2024;Ouest;Électronique;Boutique;6.0;5;2 685,49;4.0
+CMD-00936;17/11/2024;Ouest;Vêtements;En ligne;5.0;0;340,86;2.0
+CMD-01109;17/11/2024;Est;Alimentation;Revendeur;7.0;5;160,18;2.0
+CMD-00926;21/11/2024;Centre;Électronique;En ligne;4.0;10;1 226,85;3.0
+CMD-00694;21/11/2024;Ouest;Mobilier;Boutique;1.0;20;215,09;5.0
+CMD-00383;22/11/2024;Sud;Alimentation;Boutique;6.0;5;97,46;
+CMD-00949;22/11/2024;Centre;Mobilier;En ligne;5.0;10;1 464,65;1.0
+CMD-00763;23/11/2024;Est;Vêtements;En ligne;4.0;0;267,52;5.0
+CMD-00965;23/11/2024;Est;Alimentation;En ligne;8.0;0;156,15;3.0
+CMD-00571;23/11/2024;Est;Mobilier;Boutique;3.0;0;746,39;
+CMD-00640;23/11/2024;Sud;Électronique;Boutique;2.0;5;877,54;
+CMD-00776;25/11/2024;Est;Électronique;En ligne;5.0;0;1 926,79;5.0
+CMD-00340;26/11/2024;Nord;Électronique;En ligne;5.0;5;1 723,68;
+CMD-00671;26/11/2024;Centre;Alimentation;En ligne;7.0;0;140,39;5.0
+CMD-00293;27/11/2024;Nord;Électronique;En ligne;4.0;10;1 789,99;2.0
+CMD-00448;28/11/2024;Est;Alimentation;Boutique;2.0;0;35,28;2.0
+CMD-00684;30/11/2024;Nord;Vêtements;Boutique;4.0;10;267,91;1.0
+CMD-01054;30/11/2024;Ouest;Électronique;En ligne;2.0;0;1 077,75;3.0
+CMD-00274;30/11/2024;Ouest;Mobilier;En ligne;4.0;0;1 052,43;2.0
+CMD-01083;30/11/2024;Est;Alimentation;En ligne;6.0;10;120,39;1.0
+CMD-00195;01/12/2024;Centre;Électronique;Boutique;8.0;0;4 326,94;3.0
+CMD-00683;01/12/2024;Centre;Vêtements;Boutique;2.0;5;93,66;5.0
+CMD-00515;01/12/2024;Nord;Alimentation;Boutique;3.0;0;46,40;
+CMD-00751;02/12/2024;Ouest;Alimentation;Boutique;5.0;0;83,39;3.0
+CMD-00649;02/12/2024;Sud;Alimentation;En ligne;8.0;20;117,18;1.0
+CMD-00451;02/12/2024;Est;Vêtements;En ligne;3.0;0;181,38;2.0
+CMD-00503;03/12/2024;Nord;Alimentation;Boutique;2.0;0;36,09;4.0
+CMD-00200;03/12/2024;Sud;Alimentation;Boutique;1.0;20;13,21;4.0
+CMD-00999;03/12/2024;Est;Alimentation;Boutique;8.0;5;146,03;5.0
+CMD-00853;04/12/2024;Centre;Alimentation;En ligne;4.0;0;74,28;3.0
+CMD-00337;04/12/2024;Sud;Alimentation;En ligne;5.0;0;75,55;2.0
+CMD-00466;06/12/2024;Ouest;Alimentation;Boutique;3.0;0;54,73;3.0
+CMD-00609;06/12/2024;Centre;Mobilier;En ligne;2.0;0;632,84;4.0
+CMD-00797;07/12/2024;Sud;Vêtements;Revendeur;3.0;5;204,11;2.0
+CMD-00861;07/12/2024;Centre;Alimentation;Boutique;1.0;0;14,67;2.0
+CMD-00064;07/12/2024;Nord;Électronique;Boutique;8.0;5;3 073,95;4.0
+CMD-00355;08/12/2024;Ouest;Alimentation;En ligne;5.0;10;85,63;4.0
+CMD-00208;08/12/2024;Ouest;Électronique;En ligne;2.0;0;1 150,58;3.0
+CMD-00417;08/12/2024;Nord;Vêtements;Revendeur;3.0;0;224,77;1.0
+CMD-00046;09/12/2024;Est;Alimentation;Revendeur;5.0;5;91,71;3.0
+CMD-00404;10/12/2024;Nord;Électronique;En ligne;4.0;5;2 038,26;1.0
+CMD-00959;10/12/2024;Sud;Vêtements;Boutique;7.0;5;425,35;1.0
+CMD-00947;11/12/2024;Est;Électronique;En ligne;5.0;10;2 650,63;5.0
+CMD-00441;11/12/2024;Est;Électronique;Boutique;3.0;10;1 211,67;2.0
+CMD-00325;12/12/2024;Centre;Électronique;Boutique;6.0;0;2 409,27;3.0
+CMD-00012;13/12/2024;Nord;Vêtements;Boutique;6.0;20;274,15;
+CMD-00914;16/12/2024;Sud;Alimentation;En ligne;8.0;5;112,14;3.0
+CMD-00594;16/12/2024;Sud;Alimentation;Boutique;1.0;5;18,15;
+CMD-00894;16/12/2024;Centre;Alimentation;En ligne;3.0;0;42,52;
+CMD-00851;16/12/2024;Est;Alimentation;En ligne;7.0;20;113,66;2.0
+CMD-01198;17/12/2024;Ouest;Mobilier;Boutique;1.0;10;222,79;1.0
+CMD-00141;18/12/2024;Nord;Électronique;Boutique;2.0;5;930,37;2.0
+CMD-00555;19/12/2024;Est;Vêtements;Revendeur;2.0;5;131,14;2.0
+CMD-00772;21/12/2024;Nord;Alimentation;En ligne;2.0;5;32,49;3.0
+CMD-01082;23/12/2024;Ouest;Alimentation;En ligne;2.0;10;35,99;2.0
+CMD-00265;23/12/2024;Nord;Électronique;Revendeur;6.0;0;3 219,70;1.0
+CMD-01088;23/12/2024;Ouest;Vêtements;En ligne;3.0;10;209,02;5.0
+CMD-00347;24/12/2024;Ouest;Alimentation;Revendeur;1.0;0;15,67;1.0
+CMD-00145;25/12/2024;Sud;Vêtements;Revendeur;2.0;5;136,11;3.0
+CMD-00356;25/12/2024;Est;Alimentation;En ligne;8.0;10;116,11;2.0
+CMD-01056;27/12/2024;Nord;Vêtements;Revendeur;2.0;10;160,43;3.0
+CMD-00511;27/12/2024;;Électronique;Boutique;1.0;10;413,49;3.0
+CMD-01117;27/12/2024;;Mobilier;Revendeur;8.0;5;1 881,69;4.0
+CMD-00161;28/12/2024;Centre;Alimentation;En ligne;2.0;5;30,55;1.0
+CMD-00810;28/12/2024;Est;Alimentation;En ligne;3.0;0;53,43;5.0
+CMD-00691;28/12/2024;Centre;Vêtements;Boutique;1.0;10;64,46;1.0
+CMD-00401;29/12/2024;Sud;Électronique;En ligne;3.0;20;1 163,17;
+CMD-01169;29/12/2024;Est;Électronique;Boutique;1.0;10;413,33;5.0
+CMD-00820;30/12/2024;Sud;Alimentation;Boutique;1.0;0;16,64;2.0
+CMD-00561;27/01/2024;Nord;Électronique;En ligne;4.0;10;809,35;1.0
+CMD-00288;22/02/2024;Sud;Électronique;Boutique;2.0;5;740,69;3.0
+CMD-00297;12/09/2024;Ouest;Mobilier;Boutique;5.0;10;930,10;
+CMD-00273;21/04/2023;Est;Alimentation;Revendeur;7.0;0;111,00;1.0
+CMD-00345;23/10/2024;Ouest;Vêtements;En ligne;2.0;0;92,97;4.0
+CMD-00832;25/06/2023;Centre;Vêtements;En ligne;1.0;0;31,83;2.0
+CMD-01062;16/05/2024;Centre;Vêtements;Boutique;5.0;10;154,02;5.0
+CMD-00890;17/07/2023;Nord;Vêtements;Boutique;4.0;0;230,92;1.0
+CMD-00073;04/12/2023;Sud;Alimentation;Boutique;5.0;10;68,13;
+CMD-00113;10/02/2024;Sud;Alimentation;Revendeur;7.0;0;115,45;3.0
+CMD-01178;20/05/2023;Ouest;Vêtements;Boutique;6.0;0;252,95;3.0
+CMD-00313;28/03/2023;Est;Alimentation;Boutique;2.0;0;25,67;2.0
+CMD-00855;30/07/2023;Sud;Mobilier;Boutique;5.0;0;747,26;5.0
+CMD-00357;21/04/2023;Nord;Alimentation;En ligne;5.0;10;52,17;1.0
+CMD-00110;29/05/2024;;Vêtements;En ligne;7.0;5;469,74;3.0
