@@ -11,6 +11,7 @@ import json
 import pandas as pd
 from fastapi import FastAPI, Form, HTTPException, Response, UploadFile
 
+from pybi.charts import dashboard_data
 from pybi.io import read_table
 from pybi.profiling import profile
 from pybi.steps import apply_steps
@@ -63,3 +64,12 @@ async def export_file(
         return Response(buffer.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     # utf-8-sig: the invisible marker that makes Excel read accents correctly.
     return Response(df.to_csv(index=False).encode("utf-8-sig"), media_type="text/csv")
+
+
+@app.post("/dashboard-data")
+async def dashboard_data_route(
+    file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"), widgets: str = Form("[]"), filters: str = Form("[]")
+) -> dict:
+    """Return the numbers every widget of a dashboard needs, in one call (see `pybi.charts`)."""
+    df, _, _ = await load(file, options, steps)
+    return dashboard_data(df, json.loads(widgets), json.loads(filters))
