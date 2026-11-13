@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 /**
@@ -14,9 +14,14 @@ export function useAction() {
   const router = useRouter();
   const [calling, setCalling] = useState(false);
   const [refreshing, startRefresh] = useTransition();
+  // A ref changes immediately, unlike state: a double click fires its second
+  // click before React has re-rendered the button as disabled.
+  const running = useRef(false);
 
-  /** @returns true if the call succeeded. */
+  /** @returns true if the call succeeded (false too if another call was still running). */
   async function run(url: string, method: "POST" | "DELETE", body?: object, successMessage?: string): Promise<boolean> {
+    if (running.current) return false;
+    running.current = true;
     setCalling(true);
     try {
       const response = await fetch(url, {
@@ -32,6 +37,7 @@ export function useAction() {
       toast.error("That did not work", { description: (error as Error).message });
       return false;
     } finally {
+      running.current = false;
       setCalling(false);
     }
   }
