@@ -1,4 +1,5 @@
 import { UserError } from "@/lib/errors";
+import type { DashboardData, Filter, Widget } from "@/lib/dashboard/types";
 import type { QualityReport, Step } from "./types";
 
 const ENGINE_URL = process.env.ENGINE_URL ?? "http://localhost:8000";
@@ -45,4 +46,10 @@ export async function profileFile(input: EngineInput): Promise<QualityReport> {
 /** Ask the engine for the prepared data as a CSV or Excel file. */
 export async function exportFile(input: EngineInput, format: "csv" | "xlsx"): Promise<ArrayBuffer> {
   return (await callEngine("/export", input, { format })).arrayBuffer();
+}
+
+/** Ask the engine for the numbers of every widget of a dashboard, after applying the filters. */
+export async function dashboardData(input: EngineInput, widgets: Widget[], filters: Filter[]): Promise<DashboardData> {
+  const fields = { widgets: JSON.stringify(widgets), filters: JSON.stringify(filters) };
+  return (await callEngine("/dashboard-data", input, fields)).json();
 }

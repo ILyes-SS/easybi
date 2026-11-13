@@ -23,6 +23,7 @@ model Dataset {
   steps         Json     @default("[]") // preparation steps applied to this file, in order (see engine/pybi/steps.py)
   ownerId       String? // empty for now; will hold the user once accounts exist
   createdAt     DateTime @default(now())
+  dashboards    Dashboard[]
 }
 
 /// A named, reusable list of preparation steps, saved from a dataset.
@@ -33,4 +34,17 @@ model Recipe {
   steps     Json // [{ id, type, params, inputs }]
   ownerId   String?
   createdAt DateTime @default(now())
+}
+
+/// A set of charts and indicators built on one dataset.
+/// Only their descriptions are stored; the numbers are recomputed by the engine.
+model Dashboard {
+  id        String   @id @default(cuid())
+  name      String
+  dataset   Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade) // deleted with its dataset
+  datasetId String
+  widgets   Json     @default("[]") // [Widget], see src/lib/dashboard/types.ts
+  ownerId   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
