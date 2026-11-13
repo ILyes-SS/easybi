@@ -7,10 +7,9 @@ of a chart or a KPI card) and receives ready-to-draw numbers:
     {"id": "w2", "kind": "kpi", "column": "Revenue", "agg": "mean"}
 """
 
-import numpy as np
 import pandas as pd
 
-from pybi.profiling import PERIODS, pick_period, short, to_period_labels
+from pybi.profiling import PERIODS, number_distribution, pick_period, to_period_labels
 
 AGGREGATIONS = ("sum", "mean", "median", "min", "max", "count")
 MAX_CATEGORIES = 20  # bars or slices shown for a text column: the biggest ones
@@ -145,13 +144,20 @@ def scatter_chart(df: pd.DataFrame, widget: dict) -> dict:
 
 
 def histogram_chart(df: pd.DataFrame, widget: dict) -> dict:
-    """Histogram: how the values of one number column are spread over 20 ranges."""
+    """Histogram: how the values of one number column are spread.
+
+    Uses the same bars as the quality report (`number_distribution`): one bar
+    per value when there are few distinct values, ranges otherwise.
+    """
     values = require(df, widget.get("x"), "the values", numeric=True).dropna()
     if values.empty:
         return {"x": [], "series": [], "xIsDate": False}
-    counts, edges = np.histogram(values, bins=20)
-    labels = [f"{short(edges[i])} to {short(edges[i + 1])}" for i in range(len(counts))]
-    return {"x": labels, "series": [{"name": "Rows", "data": counts.tolist()}], "xIsDate": False}
+    _, bars = number_distribution(values)
+    return {
+        "x": [bar["label"] for bar in bars],
+        "series": [{"name": "Rows", "data": [bar["count"] for bar in bars]}],
+        "xIsDate": False,
+    }
 
 
 def widget_data(df: pd.DataFrame, widget: dict) -> dict:

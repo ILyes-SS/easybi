@@ -46,7 +46,9 @@ def test_scatter_histogram_and_kpi():
     assert {series["name"] for series in scatter["series"]} == {"pass", "fail"}
     assert len(scatter["series"][0]["data"][0]) == 2
     histogram = widget_data(df, {"kind": "chart", "chart": "histogram", "x": "final_grade"})
-    assert len(histogram["x"]) == 20 and sum(histogram["series"][0]["data"]) == df["final_grade"].notna().sum()
+    assert len(histogram["x"]) == 12 and sum(histogram["series"][0]["data"]) == df["final_grade"].notna().sum()
+    few_values = widget_data(read("sales.csv"), {"kind": "chart", "chart": "histogram", "x": "Quantité"})
+    assert few_values["x"] == ["1", "2", "3", "4", "5", "6", "7", "8"]  # one bar per value, no empty gaps
     assert widget_data(df, {"kind": "kpi", "agg": "count"}) == {"value": len(df)}
     assert widget_data(df, {"kind": "kpi", "column": "final_grade", "agg": "mean"})["value"] == round(df["final_grade"].mean(), 4)
 
