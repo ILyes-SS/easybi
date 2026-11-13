@@ -102,41 +102,71 @@ def profile_column(column: pd.Series) -> dict:
     return info
 
 
-def find_issues(df: pd.DataFrame, columns: list[dict]) -> list[dict]:
-    """List quality problems in plain language, most of them fixable in one click.
+def fix(label: str, step_type: str, **params) -> dict:
+    """A proposed fix: a button label and the preparation step it would add."""
+    return {"label": label, "step": {"type": step_type, "params": params}}
 
-    Each issue names the preparation step (`fix`) that would solve it.
+
+def missing_value_fixes(info: dict) -> list[dict]:
+    """Ways to fix the missing values of a column, the recommended one first.
+
+    The recommendation depends on the column's role: a typical number for
+    measures, an explicit label for text (inventing a category would hide the
+    fact that the value is unknown), and nothing but removal for dates and ids.
+    """
+    name = info["name"]
+    remove = fix("Remove those rows", "fill_missing", column=name, method="drop_rows")
+    if info["type"] == "number" and info["role"] == "measure":
+        return [
+            fix("Fill with the median", "fill_missing", column=name, method="median"),
+            fix("Fill with the average", "fill_missing", column=name, method="mean"),
+            remove,
+        ]
+    if info["role"] == "category" and info["type"] == "text":
+        return [
+            fix('Fill with "Unknown"', "fill_missing", column=name, method="constant", value="Unknown"),
+            fix("Fill with the most frequent value", "fill_missing", column=name, method="mode"),
+            remove,
+        ]
+    if info["role"] == "text":
+        return [fix('Fill with "Not provided"', "fill_missing", column=name, method="constant", value="Not provided"), remove]
+    return [remove]
+
+
+def find_issues(df: pd.DataFrame, columns: list[dict]) -> list[dict]:
+    """List quality problems in plain language, each with one-click fixes.
+
+    An issue is {kind, column, count, message, fixes}. `fixes` come from `fix()`;
+    the first one is the recommended one.
     """
     issues = []
+
+    def add(kind: str, column: str | None, count: int, message: str, fixes: list[dict]) -> None:
+        issues.append({"kind": kind, "column": column, "count": count, "message": message, "fixes": fixes})
+
     duplicates = int(df.duplicated().sum())
     if duplicates:
-        issues.append({
-            "kind": "duplicates", "column": None, "count": duplicates, "fix": "drop_duplicates",
-            "message": f"{duplicates} rows are exact copies of another row.",
-        })
+        add("duplicates", None, duplicates, f"{duplicates} rows are exact copies of another row.",
+            [fix("Remove duplicates", "drop_duplicates")])
     for info in columns:
         name, rows = info["name"], len(df)
+        remove_column = [fix("Remove this column", "drop_column", column=name)]
         if info["missing"] == rows:
-            issues.append({
-                "kind": "empty_column", "column": name, "count": rows, "fix": "drop_column",
-                "message": f'"{name}" is completely empty.',
-            })
+            add("empty_column", name, rows, f'"{name}" is completely empty.', remove_column)
             continue
         if info["missing"]:
-            issues.append({
-                "kind": "missing", "column": name, "count": info["missing"], "fix": "fill_missing",
-                "message": f'"{name}" has {info["missing"]} missing values ({info["missing"] / rows:.0%} of rows).',
-            })
+            add("missing", name, info["missing"],
+                f'"{name}" has {info["missing"]} missing values ({info["missing"] / rows:.0%} of rows).',
+                missing_value_fixes(info))
         if info["outliers"] and info["role"] == "measure":
-            issues.append({
-                "kind": "outliers", "column": name, "count": info["outliers"], "fix": "handle_outliers",
-                "message": f'"{name}" has {info["outliers"]} unusually high or low values.',
-            })
-        if info["unique"] == 1:
-            issues.append({
-                "kind": "constant", "column": name, "count": rows, "fix": "drop_column",
-                "message": f'"{name}" has the same value on every row, so it carries no information.',
-            })
+            add("outliers", name, info["outliers"], f'"{name}" has {info["outliers"]} unusually high or low values.', [
+                fix("Cap to the normal range", "handle_outliers", column=name, method="cap", factor=1.5),
+                fix("Cap only the extreme ones", "handle_outliers", column=name, method="cap", factor=3),
+                fix("Remove those rows", "handle_outliers", column=name, method="remove", factor=1.5),
+            ])
+        if info["unique"] == 1 and rows > 1:
+            add("constant", name, rows, f'"{name}" has the same value on every row, so it carries no information.',
+                remove_column)
     return issues
 
 
