@@ -63,10 +63,16 @@ export function defaultKpi(columns: ColumnInfo[]): KpiWidget {
 export function withChartType(widget: ChartWidget, chart: ChartType, columns: ColumnInfo[]): ChartWidget {
   const allowedX = xChoices(chart, columns).map((column) => column.name);
   const next = { ...widget, chart, x: allowedX.includes(widget.x) ? widget.x : (allowedX[0] ?? "") };
-  // Lines and areas are for trends: move to a date column when there is one.
-  const date = columns.find((column) => column.type === "date");
+  // Lines and areas are for trends, bars and pies for comparisons. When the
+  // user crosses from one family to the other, the axis follows: to the date
+  // column for a trend, back to a category for a comparison.
+  const isTrend = (type: ChartType) => type === "line" || type === "area";
   const xIsDate = columns.find((column) => column.name === next.x)?.type === "date";
-  if ((chart === "line" || chart === "area") && date && !xIsDate) next.x = date.name;
+  const date = columns.find((column) => column.type === "date");
+  const category = categories(columns)[0];
+  if (isTrend(chart) && !isTrend(widget.chart) && date && !xIsDate) next.x = date.name;
+  if ((chart === "bar" || chart === "pie") && isTrend(widget.chart) && xIsDate && category) next.x = category.name;
+  if (next.groupBy === next.x) next.groupBy = null; // a chart cannot be split by its own axis
   if (!GROUPABLE.includes(chart)) next.groupBy = null;
   if (chart === "scatter") {
     next.agg = "sum"; // unused by a scatter plot, but "count" would hide the y column
