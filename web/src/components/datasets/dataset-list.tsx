@@ -1,10 +1,10 @@
 import { Braces, FileSpreadsheet, FileText, Inbox } from "lucide-react";
 import Link from "next/link";
+import { DeleteButton } from "@/components/delete-button";
 import { StateMessage } from "@/components/state-message";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listDatasets } from "@/lib/db/datasets";
 import { formatBytes, formatNumber } from "@/lib/format";
-import { DeleteDatasetButton } from "./delete-dataset-button";
 
 /** Icon matching the file type. */
 function fileIcon(fileName: string) {
@@ -43,7 +43,7 @@ export async function DatasetList() {
                 </p>
               </div>
               <div className="relative z-1">
-                <DeleteDatasetButton id={dataset.id} name={dataset.name} />
+                <DeleteButton url={`/api/datasets/${dataset.id}`} name={dataset.name} />
               </div>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">

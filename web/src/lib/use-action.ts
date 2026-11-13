@@ -18,9 +18,9 @@ export function useAction() {
   // click before React has re-rendered the button as disabled.
   const running = useRef(false);
 
-  /** @returns true if the call succeeded (false too if another call was still running). */
-  async function run(url: string, method: "POST" | "DELETE", body?: object, successMessage?: string): Promise<boolean> {
-    if (running.current) return false;
+  /** @returns the response if the call succeeded, null otherwise (also when another call was still running). */
+  async function run(url: string, method: "POST" | "DELETE", body?: object, successMessage?: string): Promise<Response | null> {
+    if (running.current) return null;
     running.current = true;
     setCalling(true);
     try {
@@ -32,10 +32,10 @@ export function useAction() {
       if (!response.ok) throw new Error((await response.json()).error);
       if (successMessage) toast.success(successMessage);
       startRefresh(() => router.refresh());
-      return true;
+      return response;
     } catch (error) {
       toast.error("That did not work", { description: (error as Error).message });
-      return false;
+      return null;
     } finally {
       running.current = false;
       setCalling(false);
