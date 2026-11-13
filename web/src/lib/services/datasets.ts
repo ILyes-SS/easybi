@@ -1,5 +1,6 @@
 import { createDataset, deleteDataset, findDataset } from "@/lib/db/datasets";
-import { profileFile } from "@/lib/engine/client";
+import { type EngineInput, profileFile } from "@/lib/engine/client";
+import type { QualityReport, Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
 import { deleteStoredFile, readStoredFile, saveFile } from "@/lib/storage";
 
@@ -22,32 +23,51 @@ export async function importDataset(file: File) {
   if (file.size === 0) throw new UserError("This file is empty.");
 
   const content = new Uint8Array(await file.arrayBuffer());
-  const report = await profileFile(content, file.name);
+  const report = await profileFile({ content, fileName: file.name });
   const storageKey = await saveFile(content, extension);
   return createDataset({
     name: file.name.replace(/\.[^.]+$/, ""),
     fileName: file.name,
     storageKey,
     sizeBytes: file.size,
-    rowCount: report.rows,
-    columns: report.columns.map(({ name, type, role }) => ({ name, type, role })),
+    ...summarize(report),
     importOptions: report.options,
   });
 }
 
-/** Load a dataset with a fresh quality report, or null if it does not exist. */
+/** The facts about the prepared data that are kept in the database (shown in lists without calling the engine). */
+export function summarize(report: QualityReport) {
+  return { rowCount: report.rows, columns: report.columns.map(({ name, type, role }) => ({ name, type, role })) };
+}
+
+/** Find a dataset or fail with a message for the user. */
+export async function requireDataset(id: string) {
+  const dataset = await findDataset(id);
+  if (!dataset) throw new UserError("This dataset no longer exists.");
+  return dataset;
+}
+
+/** Gather what the engine needs to rebuild a dataset's prepared table. */
+export async function engineInput(dataset: Awaited<ReturnType<typeof requireDataset>>): Promise<EngineInput> {
+  return {
+    content: new Uint8Array(await readStoredFile(dataset.storageKey)),
+    fileName: dataset.fileName,
+    options: dataset.importOptions as object,
+    steps: dataset.steps as Step[],
+  };
+}
+
+/** Load a dataset with a fresh quality report of its prepared data, or null if it does not exist. */
 export async function getDatasetReport(id: string) {
   const dataset = await findDataset(id);
   if (!dataset) return null;
-  const content = new Uint8Array(await readStoredFile(dataset.storageKey));
-  const report = await profileFile(content, dataset.fileName, dataset.importOptions as object);
+  const report = await profileFile(await engineInput(dataset));
   return { dataset, report };
 }
 
 /** Delete a dataset and its stored file. */
 export async function removeDataset(id: string) {
-  const dataset = await findDataset(id);
-  if (!dataset) throw new UserError("This dataset no longer exists.");
+  const dataset = await requireDataset(id);
   await deleteDataset(id);
   await deleteStoredFile(dataset.storageKey);
 }

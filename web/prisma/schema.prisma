@@ -20,6 +20,17 @@ model Dataset {
   rowCount      Int
   columns       Json // [{ name, type, role }] as detected by the engine
   importOptions Json // separator, encoding... detected at import, reused on every read
+  steps         Json     @default("[]") // preparation steps applied to this file, in order (see engine/pybi/steps.py)
   ownerId       String? // empty for now; will hold the user once accounts exist
   createdAt     DateTime @default(now())
+}
+
+/// A named, reusable list of preparation steps, saved from a dataset.
+/// It is a copy: editing the dataset afterwards does not change the recipe.
+model Recipe {
+  id        String   @id @default(cuid())
+  name      String
+  steps     Json // [{ id, type, params, inputs }]
+  ownerId   String?
+  createdAt DateTime @default(now())
 }

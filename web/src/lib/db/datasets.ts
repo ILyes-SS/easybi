@@ -20,3 +20,8 @@ export function findDataset(id: string) {
 export function deleteDataset(id: string) {
   return prisma.dataset.delete({ where: { id } });
 }
+
+/** Change some fields of a dataset (its steps, its refreshed row count...). */
+export function updateDataset(id: string, data: Prisma.DatasetUpdateInput) {
+  return prisma.dataset.update({ where: { id }, data });
+}

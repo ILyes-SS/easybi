@@ -19,19 +19,34 @@ export type ColumnProfile = {
   distributionKind: string;
 };
 
-/** A quality problem, with the preparation step that would fix it. */
+/**
+ * One preparation step, as stored in the database and sent to the engine.
+ * `inputs` lists the steps it reads from (empty = the raw file), so a recipe
+ * can later be drawn as a node pipeline.
+ */
+export type StepParams = Record<string, string | number | boolean | null>;
+export type Step = { id: string; type: string; params: StepParams; inputs: string[] };
+
+/** What a step did when the engine ran it. */
+export type StepLogEntry = { id: string; label: string; rowsBefore: number; rowsAfter: number };
+
+/** A fix proposed by the engine: a button label and the step it would add. */
+export type Fix = { label: string; step: Pick<Step, "type" | "params"> };
+
+/** A quality problem, with its one-click fixes (the first is the recommended one). */
 export type Issue = {
   kind: "duplicates" | "missing" | "outliers" | "empty_column" | "constant";
   column: string | null;
   count: number;
-  fix: string;
   message: string;
+  fixes: Fix[];
 };
 
 export type CellValue = string | number | boolean | null;
 
 export type QualityReport = {
   options: Record<string, string>;
+  stepLog: StepLogEntry[];
   rows: number;
   columnCount: number;
   duplicateRows: number;
