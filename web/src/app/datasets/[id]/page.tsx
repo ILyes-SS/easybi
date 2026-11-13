@@ -1,17 +1,20 @@
-import { ArrowLeft, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Download, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { StepList } from "@/components/prepare/step-list";
 import { ColumnCard } from "@/components/quality/column-card";
 import { IssueList } from "@/components/quality/issue-list";
 import { PreviewTable } from "@/components/quality/preview-table";
 import { SummaryCards } from "@/components/quality/summary-cards";
 import { StateMessage } from "@/components/state-message";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { listRecipes } from "@/lib/db/recipes";
 import { UserError } from "@/lib/errors";
 import { getDatasetReport } from "@/lib/services/datasets";
 
-/** Dataset page: the quality report of one imported file. */
+/** Dataset page: quality report and preparation of one imported file. */
 export default function DatasetPage({ params }: PageProps<"/datasets/[id]">) {
   return (
     <div className="space-y-6">
@@ -43,18 +46,43 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
   }
   if (!result) notFound();
   const { dataset, report } = result;
+  const recipes = (await listRecipes()).map((recipe) => ({
+    id: recipe.id,
+    name: recipe.name,
+    stepCount: (recipe.steps as unknown[]).length,
+  }));
+  const exportUrl = `/api/datasets/${dataset.id}/export?format=`;
 
   return (
     <>
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{dataset.name}</h1>
-        <p className="text-sm text-muted-foreground">{dataset.fileName}</p>
+      <header className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-semibold tracking-tight">{dataset.name}</h1>
+          <p className="text-sm text-muted-foreground">{dataset.fileName}</p>
+        </div>
+        {/* Plain download links: the browser handles the file, no JavaScript needed. */}
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">Download prepared data</span>
+          <a href={`${exportUrl}csv`} download className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Download />
+            CSV
+          </a>
+          <a href={`${exportUrl}xlsx`} download className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Download />
+            Excel
+          </a>
+        </div>
       </header>
       <SummaryCards report={report} />
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Things to look at</h2>
-        <IssueList issues={report.issues} />
+        <IssueList datasetId={dataset.id} issues={report.issues} />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Preparation steps</h2>
+        <StepList datasetId={dataset.id} datasetName={dataset.name} steps={report.stepLog} recipes={recipes} />
       </section>
 
       <section className="space-y-3">

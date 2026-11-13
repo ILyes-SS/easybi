@@ -1,4 +1,5 @@
 import { Activity, CircleCheck, CircleDashed, CircleOff, Copy, Equal, type LucideIcon } from "lucide-react";
+import { FixButton } from "@/components/prepare/fix-button";
 import type { Issue } from "@/lib/engine/types";
 
 const ISSUE_ICONS: Record<Issue["kind"], LucideIcon> = {
@@ -9,8 +10,8 @@ const ISSUE_ICONS: Record<Issue["kind"], LucideIcon> = {
   constant: Equal,
 };
 
-/** Plain-language list of the quality problems found in the data. */
-export function IssueList({ issues }: { issues: Issue[] }) {
+/** Plain-language list of the quality problems found in the data, each with its one-click fix. */
+export function IssueList({ datasetId, issues }: { datasetId: string; issues: Issue[] }) {
   if (issues.length === 0) {
     return (
       <p className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm">
@@ -24,9 +25,10 @@ export function IssueList({ issues }: { issues: Issue[] }) {
       {issues.map((issue) => {
         const Icon = ISSUE_ICONS[issue.kind];
         return (
-          <li key={`${issue.kind}-${issue.column}`} className="flex items-center gap-3 px-4 py-3 text-sm">
+          <li key={`${issue.kind}-${issue.column}`} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
             <Icon className="size-4 shrink-0 text-amber-500" />
-            {issue.message}
+            <span className="min-w-0 flex-1 basis-60">{issue.message}</span>
+            <FixButton datasetId={datasetId} fixes={issue.fixes} />
           </li>
         );
       })}
