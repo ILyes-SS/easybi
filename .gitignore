@@ -10,3 +10,5 @@ node_modules/
 # Secrets
 .env
 .env.local
+# Browser test output
+.playwright-mcp/
