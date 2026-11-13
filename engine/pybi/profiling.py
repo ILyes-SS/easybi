@@ -60,15 +60,33 @@ def number_distribution(values: pd.Series) -> tuple[str, list[dict]]:
     return "bins", bars
 
 
+PERIODS = {"day": "D", "week": "W", "month": "M", "quarter": "Q", "year": "Y"}
+
+
+def pick_period(dates: pd.Series, max_bars: int = 60) -> str:
+    """Name of the finest period (day ... year) that splits these dates into at most `max_bars` groups."""
+    for name, code in PERIODS.items():
+        if dates.dt.to_period(code).nunique() <= max_bars:
+            return name
+    return "year"
+
+
+def to_period_labels(dates: pd.Series, period: str) -> pd.Series:
+    """Replace each date by the label of its period, e.g. "2024-03" for a month.
+
+    Labels sort correctly as text. Days and weeks are labelled by their first day.
+    """
+    periods = dates.dt.to_period(PERIODS[period])
+    if period in ("day", "week"):
+        return periods.dt.start_time.dt.strftime("%Y-%m-%d")
+    return periods.astype(str)
+
+
 def date_distribution(values: pd.Series) -> tuple[str, list[dict]]:
     """Rows per period, using the finest period that gives at most 60 bars."""
-    for period, name in [("D", "day"), ("W", "week"), ("M", "month"), ("Q", "quarter"), ("Y", "year")]:
-        counts = values.dt.to_period(period).value_counts().sort_index()
-        if len(counts) <= 60:
-            break
-    # Days and weeks are labelled by their first day; "2024-03" or "2024Q1" speak for themselves.
-    label = (lambda p: str(p.start_time.date())) if period in "DW" else str
-    return name, [{"label": label(p), "count": int(count)} for p, count in counts.items()]
+    period = pick_period(values)
+    counts = to_period_labels(values, period).value_counts().sort_index()
+    return period, [{"label": label, "count": int(count)} for label, count in counts.items()]
 
 
 def profile_column(column: pd.Series) -> dict:
