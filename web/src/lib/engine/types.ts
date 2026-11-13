@@ -15,6 +15,8 @@ export type ColumnProfile = {
   outliers: number;
   stats: Record<string, number | string>;
   distribution: DistributionBar[];
+  /** "values": one bar per value. "bins": number ranges. Otherwise the period of a date column ("month"...). */
+  distributionKind: string;
 };
 
 /** A quality problem, with the preparation step that would fix it. */

@@ -4,15 +4,15 @@ import type { ColumnProfile } from "@/lib/engine/types";
 import { formatDate, formatNumber } from "@/lib/format";
 import { Distribution } from "./distribution";
 
-/** "min – max" line under a column's chart, for numbers and dates. */
-function rangeText(column: ColumnProfile): string | null {
-  if (column.role === "identifier") return null; // the average of ids means nothing
+/** The key figures of a column: lowest, average and highest value, or first and last date. */
+function keyFigures(column: ColumnProfile): [string, string][] {
   const { min, max, mean } = column.stats;
+  if (column.role === "identifier") return []; // the average of ids means nothing
   if (typeof min === "number" && typeof max === "number") {
-    return `${formatNumber(min)} to ${formatNumber(max)} · average ${formatNumber(Number(mean))}`;
+    return [["Lowest", formatNumber(min)], ["Average", formatNumber(Number(mean))], ["Highest", formatNumber(max)]];
   }
-  if (typeof min === "string" && typeof max === "string") return `${formatDate(min)} to ${formatDate(max)}`;
-  return null;
+  if (typeof min === "string" && typeof max === "string") return [["From", formatDate(min)], ["To", formatDate(max)]];
+  return [];
 }
 
 /** One number with its label, coloured when it signals a problem. */
@@ -29,7 +29,7 @@ function Stat({ label, value, warn }: { label: string; value: number; warn?: boo
 export function ColumnCard({ column, rows }: { column: ColumnProfile; rows: number }) {
   const role = ROLE_META[column.role];
   const missingPercent = rows ? (100 * column.missing) / rows : 0;
-  const range = rangeText(column);
+  const figures = keyFigures(column);
   return (
     <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <header className="flex items-start gap-2">
@@ -46,12 +46,23 @@ export function ColumnCard({ column, rows }: { column: ColumnProfile; rows: numb
         {column.role === "identifier" ? (
           <p className="text-sm text-muted-foreground">Each row has its own value, so there is no distribution to show.</p>
         ) : column.distribution.length > 0 ? (
-          <Distribution bars={column.distribution} labelled={column.type === "text" || column.type === "boolean"} />
+          <Distribution column={column} />
         ) : (
           <p className="text-sm text-muted-foreground">No values</p>
         )}
       </div>
-      {range && <p className="text-xs text-muted-foreground">{range}</p>}
+      {figures.length > 0 && (
+        <dl className="flex gap-2">
+          {figures.map(([label, value]) => (
+            <div key={label} className="min-w-0 flex-1 rounded-lg bg-muted px-2.5 py-1.5">
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="truncate text-sm font-semibold tabular-nums" title={value}>
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <dl className="mt-auto grid grid-cols-3 gap-2 border-t pt-3 text-sm">
         <Stat label="Missing" value={column.missing} warn={column.missing > 0} />
