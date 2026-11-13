@@ -1,6 +1,6 @@
 # PyBI Studio — Demo guide
 
-> Completed after each milestone. Currently covers milestone 1.
+> Completed after each milestone. Currently covers milestones 1 and 2.
 
 ## Before the demo
 
@@ -16,9 +16,17 @@
 | 2 | Drag `sales.csv` onto the drop zone | "No options to choose. The engine detects separator, encoding, number and date formats." |
 | 3 | Show the four summary cards and "Things to look at" | "The report is in plain language: 15 duplicate rows, missing regions, unusual revenue values." |
 | 4 | Show the column cards | "Each column gets a role: date, measure, category, identifier. The rest of the app relies on roles, never on column names." |
-| 5 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
-| 6 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
-| 7 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
+| 5 | Hover a histogram bar; point at Lowest / Average / Highest | "Outliers are gathered in the last bar, otherwise four data-entry errors would flatten the whole chart." |
+| 6 | Click "Remove duplicates", then the other recommended fixes | "One click per problem. Each fix becomes a numbered step; the report is recomputed after each one. 1,215 rows become 1,200." |
+| 7 | Open the arrow next to a fix | "The engine recommends one fix and offers alternatives: median, average, or remove the rows." |
+| 8 | Click "Undo last step" | "The original file is never modified. The clean data is always raw file + steps, so undo just drops a step." |
+| 9 | "Save as recipe", name it | "The steps are now reusable." |
+| 10 | Upload `sales.csv` again (as "next month"), "Apply a recipe" | "Same cleaning in one click. The median is recomputed on the new file." |
+| 11 | On `students.xlsx`, apply the sales recipe | "It is refused with an explanation, and nothing is changed." |
+| 12 | Click Download CSV / Excel | "The prepared data can leave the app at any time." |
+| 13 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
+| 14 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
+| 15 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
 
 ## Key code to explain
 
@@ -30,6 +38,12 @@
 | How is a role chosen? | `engine/pybi/roles.py` → `detect_role` |
 | What is an outlier? | `engine/pybi/profiling.py` → `find_outliers` (IQR rule) |
 | Where are issues worded? | `engine/pybi/profiling.py` → `find_issues` |
+| What is a step and how is a recipe run? | `engine/pybi/steps.py` → `apply_steps` and `STEP_TYPES` |
+| Who decides which fixes are offered? | `engine/pybi/profiling.py` → `find_issues`, `missing_value_fixes` |
+| How does a chart avoid being flattened by outliers? | `engine/pybi/profiling.py` → `number_distribution` |
+| What happens when I click a fix? | `web/src/components/prepare/fix-button.tsx` → `web/src/app/api/datasets/[id]/steps/route.ts` → `addStep` in `web/src/lib/services/preparation.ts` |
+| Why can a bad recipe not break a dataset? | `web/src/lib/services/preparation.ts` → `saveSteps` |
+| How does undo work? | `web/src/lib/services/preparation.ts` → `undoLastStep` |
 | What happens on upload? | `web/src/lib/services/datasets.ts` → `importDataset` |
 | How does the web app call Python? | `web/src/lib/engine/client.ts` → `profileFile` |
 
@@ -42,6 +56,10 @@
 | "Accept another currency symbol" | `engine/pybi/io.py`: `JUNK_IN_NUMBERS` |
 | "Show 8 top values instead of 5" | `web/src/components/quality/distribution.tsx`: `slice(0, 5)` (the engine sends up to 8) |
 | "Add a new quality warning" | `engine/pybi/profiling.py`, `find_issues`: append a dict; add its icon in `web/src/components/quality/issue-list.tsx` |
+| "Add a new kind of step" (e.g. round a column) | `engine/pybi/steps.py`: write a function returning `(df, label)`, add it to `STEP_TYPES` |
+| "Offer another fix for missing values" | `engine/pybi/profiling.py`, `missing_value_fixes`: add a `fix(...)` line. No interface change needed |
+| "Recommend the average instead of the median" | Same function: swap the order of the two lines (the first fix is the recommended one) |
+| "Change the default recipe name" | `web/src/components/prepare/step-list.tsx`: `defaultName` |
 | "Change the accent colour" | `web/src/app/globals.css`: `--primary` (light and `.dark`) |
 | "Raise the 50 MB limit" | `web/src/lib/services/datasets.ts`: `MAX_SIZE_BYTES` |
 

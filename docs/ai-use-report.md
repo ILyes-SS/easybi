@@ -150,3 +150,69 @@ stored as a JSON list on the recipe.
 ### My verification
 
 - *To complete (run `./dev.sh` with my Neon URL, upload the three files, read the code listed in `demo-guide.md`).*
+
+---
+
+## Entry 3 — Feedback on milestone 1, then milestone 2: data preparation
+
+### Prompt
+
+> I added the neon connection string. here is what I noticed: [screenshot of three
+> column cards] the graphs give little information for these columns (same thing for
+> Date column bar chart). this min-max and average description below the graph should
+> be more visible. there is a bug where the drop box says its reading a file after
+> actually reading it [screenshot]. after fixing these points implement the next milestone
+
+### Generated output
+
+Fixes to milestone 1:
+
+| My remark | Cause found | Change |
+|---|---|---|
+| Charts give little information | Every number column used a 10-bar histogram: columns with 4 or 5 distinct values showed mostly empty bars, and a few huge values squashed revenue into one bar. No axis was written. Dates were always grouped by month. | `number_distribution` and `date_distribution` in `engine/pybi/profiling.py`: one labelled bar per value when there are at most 12; otherwise a histogram whose first/last bars gather the outliers; date period chosen from the time span; axis ends and a caption under every chart |
+| Min, max and average not visible enough | Small grey text | Lowest / Average / Highest shown as tiles (`column-card.tsx`) |
+| Drop zone still says "Reading…" | Next.js 16 keeps a page's state alive after navigating away, and the "uploading" state was never reset on success | `upload-dropzone.tsx`: state always reset; the spinner now follows the page navigation itself |
+
+Milestone 2:
+
+| Area | Files | What it does |
+|---|---|---|
+| Engine: steps | `engine/pybi/steps.py` | Four step types (remove duplicates, remove column, fill missing, handle outliers) and `apply_steps`, which runs a recipe and logs what each step did |
+| Engine: fixes | `engine/pybi/profiling.py` | Every issue now lists its possible fixes, recommended one first |
+| Engine: API | `engine/api/main.py` | `/profile` accepts steps; new `/export` (CSV, Excel) |
+| Tests | `engine/tests/test_preparation.py` | 9 new tests, including "click every recommended fix" on the three datasets |
+| Database | `web/prisma/` | `Dataset.steps` column and `Recipe` table |
+| Web: services and API | `web/src/lib/services/preparation.ts`, `web/src/app/api/` | Add step, undo, save recipe, apply recipe, export |
+| Web: interface | `web/src/components/prepare/` | Fix buttons with alternatives, numbered step list, undo, save/apply recipe, download links |
+
+One change from the approved plan: steps are stored on the dataset, and a recipe is
+a saved copy of them (the plan said the dataset would point to a recipe). A copy
+means later edits to a dataset cannot silently change a recipe used elsewhere.
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| The local test database could not create the migration (its helper database already contained the tables) | Error from the Prisma command | Generated the migration SQL by comparing the database with the schema instead |
+| Step parameters typed too loosely to be stored as JSON | Type checker | Narrower type `StepParams` |
+| Production build warned that the storage folder could not be traced | Running a production build for testing | Marked the path as runtime-only (`storage.ts`) |
+| A browser test wrongly reported that the step list had not refreshed | Inspecting the page: the test was also counting the toast notification | Test corrected; the app was right |
+
+### How the AI verified the results
+
+- `uv run pytest`: 18 passed. Type check and ESLint: no errors. Production build: succeeded.
+- Browser session against a separate copy of the app (other port, local database, so
+  my Neon data was not touched): the full preparation flow on `sales.csv` (fixes,
+  undo, alternative fix, save recipe, CSV and Excel download), recipe replay on a
+  second upload, refusal on `students.xlsx`, drop-zone state after going back,
+  screenshot review of the new charts, phone width.
+- Not verified by the AI: the migration on the Neon database (it is applied when I
+  restart `./dev.sh`).
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete (restart `./dev.sh`, redo the demo-guide steps 5 to 12 myself, read `steps.py` and `preparation.ts`).*

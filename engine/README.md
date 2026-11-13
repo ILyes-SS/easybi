@@ -8,6 +8,7 @@ on and nothing is remembered. It never accesses the database.
 | `pybi/io.py` | Read CSV/Excel/JSON; detect separator, encoding, number and date formats |
 | `pybi/roles.py` | Decide what each column is: date, measure, category, identifier, free text |
 | `pybi/profiling.py` | Quality report: missing values, duplicates, outliers, distributions, issues |
+| `pybi/steps.py` | Preparation steps and `apply_steps`, which runs a recipe on a table |
 | `api/main.py` | FastAPI routes. Thin: they only call `pybi` |
 | `tests/` | pytest suite run on the files in `../datasets` |
 
@@ -17,7 +18,7 @@ on and nothing is remembered. It never accesses the database.
 from pybi.io import read_table
 from pybi.profiling import profile
 df, options = read_table(open("../datasets/sales.csv", "rb").read(), "sales.csv")
-print(profile(df)["issues"])
+print(profile(df)["issues"])          # each issue lists its one-click fixes
 ```
 
 Commands (from this folder):

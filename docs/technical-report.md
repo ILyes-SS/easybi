@@ -18,7 +18,12 @@ on any dataset.
 | Two services: Next.js app + Python engine | The best interface tools are in JavaScript, the best data tools in Python. Each side does what it is good at. |
 | The engine is stateless and never touches the database | It can be tested alone, restarted at any time and scaled later. It receives a file plus instructions and returns results. |
 | The database stores metadata only | Dataset rows stay in the uploaded file. The database stays small and no table has to be created per dataset. |
-| Prepared data is never stored | It is always recomputed as *raw file + recipe steps*. This makes undo and "replay on next month's file" trivial. *(planned, milestone 2)* |
+| Prepared data is never stored | It is always recomputed as *raw file + steps*. Undo is "drop the last step", replay is "same steps, new file", and the original file is never modified. |
+| Steps are plain data: `{id, type, params, inputs}` | They can be stored, replayed, sent by an AI assistant, and later drawn as a node pipeline (`inputs` already links each step to the one before). |
+| The engine proposes the fixes | Each quality issue comes with its possible steps, the recommended one first. The interface only draws buttons, so a new kind of fix needs no interface code. |
+| A step is validated before it is saved | The web app runs the new list of steps through the engine first. A recipe that does not fit a file is refused with an explanation instead of breaking the dataset. |
+| Fill values are computed at run time | "Fill with the median" stores the method, not the number, so a replayed recipe uses the new file's median. |
+| A recipe is a copy of the steps | Editing a dataset after saving does not silently change a recipe other files rely on. |
 | Column roles, not column names | Every feature asks "which columns are dates / measures / categories?" instead of expecting specific names. This is what makes the app generic. |
 | One service layer in the web app | Pages, API routes and (later) the MCP server call the same functions in `web/src/lib/services`, so nothing is implemented twice. |
 | Own type detection instead of pandas defaults | pandas does not understand `1 234,50`, guesses day/month order per value, and turns the code `00123` into the number 123. |
@@ -51,13 +56,21 @@ Import flow: the browser uploads a file to `POST /api/datasets`; the service
 validates it, sends it to the engine's `POST /profile`, and only if the engine can
 read it stores the file and a `Dataset` row.
 
+Preparation flow: clicking a fix sends `{type, params}` to
+`POST /api/datasets/:id/steps`; the service appends the step, asks the engine to
+run the whole list on the raw file, and saves it only if that succeeds. The page
+then reloads its report, now computed on the prepared data.
+
 ### Data model (so far)
 
 | Table | Fields |
 |---|---|
-| `Dataset` | name, fileName, storageKey, sizeBytes, rowCount, columns (name/type/role), importOptions, ownerId, createdAt |
+| `Dataset` | name, fileName, storageKey, sizeBytes, rowCount, columns (name/type/role), importOptions, steps, ownerId, createdAt |
+| `Recipe` | name, steps, ownerId, createdAt |
 
-*(planned)* `Recipe`, `Dashboard`, `MlModel`.
+A step: `{ "id": "…", "type": "fill_missing", "params": { "column": "Région", "method": "constant", "value": "Unknown" }, "inputs": ["<id of previous step>"] }`
+
+*(planned)* `Dashboard`, `MlModel`.
 
 ## 4. Implemented functions
 
@@ -66,14 +79,16 @@ read it stores the file and a `Dataset` row.
 | 1 | Data import (CSV, Excel, JSON; separators, encodings, date and number formats) | Done | `engine/pybi/io.py` |
 | 2 | Data quality report (types, missing, duplicates, outliers, unique counts) | Done | `engine/pybi/profiling.py`, `web/src/components/quality` |
 | 5 | Column understanding (date, measure, category, identifier, free text) | Done | `engine/pybi/roles.py` |
-| 3, 4 | Preparation steps, undo, recipes, replay | Planned (milestone 2-3) | |
+| 3 | Data preparation: one-click fixes, steps with undo, saved recipes | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/components/prepare` |
+| 4 | Recipe replay on a new file | Data part done (apply a saved recipe to another dataset); dashboard part planned (milestone 3) | `applyRecipe` in `web/src/lib/services/preparation.ts` |
+| 10 | Export prepared data as CSV / Excel | Done (dashboard export planned, milestone 3) | `engine/api/main.py` `/export` |
 | 6-10, 14 | Dashboards, charts, filters, export, templates | Planned (milestone 3) | |
 | 11-13 | ML wizard, what-if, forecasting | Planned (milestone 4) | |
 | 15 | MCP server | Planned (milestone 5) | |
 
 ## 5. Evidence that it works on different datasets
 
-### Automated tests (`cd engine && uv run pytest`): 9 passed
+### Automated tests (`cd engine && uv run pytest`): 18 passed
 
 | Dataset | Domain | Format detected | Rows | Roles detected correctly | Issues found |
 |---|---|---|---|---|---|
@@ -85,7 +100,27 @@ Parser edge cases also covered: `1,234.5`, `€ 1.234,00`, `10%`, codes with lea
 zeros kept as text, day-first vs month-first dates, tab and pipe separators,
 UTF-8 with BOM, unsupported and empty files.
 
+Preparation, on each of the three datasets:
+
+| Test | Result |
+|---|---|
+| Apply the recommended fix of every issue, like a user clicking down the list | Ends with 0 duplicates and 0 missing values on all three files |
+| Run every proposed fix (recommended and alternatives) | All run and produce a label |
+| Bad steps (unknown type, missing column, wrong parameters) | Refused with a clear message |
+| `/profile` with steps, `/export` as CSV and Excel | 1,215 → 1,200 rows on `sales.csv`; exported files re-read correctly, accents intact |
+
 ### Manual check in the browser
+
+Preparation on `sales.csv`: five clicks on the recommended fixes took the report
+from 5 issues to "No quality problems found" (1,215 → 1,200 rows). Undo restored
+the last issue; an alternative fix ("Remove those rows") gave 1,057 rows. The steps
+were saved as a recipe and applied to a second upload of the file (same 5 steps,
+1,057 rows). Applying it to `students.xlsx` was refused with *Step 2 needs the
+column "Région", which this data does not have* and left that dataset unchanged.
+
+- *Screenshot placeholder: `sales.csv` before fixes (5 issues with fix buttons)*
+- *Screenshot placeholder: `sales.csv` after fixes (step list, no issues)*
+
 
 Each file was uploaded through the interface and its report inspected (light and
 dark mode, desktop and phone width).
@@ -101,3 +136,7 @@ dark mode, desktop and phone width).
 - Encoding detection tries UTF-8 then Windows-1252 only.
 - Date detection covers numeric dates and "31 Jan 2024"-style dates.
 - Column roles are heuristics; a manual override is not available yet.
+- Only the last step can be undone (steps form a chain, each depending on the previous one).
+- Fixes exist for the issues the report detects (duplicates, missing values, outliers, empty or constant columns). There is no free-form step such as "rename a column" yet.
+- After capping or removing outliers, the report may flag a few new, milder ones: the "normal range" is recomputed on the cleaned data.
+- Saved recipes cannot be renamed or deleted from the interface yet.
