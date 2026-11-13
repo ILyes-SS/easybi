@@ -1,0 +1,48 @@
+# PyBI Studio — Demo guide
+
+> Completed after each milestone. Currently covers milestone 1.
+
+## Before the demo
+
+1. `./dev.sh`, then open http://localhost:3000. The header must say "Engine connected".
+2. Delete old datasets so the list starts empty.
+3. Keep the `datasets/` folder open in a file explorer, ready to drag from.
+
+## Script
+
+| Step | Do | Say |
+|---|---|---|
+| 1 | Open `datasets/sales.csv` in a text editor | "A typical French export: semicolons, `1 234,50`, `dd/mm/yyyy`, accents. Excel-style tools often choke on this." |
+| 2 | Drag `sales.csv` onto the drop zone | "No options to choose. The engine detects separator, encoding, number and date formats." |
+| 3 | Show the four summary cards and "Things to look at" | "The report is in plain language: 15 duplicate rows, missing regions, unusual revenue values." |
+| 4 | Show the column cards | "Each column gets a role: date, measure, category, identifier. The rest of the app relies on roles, never on column names." |
+| 5 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
+| 6 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
+| 7 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
+
+## Key code to explain
+
+| Question | File and function |
+|---|---|
+| How is `1 234,50` understood? | `engine/pybi/io.py` → `parse_numbers` |
+| How is day/month order decided? | `engine/pybi/io.py` → `parse_dates` |
+| How does a column become a number or date? | `engine/pybi/io.py` → `convert_column` (90% rule) |
+| How is a role chosen? | `engine/pybi/roles.py` → `detect_role` |
+| What is an outlier? | `engine/pybi/profiling.py` → `find_outliers` (IQR rule) |
+| Where are issues worded? | `engine/pybi/profiling.py` → `find_issues` |
+| What happens on upload? | `web/src/lib/services/datasets.ts` → `importDataset` |
+| How does the web app call Python? | `web/src/lib/engine/client.ts` → `profileFile` |
+
+## Quick modifications (if asked live)
+
+| Request | Change |
+|---|---|
+| "Use 3 x IQR for outliers" | `engine/pybi/profiling.py`, `find_outliers`: change `1.5` |
+| "Be stricter before calling a column numeric" | `engine/pybi/io.py`: `MIN_PARSE_RATIO` |
+| "Accept another currency symbol" | `engine/pybi/io.py`: `JUNK_IN_NUMBERS` |
+| "Show 8 top values instead of 5" | `web/src/components/quality/distribution.tsx`: `slice(0, 5)` (the engine sends up to 8) |
+| "Add a new quality warning" | `engine/pybi/profiling.py`, `find_issues`: append a dict; add its icon in `web/src/components/quality/issue-list.tsx` |
+| "Change the accent colour" | `web/src/app/globals.css`: `--primary` (light and `.dark`) |
+| "Raise the 50 MB limit" | `web/src/lib/services/datasets.ts`: `MAX_SIZE_BYTES` |
+
+The engine reloads on save (`--reload`), and so does the web app.
