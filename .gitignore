@@ -1,0 +1,12 @@
+# Uploaded files and saved models (user data, never committed)
+storage/
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+# Node / Next.js
+node_modules/
+.next/
+# Secrets
+.env
+.env.local
