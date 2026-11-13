@@ -1,8 +1,9 @@
 import { Suspense } from "react";
+import { DashboardList } from "@/components/dashboard/dashboard-list";
 import { DatasetList, DatasetListSkeleton } from "@/components/datasets/dataset-list";
 import { UploadDropzone } from "@/components/upload/upload-dropzone";
 
-/** Home page: import a file and see the datasets already imported. */
+/** Home page: import a file, and open the datasets and dashboards already there. */
 export default function HomePage() {
   return (
     <div className="space-y-10">
@@ -21,6 +22,9 @@ export default function HomePage() {
           <DatasetList />
         </Suspense>
       </section>
+      <Suspense>
+        <DashboardList />
+      </Suspense>
     </div>
   );
 }

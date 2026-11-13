@@ -1,7 +1,8 @@
-import { ArrowLeft, Download, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Download, LayoutDashboard, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { NewDashboardButton } from "@/components/dashboard/new-dashboard-button";
 import { StepList } from "@/components/prepare/step-list";
 import { ColumnCard } from "@/components/quality/column-card";
 import { IssueList } from "@/components/quality/issue-list";
@@ -10,6 +11,7 @@ import { SummaryCards } from "@/components/quality/summary-cards";
 import { StateMessage } from "@/components/state-message";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { listDashboardsOfDataset } from "@/lib/db/dashboards";
 import { listRecipes } from "@/lib/db/recipes";
 import { UserError } from "@/lib/errors";
 import { getDatasetReport } from "@/lib/services/datasets";
@@ -51,6 +53,7 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
     name: recipe.name,
     stepCount: (recipe.steps as unknown[]).length,
   }));
+  const dashboards = await listDashboardsOfDataset(dataset.id);
   const exportUrl = `/api/datasets/${dataset.id}/export?format=`;
 
   return (
@@ -74,6 +77,20 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </header>
       <SummaryCards report={report} />
+
+      <section className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-3">
+        <LayoutDashboard className="size-5 text-primary" />
+        <h2 className="mr-2 font-semibold">Dashboards</h2>
+        {dashboards.length === 0 && <p className="text-sm text-muted-foreground">Turn this data into charts and indicators.</p>}
+        {dashboards.map((dashboard) => (
+          <Link key={dashboard.id} href={`/dashboards/${dashboard.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            {dashboard.name}
+          </Link>
+        ))}
+        <div className="ml-auto">
+          <NewDashboardButton datasetId={dataset.id} />
+        </div>
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Things to look at</h2>
