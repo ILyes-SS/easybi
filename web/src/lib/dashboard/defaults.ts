@@ -1,0 +1,76 @@
+import { AGGREGATION_LABELS, type ChartType, type ChartWidget, type ColumnInfo, type KpiWidget, type Widget } from "./types";
+
+/** Columns that can go on the x axis of a chart type: measures for scatter/histogram, labels or dates otherwise. */
+export function xChoices(chart: ChartType, columns: ColumnInfo[]): ColumnInfo[] {
+  if (chart === "scatter" || chart === "histogram") return measures(columns);
+  const natural = columns.filter((column) => column.role === "category" || column.role === "date");
+  return natural.length ? natural : columns;
+}
+
+/** Number columns worth aggregating (identifiers are numbers too, but their sum means nothing). */
+export function measures(columns: ColumnInfo[]): ColumnInfo[] {
+  return columns.filter((column) => column.type === "number" && column.role !== "identifier");
+}
+
+/** Columns that can split a chart into coloured series. */
+export function categories(columns: ColumnInfo[]): ColumnInfo[] {
+  return columns.filter((column) => column.role === "category");
+}
+
+/** Chart types where an optional "group by" makes sense. */
+export const GROUPABLE: ChartType[] = ["bar", "line", "area", "scatter"];
+
+/** The title a widget gets when the user has not typed one, e.g. "Sum of revenue by region". */
+export function autoTitle(widget: Widget): string {
+  if (widget.kind === "kpi") {
+    return widget.agg === "count" ? "Number of rows" : `${AGGREGATION_LABELS[widget.agg]} of ${widget.column}`;
+  }
+  if (widget.chart === "histogram") return `Distribution of ${widget.x}`;
+  if (widget.chart === "scatter") return `${widget.y} vs ${widget.x}`;
+  const what = widget.agg === "count" ? "Number of rows" : `${AGGREGATION_LABELS[widget.agg]} of ${widget.y}`;
+  return `${what} by ${widget.x}${widget.groupBy ? ` and ${widget.groupBy}` : ""}`;
+}
+
+/** A sensible first chart for any dataset: the first measure by the first category (or, failing that, date). */
+export function defaultChart(columns: ColumnInfo[]): ChartWidget {
+  const y = measures(columns)[0]?.name ?? null;
+  const widget: ChartWidget = {
+    id: crypto.randomUUID(),
+    kind: "chart",
+    title: "",
+    chart: "bar",
+    x: (categories(columns)[0] ?? xChoices("bar", columns)[0])?.name ?? "",
+    y,
+    agg: y ? "sum" : "count",
+    groupBy: null,
+    dateUnit: "auto",
+    color: 0,
+  };
+  return { ...widget, title: autoTitle(widget) };
+}
+
+/** A sensible first indicator: the total of the first measure, or the row count. */
+export function defaultKpi(columns: ColumnInfo[]): KpiWidget {
+  const column = measures(columns)[0]?.name ?? null;
+  const widget: KpiWidget = { id: crypto.randomUUID(), kind: "kpi", title: "", column, agg: column ? "sum" : "count" };
+  return { ...widget, title: autoTitle(widget) };
+}
+
+/**
+ * Keep a chart valid after its type changed: a scatter plot needs two number
+ * columns, a pie cannot be grouped, a histogram only has an x column...
+ */
+export function withChartType(widget: ChartWidget, chart: ChartType, columns: ColumnInfo[]): ChartWidget {
+  const allowedX = xChoices(chart, columns).map((column) => column.name);
+  const next = { ...widget, chart, x: allowedX.includes(widget.x) ? widget.x : (allowedX[0] ?? "") };
+  // Lines and areas are for trends: move to a date column when there is one.
+  const date = columns.find((column) => column.type === "date");
+  const xIsDate = columns.find((column) => column.name === next.x)?.type === "date";
+  if ((chart === "line" || chart === "area") && date && !xIsDate) next.x = date.name;
+  if (!GROUPABLE.includes(chart)) next.groupBy = null;
+  if (chart === "scatter") {
+    next.agg = "sum"; // unused by a scatter plot, but "count" would hide the y column
+    next.y = widget.y && widget.y !== next.x ? widget.y : (measures(columns).find((column) => column.name !== next.x)?.name ?? null);
+  }
+  return next;
+}
