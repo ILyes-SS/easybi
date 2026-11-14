@@ -66,7 +66,8 @@ export function toOption(widget: ChartWidget, data: ChartData, theme: "light" | 
       ...base,
       tooltip: { ...base.tooltip, trigger: "item" },
       xAxis: { ...valueAxis, name: widget.x, nameLocation: "middle", nameGap: 28, nameTextStyle: { color: ink.text }, scale: true },
-      yAxis: { ...valueAxis, name: widget.y ?? "", nameTextStyle: { color: ink.text }, scale: true },
+      // align "left": the axis title starts at the axis instead of being centred on it and cut off.
+      yAxis: { ...valueAxis, name: widget.y ?? "", nameTextStyle: { color: ink.text, align: "left" }, scale: true },
       grid: { ...base.grid, top: multiple ? 48 : 28, bottom: 24 },
       dataZoom: [{ type: "inside" }], // zoom with the mouse wheel
       series: data.series.map((series) => ({ type: "scatter", name: series.name, data: series.data, symbolSize: 8, itemStyle: { opacity: 0.75 } })),
