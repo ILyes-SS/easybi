@@ -1,9 +1,9 @@
 import { createDashboard, deleteDashboard, findDashboard, updateDashboard } from "@/lib/db/dashboards";
 import { deleteDataset } from "@/lib/db/datasets";
-import { fromDrafts } from "@/lib/dashboard/defaults";
+import { autoTitle, fromDrafts } from "@/lib/dashboard/defaults";
 import { buildDashboardHtml } from "@/lib/dashboard/export-html";
-import { withLayouts } from "@/lib/dashboard/layout";
-import type { Filter, Widget } from "@/lib/dashboard/types";
+import { placeNew, withLayouts } from "@/lib/dashboard/layout";
+import type { Filter, Widget, WidgetDraft } from "@/lib/dashboard/types";
 import { dashboardData, suggestWidgets } from "@/lib/engine/client";
 import type { Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
@@ -93,4 +93,17 @@ export async function exportDashboard(id: string, filters: Filter[], autoPrint: 
   const data = await dashboardData(await engineInput(dashboard.dataset), widgets, filters);
   const html = await buildDashboardHtml({ name: dashboard.name, datasetName: dashboard.dataset.name, widgets, data, filters, autoPrint });
   return { fileName: `${dashboard.name}.html`, html };
+}
+
+/**
+ * Add one chart or indicator to a dashboard from its description alone: the
+ * id, the position on the grid and (unless given) the title are filled in.
+ * Used by the MCP tools, where an assistant describes a chart in words.
+ */
+export async function addWidget(id: string, draft: WidgetDraft, title?: string) {
+  const dashboard = await requireDashboard(id);
+  const widgets = withLayouts(dashboard.widgets as Widget[]);
+  const widget = { ...draft, id: crypto.randomUUID(), title: title?.trim() || autoTitle(draft), layout: placeNew(widgets, draft.kind) } as Widget;
+  await saveDashboard(id, { widgets: [...widgets, widget] });
+  return widget;
 }
