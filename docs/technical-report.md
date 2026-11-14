@@ -217,7 +217,7 @@ Dashboard editor (all on a separate test copy of the app):
 | "Use with a new file" with a second `sales.csv` | New dataset with the same 5 steps and the same dashboard |
 | "Use with a new file" with `students.xlsx` | Refused (*Step 2 needs the column "Région"*), no dataset left behind |
 | Download as HTML (with a date filter) | One file of about 1 MB, opens from disk, 4 interactive charts and 4 indicators, filter named in the subtitle |
-| Print or save as PDF | Page opens and calls the print dialog |
+| Print or save as PDF | Printed with headless Chrome from the final build: 2 landscape A4 pages, no card cut in half, all labels readable |
 | Phone width (390 px) | Cards stacked, no horizontal scroll |
 
 - *Screenshot placeholder: template dashboard with filters*
@@ -270,7 +270,7 @@ These are the simplifications made on purpose, each findable in the code by sear
 - Filters are not saved with the dashboard: they reset when the page is reloaded (exports do use the filters on screen).
 - Clicking a chart filters only when its axis is a column with a list of values, not a date or a number range.
 - On a phone the cards are stacked and cannot be moved.
-- Exported charts use the chart library's default number format, and the PDF goes through the browser's print dialog.
+- Exported charts use the chart library's default number format, and the PDF goes through the browser's print dialog (a dashboard taller than one page continues on the next).
 - Models: one method (random forest) with fixed settings, no tuning; the score comes from a single 80/20 split, so it can move by a few points on small data.
 - The "answer in disguise" warning only catches the obvious case (one column giving a near-perfect score).
 - The what-if simulator shows what the model would answer; it does not prove that changing a value causes the change.

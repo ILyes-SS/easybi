@@ -427,3 +427,36 @@ New libraries: `@modelcontextprotocol/sdk` and `zod` (JavaScript).
 ### My verification
 
 - *To complete (connect a real assistant and run the three prompts of the demo guide; run `node scripts/test-mcp.mjs` on my own setup; read `web/src/mcp/tools/datasets.ts`).*
+
+---
+
+## Entry 8 — Final check of the PDF export
+
+### Prompt
+
+> continue
+
+### Generated output
+
+Nothing new was asked, so the AI used the turn to close the one gap it had
+reported: it had never looked at a printed PDF. It merged milestone 5 into `main`,
+printed the sales example dashboard to PDF with headless Chrome from the final
+build, and read the result.
+
+| Finding | Change |
+|---|---|
+| The PDF was correct (2 landscape pages, no card split) but pie labels were cut off ("En lign…"), in the PDF and in the app | `web/src/components/charts/to-option.ts`: smaller ring, name and share on two lines |
+
+### How the AI verified the results
+
+- Printed the PDF again after the fix and read both pages: all three pie labels complete.
+- `node scripts/test-mcp.mjs` on the final build: passed on the three examples.
+- Type check and ESLint: no errors.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete (print a PDF from my own browser).*

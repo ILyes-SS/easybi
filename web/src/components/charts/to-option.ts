@@ -51,11 +51,12 @@ export function toOption(widget: ChartWidget, data: ChartData, theme: "light" | 
       series: [
         {
           type: "pie",
-          radius: ["45%", "72%"],
+          radius: ["38%", "62%"],
           data: rest > 0 ? [...slices.slice(0, MAX_SLICES), { name: "Other", value: rest, itemStyle: { color: ink.line } }] : slices,
           // A thin gap in the card's colour separates neighbouring slices.
           itemStyle: { borderColor: ink.surface, borderWidth: 2 },
-          label: { color: ink.text, formatter: "{b}  {d}%" },
+          // Name and share on two lines, and a smaller ring: long names then fit beside it instead of being cut off.
+          label: { color: ink.text, formatter: "{b}\n{d}%", lineHeight: 16 },
         },
       ],
     };
