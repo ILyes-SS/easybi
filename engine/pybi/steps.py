@@ -50,7 +50,8 @@ def fill_missing(df: pd.DataFrame, column: str, method: str, value: str | float 
     elif method == "mode":
         fill, label = df[column].mode().iloc[0], "its most frequent value"
     elif method == "constant" and value is not None:
-        fill, label = value, f'"{value}"'
+        # What the user typed is text: on a number column "0" must become the number 0.
+        fill, label = comparable(df[column], value), f'"{value}"'
     else:
         raise ValueError(f'"{method}" is not a known way to fill missing values.')
     return df.assign(**{column: df[column].fillna(fill)}), f'Fill missing values in "{column}" with {label}'

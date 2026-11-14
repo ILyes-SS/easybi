@@ -97,6 +97,7 @@ def test_free_form_steps():
 
     assert list(run("rename_column", column="sales", new_name=" revenue ").columns) == ["city", "revenue"]
     assert run("replace_values", column="city", find="paris", replace="Paris")["city"].dropna().tolist() == ["Paris", "Paris", "Lyon"]
+    assert run("fill_missing", column="sales", method="constant", value="0")["sales"].dtype == float  # typed "0" stays a number
     assert run("sort_rows", column="sales", descending=True)["sales"].tolist() == [30.0, 20.0, 10.0, 5.0]
     # What the user types is text: it is compared as a number on a number column.
     assert run("filter_rows", column="sales", operator="greater", value="10")["sales"].tolist() == [30.0, 20.0]
