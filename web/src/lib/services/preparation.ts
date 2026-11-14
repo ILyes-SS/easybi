@@ -1,47 +1,108 @@
 import { randomUUID } from "node:crypto";
+import { findDashboard, moveReaders, updateDashboard } from "@/lib/db/dashboards";
 import { updateDataset } from "@/lib/db/datasets";
 import { createRecipe, findRecipe } from "@/lib/db/recipes";
-import { exportFile, profileFile } from "@/lib/engine/client";
+import { exportFile, runPipeline } from "@/lib/engine/client";
 import type { Step, StepParams } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
-import { engineInput, requireDataset, summarize } from "./datasets";
+import { endOf, type Layout, parentOf, pathTo, SOURCE } from "@/lib/pipeline/steps";
+import { engineInput, requireDataset } from "./datasets";
 
 type Dataset = Awaited<ReturnType<typeof requireDataset>>;
 
+/** Canvas nodes that are not steps carry a prefix: a dashboard is "dashboard:<its id>". */
+const DASHBOARD = "dashboard:";
+
 /**
- * Replace a dataset's steps, but only if the engine can actually run them.
- * Running them first means a broken step (e.g. a recipe that needs a column
- * this file does not have) is refused with an explanation instead of being
- * saved and breaking the dataset page.
+ * Replace a dataset's steps (the whole pipeline, branches included).
+ *
+ * The engine runs them first. With `strict`, the change is refused if any
+ * step fails, with the engine's explanation. Without it, the steps are saved
+ * as they are, like in n8n: a failing step is shown in red on the canvas and
+ * can be fixed there.
  */
-export async function saveSteps(dataset: Dataset, steps: Step[]) {
-  const report = await profileFile({ ...(await engineInput(dataset)), steps });
-  await updateDataset(dataset.id, { steps, ...summarize(report) });
+export async function saveSteps(dataset: Dataset, steps: Step[], strict = false) {
+  const run = await runPipeline({ ...(await engineInput(dataset, SOURCE)), steps });
+  const failed = run.steps.find((result) => result.status !== "ok");
+  if (strict && failed) throw new UserError(failed.error ?? "One of the steps could not run.");
+
+  // Keep the summary shown in lists (rows, columns) in line with the end of the pipeline, when it runs.
+  const end = endOf(steps);
+  const last = run.steps.find((result) => result.id === end);
+  const summary =
+    end === SOURCE ? { rowCount: run.source.rows, columns: run.source.columns }
+    : last?.columns ? { rowCount: last.rowsAfter ?? 0, columns: last.columns }
+    : {};
+  await updateDataset(dataset.id, { steps, ...summary });
 }
 
-/** Add a preparation step at the end of a dataset's steps. */
-export async function addStep(datasetId: string, type: string, params: StepParams) {
+/**
+ * Add a preparation step to a dataset.
+ * @param where.after  id of the node it reads from ("source" = the file). Default: the end of the pipeline.
+ * @param where.before id of a node that read from `after` and must now read from the new step
+ *                     (insert in the middle of a link). A step id, or "dashboard:<id>".
+ * @param where.strict refuse the step if it cannot run (see `saveSteps`).
+ * @returns the new step.
+ */
+export async function addStep(datasetId: string, type: string, params: StepParams, where: { after?: string; before?: string; strict?: boolean } = {}) {
   const dataset = await requireDataset(datasetId);
   const steps = dataset.steps as Step[];
-  const previous = steps.at(-1);
-  // `inputs` records which step this one continues from (none = the raw file).
-  const step: Step = { id: randomUUID(), type, params, inputs: previous ? [previous.id] : [] };
-  await saveSteps(dataset, [...steps, step]);
+  const after = where.after ?? endOf(steps);
+  if (!pathTo(steps, after)) throw new UserError("The step to continue from no longer exists.");
+  const step: Step = { id: randomUUID(), type, params, inputs: after === SOURCE ? [] : [after] };
+
+  // The new step goes right after the one it reads from, so the list stays in running order.
+  const index = steps.findIndex((other) => other.id === after) + 1;
+  const next = [...steps.slice(0, index), step, ...steps.slice(index)].map((other) =>
+    other.id === where.before && parentOf(other) === after ? { ...other, inputs: [step.id] } : other,
+  );
+  await saveSteps(dataset, next, where.strict);
+  if (where.before?.startsWith(DASHBOARD)) await connect(datasetId, step.id, where.before);
+  return step;
 }
 
-/** Undo: remove the most recent step. The raw file is untouched, so nothing is lost. */
+/** Change the settings of a step. It is saved even if it then fails: the canvas shows why. */
+export async function updateStep(datasetId: string, stepId: string, params: StepParams) {
+  const dataset = await requireDataset(datasetId);
+  const steps = dataset.steps as Step[];
+  if (!steps.some((step) => step.id === stepId)) throw new UserError("This step no longer exists.");
+  await saveSteps(dataset, steps.map((step) => (step.id === stepId ? { ...step, params } : step)));
+}
+
+/**
+ * Draw a link: make the node `to` read from the node `from` (a step, or
+ * "source" for the file). A node reads from one place only, so this replaces
+ * its previous link. `to` is a step id or "dashboard:<id>".
+ */
+export async function connect(datasetId: string, from: string, to: string) {
+  const dataset = await requireDataset(datasetId);
+  const steps = dataset.steps as Step[];
+  const upstream = pathTo(steps, from);
+  if (!upstream) throw new UserError("The step to read from no longer exists.");
+
+  if (to.startsWith(DASHBOARD)) {
+    const dashboard = await findDashboard(to.slice(DASHBOARD.length));
+    if (dashboard?.datasetId !== datasetId) throw new UserError("This dashboard no longer exists.");
+    await updateDashboard(dashboard.id, { stepId: from });
+    return;
+  }
+  if (!steps.some((step) => step.id === to)) throw new UserError("This step no longer exists.");
+  // `upstream` is everything `from` depends on. If `to` is in it, the data would go round in circles.
+  if (upstream.some((step) => step.id === to)) throw new UserError("A step cannot read from a step that comes after it.");
+  await saveSteps(dataset, steps.map((step) => (step.id === to ? { ...step, inputs: from === SOURCE ? [] : [from] } : step)));
+}
+
+/** Undo: remove the step at the end of the pipeline. The raw file is untouched, so nothing is lost. */
 export async function undoLastStep(datasetId: string) {
   const dataset = await requireDataset(datasetId);
-  const steps = dataset.steps as Step[];
-  if (steps.length === 0) throw new UserError("There is nothing to undo.");
-  await saveSteps(dataset, steps.slice(0, -1));
+  const end = endOf(dataset.steps as Step[]);
+  if (end === SOURCE) throw new UserError("There is nothing to undo.");
+  await removeStep(datasetId, end);
 }
 
 /**
- * Remove any step of a dataset, not only the last one (used by the pipeline view).
- * The steps that read from it are re-linked to what it was reading from, so
- * the chain stays connected. The engine then re-runs the remaining steps: if
- * one of them cannot work without the removed step, the removal is refused.
+ * Remove any step of a dataset. Whatever read from it (steps, dashboards,
+ * models) is re-linked to what it was reading from, so nothing is left dangling.
  */
 export async function removeStep(datasetId: string, stepId: string) {
   const dataset = await requireDataset(datasetId);
@@ -52,6 +113,18 @@ export async function removeStep(datasetId: string, stepId: string) {
     .filter((step) => step.id !== stepId)
     .map((step) => (step.inputs.includes(stepId) ? { ...step, inputs: removed.inputs } : step));
   await saveSteps(dataset, remaining);
+  await moveReaders(datasetId, stepId, parentOf(removed));
+}
+
+/** Remember where nodes were dragged on the canvas. `positions` only needs the nodes that moved. */
+export async function saveLayout(datasetId: string, positions: Layout) {
+  const dataset = await requireDataset(datasetId);
+  const layout = { ...(dataset.layout as Layout) };
+  for (const [id, point] of Object.entries(positions).slice(0, 500)) {
+    // Only plain coordinates are stored, whatever was sent.
+    if (Number.isFinite(point?.x) && Number.isFinite(point?.y)) layout[id.slice(0, 100)] = { x: Math.round(point.x), y: Math.round(point.y) };
+  }
+  await updateDataset(datasetId, { layout });
 }
 
 /** Save a dataset's current steps as a named recipe that other datasets can reuse. */
@@ -63,16 +136,22 @@ export async function saveRecipe(datasetId: string, name: string) {
   return createRecipe({ name: name.trim(), steps });
 }
 
-/** Replace a dataset's steps with those of a saved recipe (replay on a new file). */
+/**
+ * Replace a dataset's steps with those of a saved recipe (replay on a new
+ * file). Refused if a step does not fit this file. Dashboards and models that
+ * read from a step that is gone are moved to the end of the new pipeline.
+ */
 export async function applyRecipe(datasetId: string, recipeId: string) {
   const dataset = await requireDataset(datasetId);
   const recipe = await findRecipe(recipeId);
   if (!recipe) throw new UserError("This recipe no longer exists.");
-  await saveSteps(dataset, recipe.steps as Step[]);
+  const steps = recipe.steps as Step[];
+  await saveSteps(dataset, steps, true);
+  await moveReaders(datasetId, { notIn: [SOURCE, ...steps.map((step) => step.id)] }, endOf(steps));
 }
 
-/** Build the prepared data as a downloadable CSV or Excel file. */
-export async function exportDataset(datasetId: string, format: "csv" | "xlsx") {
+/** Build a dataset's data at one step (by default the end of the pipeline) as a downloadable CSV or Excel file. */
+export async function exportDataset(datasetId: string, format: "csv" | "xlsx", at?: string) {
   const dataset = await requireDataset(datasetId);
-  return { fileName: `${dataset.name}-prepared.${format}`, content: await exportFile(await engineInput(dataset), format) };
+  return { fileName: `${dataset.name}-prepared.${format}`, content: await exportFile(await engineInput(dataset, at), format) };
 }

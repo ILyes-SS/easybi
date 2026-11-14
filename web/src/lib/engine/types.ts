@@ -21,8 +21,8 @@ export type ColumnProfile = {
 
 /**
  * One preparation step, as stored in the database and sent to the engine.
- * `inputs` lists the steps it reads from (empty = the raw file), so a recipe
- * can later be drawn as a node pipeline.
+ * `inputs` holds the id of the step it reads from (empty = the raw file):
+ * that is what links the nodes of the pipeline (see src/lib/pipeline/steps.ts).
  */
 export type StepParams = Record<string, string | number | boolean | null>;
 export type Step = { id: string; type: string; params: StepParams; inputs: string[] };
@@ -43,6 +43,30 @@ export type Issue = {
 };
 
 export type CellValue = string | number | boolean | null;
+
+/** The light description of a column: enough to offer it in a list. */
+export type ColumnSummary = Pick<ColumnProfile, "name" | "type" | "role">;
+
+/** How one step went when the whole pipeline was run (engine/pybi/steps.py, `run_pipeline`). */
+export type StepResult = {
+  id: string;
+  /** "error": this step failed. "skipped": it could not run because of an earlier step. */
+  status: "ok" | "error" | "skipped";
+  label: string | null;
+  error: string | null;
+  rowsBefore: number | null;
+  rowsAfter: number | null;
+  /** The columns coming out of the step, when it worked. */
+  columns?: ColumnSummary[];
+};
+
+/** The first rows of the table that flows between two nodes. */
+export type TablePreview = { columns: ColumnSummary[]; rows: Record<string, CellValue>[]; rowCount: number };
+
+/** What goes in and out of one node, with the quality issues of what comes out. */
+export type NodePreview = { input: TablePreview | null; output: TablePreview | null; issues: Issue[] };
+
+export type PipelineRun = { source: { rows: number; columns: ColumnSummary[] }; steps: StepResult[]; preview: NodePreview | null };
 
 export type QualityReport = {
   options: Record<string, string>;

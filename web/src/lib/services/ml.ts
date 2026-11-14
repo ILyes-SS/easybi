@@ -3,6 +3,8 @@ import { forecastSeries, predictWithModel, trainModel } from "@/lib/engine/clien
 import { UserError } from "@/lib/errors";
 import type { ForecastRequest } from "@/lib/ml/types";
 import { deleteStoredFile, readStoredFile, saveFile } from "@/lib/storage";
+import type { Step } from "@/lib/engine/types";
+import { endOf } from "@/lib/pipeline/steps";
 import { engineInput, requireDataset } from "./datasets";
 
 /** Find a model (with its dataset) or fail with a message for the user. */
@@ -15,12 +17,14 @@ export async function requireModel(id: string) {
 /**
  * Train a model that predicts one column of a dataset and save it.
  * @param features columns to learn from; null lets the engine use every suitable column.
+ * @param stepId the step whose output it learns from. Default: the end of the pipeline.
  */
-export async function trainAndSaveModel(datasetId: string, target: string, features: string[] | null) {
+export async function trainAndSaveModel(datasetId: string, target: string, features: string[] | null, stepId?: string) {
   const dataset = await requireDataset(datasetId);
-  const { report, modelFile } = await trainModel(await engineInput(dataset), target, features);
+  const at = stepId ?? endOf(dataset.steps as Step[]);
+  const { report, modelFile } = await trainModel(await engineInput(dataset, at), target, features);
   const storageKey = await saveFile(modelFile, "joblib");
-  return createModel({ name: `Predict ${target}`, datasetId, target, task: report.task, report, storageKey });
+  return createModel({ name: `Predict ${target}`, datasetId, stepId: at, target, task: report.task, report, storageKey });
 }
 
 /** What-if: ask a saved model for its prediction on one set of values. */
@@ -36,8 +40,8 @@ export async function removeModel(id: string) {
   await deleteStoredFile(model.storageKey);
 }
 
-/** Forecast a measure of a dataset. Nothing is saved: a forecast is cheap to recompute. */
-export async function forecastDataset(datasetId: string, request: ForecastRequest) {
+/** Forecast a measure of a dataset, on its data at one step (default: the end of the pipeline). Nothing is saved: a forecast is cheap to recompute. */
+export async function forecastDataset(datasetId: string, request: ForecastRequest, stepId?: string) {
   const dataset = await requireDataset(datasetId);
-  return forecastSeries(await engineInput(dataset), request);
+  return forecastSeries(await engineInput(dataset, stepId), request);
 }

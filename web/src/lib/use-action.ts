@@ -19,7 +19,7 @@ export function useAction() {
   const running = useRef(false);
 
   /** @returns the response if the call succeeded, null otherwise (also when another call was still running). */
-  async function run(url: string, method: "POST" | "DELETE", body?: object, successMessage?: string): Promise<Response | null> {
+  async function run(url: string, method: "POST" | "PATCH" | "DELETE", body?: object, successMessage?: string): Promise<Response | null> {
     if (running.current) return null;
     running.current = true;
     setCalling(true);

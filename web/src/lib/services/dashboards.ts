@@ -7,6 +7,7 @@ import type { Filter, Widget, WidgetDraft } from "@/lib/dashboard/types";
 import { dashboardData, suggestWidgets } from "@/lib/engine/client";
 import type { Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
+import { endOf, pathTo } from "@/lib/pipeline/steps";
 import { deleteStoredFile } from "@/lib/storage";
 import { engineInput, importDataset, requireDataset } from "./datasets";
 import { saveSteps } from "./preparation";
@@ -20,10 +21,16 @@ export async function requireDashboard(id: string) {
   return dashboard;
 }
 
-/** Create an empty dashboard on a dataset. */
-export async function newDashboard(datasetId: string) {
+/**
+ * Create an empty dashboard on a dataset.
+ * @param stepId the step whose output it reads ("source" = the raw file). Default: the end of the pipeline.
+ */
+export async function newDashboard(datasetId: string, stepId?: string) {
   const dataset = await requireDataset(datasetId);
-  return createDashboard(dataset.id, `${dataset.name} dashboard`);
+  const steps = dataset.steps as Step[];
+  const at = stepId ?? endOf(steps);
+  if (!pathTo(steps, at)) throw new UserError("The step to read from no longer exists.");
+  return createDashboard(dataset.id, `${dataset.name} dashboard`, at);
 }
 
 /** Rename a dashboard and/or replace its widgets. */
@@ -49,40 +56,40 @@ export async function removeDashboard(id: string) {
  */
 export async function computeDashboard(id: string, widgets: Widget[], filters: Filter[]) {
   const dashboard = await requireDashboard(id);
-  return dashboardData(await engineInput(dashboard.dataset), widgets, filters);
+  return dashboardData(await engineInput(dashboard.dataset, dashboard.stepId), widgets, filters);
 }
 
 /** Fill an empty dashboard with the charts and indicators the engine suggests for its data. */
 export async function suggestDashboard(id: string) {
   const dashboard = await requireDashboard(id);
-  const widgets = fromDrafts(await suggestWidgets(await engineInput(dashboard.dataset)));
+  const widgets = fromDrafts(await suggestWidgets(await engineInput(dashboard.dataset, dashboard.stepId)));
   await updateDashboard(id, { widgets });
 }
 
-/** Copy a dashboard (same dataset, same widgets) and return the copy. */
+/** Copy a dashboard (same dataset, same step, same widgets) and return the copy. */
 export async function duplicateDashboard(id: string) {
   const dashboard = await requireDashboard(id);
-  const copy = await createDashboard(dashboard.datasetId, `${dashboard.name} (copy)`);
+  const copy = await createDashboard(dashboard.datasetId, `${dashboard.name} (copy)`, dashboard.stepId);
   return updateDashboard(copy.id, { widgets: dashboard.widgets as Widget[] });
 }
 
 /**
  * Recipe replay: build the same dashboard on a new file with the same columns
  * (for example next month's export). The new file is imported, the original
- * dataset's preparation steps are applied to it, and the dashboard is copied
- * onto it. If the steps do not fit the new file, nothing is kept.
+ * dataset's whole pipeline is applied to it, and the dashboard is copied onto
+ * it, reading from the same step. If the steps do not fit the new file, nothing is kept.
  */
 export async function replayDashboard(id: string, file: File) {
   const dashboard = await requireDashboard(id);
   const dataset = await importDataset(file);
   try {
-    await saveSteps(dataset, dashboard.dataset.steps as Step[]);
+    await saveSteps(dataset, dashboard.dataset.steps as Step[], true);
   } catch (error) {
     await deleteDataset(dataset.id);
     await deleteStoredFile(dataset.storageKey);
     throw error;
   }
-  const copy = await createDashboard(dataset.id, `${dashboard.name} (${dataset.name})`);
+  const copy = await createDashboard(dataset.id, `${dashboard.name} (${dataset.name})`, dashboard.stepId);
   return updateDashboard(copy.id, { widgets: dashboard.widgets as Widget[] });
 }
 
@@ -90,7 +97,7 @@ export async function replayDashboard(id: string, file: File) {
 export async function exportDashboard(id: string, filters: Filter[], autoPrint: boolean) {
   const dashboard = await requireDashboard(id);
   const widgets = withLayouts(dashboard.widgets as Widget[]);
-  const data = await dashboardData(await engineInput(dashboard.dataset), widgets, filters);
+  const data = await dashboardData(await engineInput(dashboard.dataset, dashboard.stepId), widgets, filters);
   const html = await buildDashboardHtml({ name: dashboard.name, datasetName: dashboard.dataset.name, widgets, data, filters, autoPrint });
   return { fileName: `${dashboard.name}.html`, html };
 }

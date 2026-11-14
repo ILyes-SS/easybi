@@ -51,16 +51,19 @@ export function registerDatasetTools(server: McpServer, baseUrl: string) {
       description:
         "Clean a dataset by adding one preparation step, then return the updated quality report. The original file is never modified. " +
         "Types: drop_duplicates {}; drop_column {column}; fill_missing {column, method: median|mean|mode|constant|drop_rows, value?}; " +
-        "handle_outliers {column, method: cap|remove, factor: 1.5|3}. Prefer the `step` objects proposed by inspect_quality.",
+        "handle_outliers {column, method: cap|remove, factor: 1.5|3}; rename_column {column, new_name}; " +
+        "filter_rows {column, operator: equals|not_equals|greater|less|contains|is_empty|is_not_empty, value?} (keeps the matching rows); " +
+        "sort_rows {column, descending?}; replace_values {column, find, replace}. Prefer the `step` objects proposed by inspect_quality.",
       inputSchema: {
         datasetId: z.string(),
-        type: z.enum(["drop_duplicates", "drop_column", "fill_missing", "handle_outliers"]),
+        type: z.enum(["drop_duplicates", "drop_column", "fill_missing", "handle_outliers", "rename_column", "filter_rows", "sort_rows", "replace_values"]),
         params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
       },
     },
     ({ datasetId, type, params }) =>
       answer(async () => {
-        await addStep(datasetId, type, params);
+        // strict: a step that cannot run is refused, so the assistant hears about it at once.
+        await addStep(datasetId, type, params, { strict: true });
         return quality(datasetId);
       }),
   );

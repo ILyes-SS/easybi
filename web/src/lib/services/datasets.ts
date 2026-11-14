@@ -1,8 +1,9 @@
 import { createDataset, deleteDataset, findDataset } from "@/lib/db/datasets";
 import { listModelsOfDataset } from "@/lib/db/models";
-import { type EngineInput, profileFile } from "@/lib/engine/client";
-import type { QualityReport, Step } from "@/lib/engine/types";
+import { type EngineInput, profileFile, runPipeline } from "@/lib/engine/client";
+import type { ColumnSummary, QualityReport, Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
+import { endOf, pathTo } from "@/lib/pipeline/steps";
 import { deleteStoredFile, readStoredFile, saveFile } from "@/lib/storage";
 
 const ALLOWED_EXTENSIONS = ["csv", "tsv", "txt", "xlsx", "xls", "json"];
@@ -48,22 +49,45 @@ export async function requireDataset(id: string) {
   return dataset;
 }
 
-/** Gather what the engine needs to rebuild a dataset's prepared table. */
-export async function engineInput(dataset: Awaited<ReturnType<typeof requireDataset>>): Promise<EngineInput> {
+/**
+ * Gather what the engine needs to rebuild a dataset's table as it comes out
+ * of one step.
+ * @param at id of that step ("source" for the raw file). By default, the end of the pipeline.
+ */
+export async function engineInput(dataset: Awaited<ReturnType<typeof requireDataset>>, at = endOf(dataset.steps as Step[])): Promise<EngineInput> {
+  // The engine receives a straight list: the chain of steps leading to `at`.
+  const steps = pathTo(dataset.steps as Step[], at);
+  if (!steps) throw new UserError("This reads from a step that no longer exists. Open the pipeline and connect it to another step.");
   return {
     content: new Uint8Array(await readStoredFile(dataset.storageKey)),
     fileName: dataset.fileName,
     options: dataset.importOptions as object,
-    steps: dataset.steps as Step[],
+    steps,
   };
 }
 
-/** Load a dataset with a fresh quality report of its prepared data, or null if it does not exist. */
-export async function getDatasetReport(id: string) {
+/** Load a dataset with a fresh quality report of its data at one step (see `engineInput`), or null if it does not exist. */
+export async function getDatasetReport(id: string, at?: string) {
   const dataset = await findDataset(id);
   if (!dataset) return null;
-  const report = await profileFile(await engineInput(dataset));
+  const report = await profileFile(await engineInput(dataset, at));
   return { dataset, report };
+}
+
+/** What goes in and out of one node of a dataset's pipeline, and how its step went (null for the file). */
+export async function previewNode(datasetId: string, at: string) {
+  const dataset = await requireDataset(datasetId);
+  const run = await runPipeline(await engineInput(dataset, at), true);
+  return { ...run.preview!, result: run.steps.at(-1) ?? null };
+}
+
+/** The columns of a dataset's data at one step: what a chart or a model built there can use. */
+export async function columnsAt(dataset: Awaited<ReturnType<typeof requireDataset>>, at: string): Promise<ColumnSummary[]> {
+  const run = await runPipeline(await engineInput(dataset, at));
+  const last = run.steps.at(-1);
+  if (!last) return run.source.columns;
+  if (!last.columns) throw new UserError(`A preparation step failed, so there is no data here. Open the pipeline to fix it. (${last.error})`);
+  return last.columns;
 }
 
 /** Delete a dataset, everything built on it, and their stored files. */

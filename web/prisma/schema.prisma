@@ -20,7 +20,8 @@ model Dataset {
   rowCount      Int
   columns       Json // [{ name, type, role }] as detected by the engine
   importOptions Json // separator, encoding... detected at import, reused on every read
-  steps         Json     @default("[]") // preparation steps applied to this file, in order (see engine/pybi/steps.py)
+  steps         Json     @default("[]") // preparation steps applied to this file; each names the step it reads from (see engine/pybi/steps.py)
+  layout        Json     @default("{}") // where each node sits on the pipeline canvas: { nodeId: { x, y } }
   ownerId       String? // empty for now; will hold the user once accounts exist
   createdAt     DateTime @default(now())
   dashboards    Dashboard[]
@@ -44,6 +45,7 @@ model Dashboard {
   name      String
   dataset   Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade) // deleted with its dataset
   datasetId String
+  stepId    String   @default("source") // the step whose output it reads; "source" is the raw file
   widgets   Json     @default("[]") // [Widget], see src/lib/dashboard/types.ts
   ownerId   String?
   createdAt DateTime @default(now())
@@ -57,6 +59,7 @@ model MlModel {
   name       String
   dataset    Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade) // deleted with its dataset
   datasetId  String
+  stepId     String   @default("source") // the step whose output it was trained on; "source" is the raw file
   target     String // the column it predicts
   task       String // "regression" or "classification"
   report     Json // metrics, feature importances and explanation, as returned by the engine

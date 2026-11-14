@@ -1,9 +1,18 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./client";
 
-/** Create an empty dashboard on a dataset. */
-export function createDashboard(datasetId: string, name: string) {
-  return prisma.dashboard.create({ data: { name, datasetId } });
+/** Create an empty dashboard that reads a dataset's data at one step. */
+export function createDashboard(datasetId: string, name: string, stepId: string) {
+  return prisma.dashboard.create({ data: { name, datasetId, stepId } });
+}
+
+/**
+ * Make the dashboards and models of a dataset that read from some step(s)
+ * read from another one instead (used when a step is removed or replaced).
+ */
+export function moveReaders(datasetId: string, stepId: string | Prisma.StringFilter, to: string) {
+  const change = { where: { datasetId, stepId }, data: { stepId: to } };
+  return prisma.$transaction([prisma.dashboard.updateMany(change), prisma.mlModel.updateMany(change)]);
 }
 
 /** All dashboards with the name of their dataset, most recently edited first. */
@@ -13,7 +22,7 @@ export function listDashboards() {
 
 /** The dashboards built on one dataset. */
 export function listDashboardsOfDataset(datasetId: string) {
-  return prisma.dashboard.findMany({ where: { datasetId }, orderBy: { updatedAt: "desc" }, select: { id: true, name: true } });
+  return prisma.dashboard.findMany({ where: { datasetId }, orderBy: { updatedAt: "desc" }, select: { id: true, name: true, stepId: true } });
 }
 
 /** One dashboard with its dataset, or null if the id does not exist. */

@@ -5,6 +5,7 @@ import { createDashboard, updateDashboard } from "@/lib/db/dashboards";
 import { fromDrafts } from "@/lib/dashboard/defaults";
 import type { Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
+import { SOURCE } from "@/lib/pipeline/steps";
 import { TEMPLATES } from "@/lib/templates";
 import { importDataset } from "./datasets";
 import { saveSteps } from "./preparation";
@@ -24,8 +25,9 @@ export async function createFromTemplate(templateId: string) {
   // Chain the steps like the interface does: each one continues from the previous.
   const steps: Step[] = [];
   for (const step of template.steps) steps.push({ ...step, id: randomUUID(), inputs: steps.length ? [steps[steps.length - 1].id] : [] });
-  await saveSteps(dataset, steps);
+  await saveSteps(dataset, steps, true);
 
-  const dashboard = await createDashboard(dataset.id, template.name);
+  // The dashboard reads the cleaned data: the last step.
+  const dashboard = await createDashboard(dataset.id, template.name, steps.at(-1)?.id ?? SOURCE);
   return updateDashboard(dashboard.id, { widgets: fromDrafts(template.widgets) });
 }

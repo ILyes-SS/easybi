@@ -1,7 +1,7 @@
 import { UserError } from "@/lib/errors";
 import type { DashboardData, Filter, Widget, WidgetDraft } from "@/lib/dashboard/types";
 import type { ForecastRequest, ForecastResult, ModelReport, Prediction } from "@/lib/ml/types";
-import type { QualityReport, Step } from "./types";
+import type { PipelineRun, QualityReport, Step } from "./types";
 
 const ENGINE_URL = process.env.ENGINE_URL ?? "http://localhost:8000";
 
@@ -42,6 +42,15 @@ async function callEngine(path: string, input: EngineInput, extraFields: Record<
 /** Ask the engine to describe the prepared data (types, roles, quality, preview). */
 export async function profileFile(input: EngineInput): Promise<QualityReport> {
   return (await callEngine("/profile", input)).json();
+}
+
+/**
+ * Ask the engine to run a pipeline that may branch (`input.steps` is the whole
+ * tree) and report how each step went. A failing step is part of the answer,
+ * not an error. With `preview`, also describe what goes in and out of the last step.
+ */
+export async function runPipeline(input: EngineInput, preview = false): Promise<PipelineRun> {
+  return (await callEngine("/pipeline", input, { preview: String(preview) })).json();
 }
 
 /** Ask the engine for the prepared data as a CSV or Excel file. */
