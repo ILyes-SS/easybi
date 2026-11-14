@@ -188,6 +188,16 @@ def find_issues(df: pd.DataFrame, columns: list[dict]) -> list[dict]:
     return issues
 
 
+def column_summary(df: pd.DataFrame) -> list[dict]:
+    """The name, type and role of every column: the light description the interface needs to offer choices."""
+    return [{"name": str(name), "type": detect_type(df[name]), "role": detect_role(df[name])} for name in df.columns]
+
+
+def table_preview(df: pd.DataFrame, rows: int = 50) -> dict:
+    """The first rows of a table with its columns and its real size, to show what flows between two steps."""
+    return {"columns": column_summary(df), "rows": to_records(df.head(rows)), "rowCount": len(df)}
+
+
 def profile(df: pd.DataFrame) -> dict:
     """Build the full quality report for a table.
 

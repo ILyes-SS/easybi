@@ -16,8 +16,8 @@ from pybi.charts import dashboard_data
 from pybi.forecast import forecast
 from pybi.io import read_table
 from pybi.ml import predict, train
-from pybi.profiling import profile
-from pybi.steps import apply_steps
+from pybi.profiling import column_summary, find_issues, profile, profile_column, table_preview
+from pybi.steps import SOURCE, apply_steps, run_pipeline
 from pybi.suggest import suggest_widgets
 
 app = FastAPI(title="PyBI Studio engine")
@@ -54,6 +54,41 @@ async def profile_file(file: UploadFile, options: str = Form("{}"), steps: str =
     """
     df, used_options, log = await load(file, options, steps)
     return {"options": used_options, "stepLog": log, **profile(df)}
+
+
+@app.post("/pipeline")
+async def pipeline_route(file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"), preview: bool = Form(False)) -> dict:
+    """Run a pipeline that may branch and say, for every step, whether it worked (see `run_pipeline`).
+
+    Unlike the other routes, a failing step is not an error here: it is part
+    of the answer, so the interface can show it in red and keep the rest.
+
+    Returns {source: {rows, columns}, steps: [...], preview}. Each successful
+    step also carries its `columns`. With `preview`, the answer describes what
+    goes in and out of the last step of the list (of the file when there are
+    no steps): {input, output, issues}, see `table_preview`.
+    """
+    try:
+        df, _ = read_table(await file.read(), file.filename or "", json.loads(options))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    step_list = json.loads(steps)
+    tables, results = run_pipeline(df, step_list)
+    for result in results:
+        if result["id"] in tables:
+            result["columns"] = column_summary(tables[result["id"]])
+    answer = {"source": {"rows": len(df), "columns": column_summary(df)}, "steps": results, "preview": None}
+    if preview:
+        last = step_list[-1] if step_list else None
+        before = tables.get((last.get("inputs") or [SOURCE])[0]) if last else None
+        after = tables.get(last["id"] if last else SOURCE)
+        answer["preview"] = {
+            "input": None if before is None else table_preview(before),
+            "output": None if after is None else table_preview(after),
+            # The same issues and one-click fixes as the quality report, for the data coming out.
+            "issues": [] if after is None else find_issues(after, [profile_column(after[name]) for name in after.columns]),
+        }
+    return answer
 
 
 @app.post("/export")
