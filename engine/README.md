@@ -11,6 +11,8 @@ on and nothing is remembered. It never accesses the database.
 | `pybi/steps.py` | Preparation steps and `apply_steps`, which runs a recipe on a table |
 | `pybi/charts.py` | Dashboard numbers: filters, chart series (bar, line, area, pie, scatter, histogram), KPI values |
 | `pybi/suggest.py` | Auto-dashboard: proposes indicators and charts from column roles |
+| `pybi/ml.py` | Prediction: chooses classification or regression, trains a baseline and a random forest, explains the result |
+| `pybi/forecast.py` | Forecast of a measure over time with an 80% uncertainty range (exponential smoothing) |
 | `api/main.py` | FastAPI routes. Thin: they only call `pybi` |
 | `tests/` | pytest suite run on the files in `../datasets` |
 

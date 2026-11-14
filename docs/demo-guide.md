@@ -1,6 +1,6 @@
 # PyBI Studio — Demo guide
 
-> Completed after each milestone. Currently covers milestones 1 to 3.
+> Completed after each milestone. Currently covers milestones 1 to 4.
 
 ## Before the demo
 
@@ -33,9 +33,14 @@
 | 19 | "…" menu: "Use with a new file…", choose `sales.csv` again | "Next month's export: same cleaning, same dashboard, new numbers." |
 | 20 | Home page: click the "Sensors and energy" example | "A template is sample data, cleaning steps and a dashboard, created through the same functions a user would use." |
 | 21 | On `students.xlsx`: New dashboard, "Suggest a dashboard" | "No template needed for your own file: the app proposes charts from the column roles. Note it averages grades instead of adding them up." |
-| 22 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
-| 23 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
-| 24 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
+| 22 | Students dataset: "Open predictions", predict `result`, Train | "I only chose what to predict. The app chose classification, and... 100%? It warns me: `final_grade` is the answer in disguise." |
+| 23 | Go back, untick `final_grade`, train again | "An honest model: 76% correct, against 71% for always answering 'pass'. Here are its mistakes and what matters most." |
+| 24 | Move the what-if sliders (study hours, previous grade, absences) | "The prediction follows. This shows what the model learned, not a guarantee of cause and effect." |
+| 25 | Sensors dataset: predict `power_kw`; push the load slider | "A number this time, so a regression. The error is 85% smaller than guessing the average." |
+| 26 | Sales (template) dataset: Forecast `Chiffre d'affaires` | "History, forecast and a range that should contain the real value 8 times out of 10. A range is more honest than one number." |
+| 27 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
+| 28 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
+| 29 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
 
 ## Key code to explain
 
@@ -66,6 +71,14 @@
 | How does replay on a new file work? | `web/src/lib/services/dashboards.ts` → `replayDashboard` |
 | How is the HTML export built? | `web/src/lib/dashboard/export-html.ts` → `buildDashboardHtml` |
 | What is a template? | `web/src/lib/templates.ts`; created by `web/src/lib/services/templates.ts` |
+| How does the app choose classification or regression? | `engine/pybi/ml.py` → `choose_task` |
+| Which columns does the model learn from? | `engine/pybi/ml.py` → `usable_features` |
+| How is the model built and what is the baseline? | `engine/pybi/ml.py` → `build_pipeline`, `train` (the `Dummy...` lines) |
+| Where do the sentences come from? | `engine/pybi/ml.py` → `train` (the `explanation.append` lines) |
+| How is importance measured? | `engine/pybi/ml.py` → `permutation_importance` call in `train` |
+| How does what-if work if the engine remembers nothing? | `web/src/lib/services/ml.ts` → `predictCase` sends the stored model file to `engine/pybi/ml.py` → `predict` |
+| How is the forecast and its range computed? | `engine/pybi/forecast.py` → `to_series`, `forecast` |
+| How is the range drawn? | `web/src/components/ml/forecast-option.ts` |
 | What happens on upload? | `web/src/lib/services/datasets.ts` → `importDataset` |
 | How does the web app call Python? | `web/src/lib/engine/client.ts` → `profileFile` |
 
@@ -92,6 +105,11 @@
 | "Make new charts wider / taller" | `web/src/lib/dashboard/layout.ts`: `CHART_SIZE` |
 | "Add a chart to a template" | `web/src/lib/templates.ts`: add a `chart(...)` line |
 | "Change the look of the exported page" | `web/src/lib/dashboard/export-html.ts`: the `<style>` block |
+| "Use another model" (e.g. gradient boosting) | `engine/pybi/ml.py`, `train`: replace `RandomForestRegressor` / `RandomForestClassifier` |
+| "Test on 30% instead of 20%" | `engine/pybi/ml.py`, `train`: `test_size` |
+| "Make the range 95% instead of 80%" | `engine/pybi/forecast.py`: `INTERVAL` (and the "8 times out of 10" sentence) |
+| "Forecast 12 months ahead by default" | `engine/pybi/forecast.py`: `HORIZON` |
+| "Reword an explanation" | `engine/pybi/ml.py` or `forecast.py`: the sentence itself |
 | "Change the accent colour" | `web/src/app/globals.css`: `--primary` (light and `.dark`) |
 | "Raise the 50 MB limit" | `web/src/lib/services/datasets.ts`: `MAX_SIZE_BYTES` |
 

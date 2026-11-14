@@ -322,3 +322,57 @@ auto-dashboard, templates, recipe replay with dashboard, PDF/HTML export.
 ### My verification
 
 - *To complete (demo-guide steps 13 to 21; print a PDF and look at it; read `suggest.py`, `layout.ts`, `export-html.ts`).*
+
+---
+
+## Entry 6 — Milestone 4: prediction wizard, what-if simulator, forecasting
+
+### Prompt
+
+> merge and continue
+
+### Generated output
+
+| Area | Files | What it does |
+|---|---|---|
+| Git | | `main` fast-forwarded to milestone 3; work on `milestone-4-ml` |
+| Engine: prediction | `engine/pybi/ml.py` | Chooses the task, trains a baseline and a random forest, measures importance, writes the explanation, warns about an "answer in disguise", predicts one case |
+| Engine: forecast | `engine/pybi/forecast.py` | Builds one value per period, fits exponential smoothing, returns forecast, 80% range and explanation |
+| Engine: API | `engine/api/main.py` | `/ml/train`, `/ml/predict`, `/forecast` |
+| Tests | `engine/tests/test_ml.py` | 8 tests |
+| Database | `web/prisma/` | `MlModel` table |
+| Web: services and API | `web/src/lib/services/ml.ts`, `web/src/app/api/models/`, `.../forecast/` | Train and save, what-if prediction, delete, forecast |
+| Web: interface | `web/src/components/ml/`, `web/src/app/models/`, `web/src/app/datasets/[id]/predict/` | Wizard, model report, what-if simulator, forecast panel |
+| Refactor | `web/src/components/charts/chart.tsx` | A generic `EChart` so the forecast can reuse the chart code |
+
+New libraries: scikit-learn and statsmodels (Python).
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| Model files of 7 to 19 MB, sent back on every what-if prediction | Printing sizes while trying the three datasets | Fewer, shallower trees and compression: under 3 MB (checked by a test) |
+| "Correct 100% of the time" followed by "2 errors" (99.7% rounded up) | Reading the generated sentences | One decimal near 100% |
+| The "answer in disguise" warning fired on a model that was no better than guessing | Same | Warning only when the model clearly beats the baseline |
+| "The range widens the further ahead you look" was stated even when it did not | Comparing the sentence with the numbers on screen | The sentence now depends on the numbers |
+| Forecast of a temperature defaulted to a total | Looking at the sensors forecast | "Automatic" default reuses the auto-dashboard's sum-or-average guess |
+| Model page wider than a phone screen; scatter axis title cut off; forecast legend with three identical marks | Automated width check and screenshots | Layout and chart fixes |
+
+### How the AI verified the results
+
+- `uv run pytest`: 40 passed. Type check, ESLint and production build: no errors.
+- The tests rely on the sample data having been generated with known patterns
+  (power depends on load; the sales channel is random), so they check that the model
+  finds what is really there and admits when there is nothing to find.
+- Browser session on a separate copy of the app: see "Predictions" under "Manual
+  check in the browser" in the technical report.
+- Not verified by the AI: the "automatic" total-or-average choice in the browser
+  (covered by an engine test only); my Neon database (new `MlModel` migration).
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete (demo-guide steps 22 to 26; read `ml.py` and `forecast.py`; can I explain permutation importance and why a baseline is needed?).*

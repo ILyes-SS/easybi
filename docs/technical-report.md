@@ -36,6 +36,16 @@ on any dataset.
 | Templates use the same functions as a user | A template is a sample file, a list of steps and a list of widgets, created through the normal import, preparation and dashboard services. |
 | HTML export is one self-contained file | Numbers are computed once and written into the page, the chart library is pasted inline, and the editor's grid becomes a CSS grid. It opens offline and stays interactive. |
 | PDF = the same page with the print dialog | One export to maintain. The page has a fixed width matching a landscape A4 sheet, so screen and paper look the same. |
+| The user picks only the column to predict | The engine decides the rest: a number with many values is a regression, a few labels a classification; identifiers, free text and dates are refused with a reason. |
+| Every model is compared with a naive baseline | "Right 76% of the time" means nothing alone. Next to "always answering the most common value is right 71% of the time" it does. The baseline is the best answer that ignores all columns. |
+| Judged on rows the model never saw | 80% of the rows to learn, 20% to check, with a fixed seed so results are reproducible. |
+| Random forest as the "better model" | Works on numbers and categories without tuning or scaling, and is hard to break on small messy data. Not the most accurate method, but a dependable one for a first answer. |
+| Importance by shuffling a column | "How much worse does the model get if this column is scrambled?" is measured per original column on unseen rows, so it can be stated in one sentence. |
+| The explanation is written by the engine | Sentences are built from the metrics in Python, so the interface and (later) an AI assistant show the same wording. |
+| A "too good to be true" warning | When one column gives a near-perfect score, it is probably the answer in disguise (pass/fail and the grade it comes from). The app says so and suggests retraining without it. |
+| The trained model is a file; the engine stays stateless | The engine returns the model, the web app stores it and sends it back for each what-if prediction. |
+| Dates are not used as model inputs | A model cannot be asked "what if" about a date it never saw. Time is handled by the separate forecast. |
+| Forecast with exponential smoothing and an 80% range | A standard, explainable method that weights recent periods more, adds a yearly or weekly cycle only when it was seen twice, and gives a range instead of a single falsely precise number. |
 | A recipe is a copy of the steps | Editing a dataset after saving does not silently change a recipe other files rely on. |
 | Column roles, not column names | Every feature asks "which columns are dates / measures / categories?" instead of expecting specific names. This is what makes the app generic. |
 | One service layer in the web app | Pages, API routes and (later) the MCP server call the same functions in `web/src/lib/services`, so nothing is implemented twice. |
@@ -87,7 +97,7 @@ A step: `{ "id": "…", "type": "fill_missing", "params": { "column": "Région",
 
 A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région", "chart": "bar", "x": "Région", "y": "Quantité", "agg": "sum", "groupBy": null, "dateUnit": "auto", "color": 0 }`
 
-*(planned)* `MlModel`.
+| `MlModel` | name, datasetId (deleted with its dataset), target, task, report (metrics, importances, explanation), storageKey (model file), ownerId, createdAt |
 
 ## 4. Implemented functions
 
@@ -104,12 +114,14 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 | 9 | Dashboard editor with drag-and-drop layout (move, resize) | Done | `web/src/components/dashboard/dashboard-view.tsx`, `web/src/lib/dashboard/layout.ts` |
 | 10 | Save, reload, duplicate dashboards; export as HTML and PDF; prepared data as CSV/Excel | Done | `web/src/lib/services/dashboards.ts`, `web/src/lib/dashboard/export-html.ts` |
 | 14 | Templates: sales, student results, sensors and energy | Done | `web/src/lib/templates.ts` |
-| 11-13 | ML wizard, what-if, forecasting | Planned (milestone 4) | |
+| 11 | ML wizard: classification or regression chosen automatically, baseline and model, plain-language result (comparison with the baseline, main factors, errors) | Done | `engine/pybi/ml.py`, `web/src/components/ml/train-form.tsx`, `model-report.tsx` |
+| 12 | What-if simulator | Done | `engine/pybi/ml.py` `predict`, `web/src/components/ml/what-if.tsx` |
+| 13 | Forecasting with an uncertainty range | Done | `engine/pybi/forecast.py`, `web/src/components/ml/forecast-panel.tsx` |
 | 15 | MCP server | Planned (milestone 5) | |
 
 ## 5. Evidence that it works on different datasets
 
-### Automated tests (`cd engine && uv run pytest`): 32 passed
+### Automated tests (`cd engine && uv run pytest`): 40 passed
 
 | Dataset | Domain | Format detected | Rows | Roles detected correctly | Issues found |
 |---|---|---|---|---|---|
@@ -142,7 +154,34 @@ indicators and 4 to 6 charts, and every one of them computes without error; a
 temperature is averaged, a quantity summed; a table with only numbers, or only
 text, still gets a valid (smaller) suggestion.
 
+Machine learning (8 tests). The sample data was generated with known patterns, so the tests check that the model finds them:
+
+| Dataset | Prediction | Result |
+|---|---|---|
+| `sensors.json` | `power_kw` (regression) | Error 85% smaller than the baseline; `load_percent` found as the main factor, as generated; what-if with more load predicts more power |
+| `students.xlsx` | `result` with all columns | 100% correct, and the "answer in disguise" warning names `final_grade` |
+| `students.xlsx` | `result` without the grade | Better than the baseline but below 100%; a strong profile predicts "pass", a weak one "fail" |
+| `sales.csv` | `Canal` (generated at random) | No better than the baseline, and the explanation says so |
+| `sales.csv` | `Chiffre d'affaires` | Same metrics on two trainings (reproducible); model file under 3 MB |
+
+Forecasts: monthly on `sales.csv` (24 months of history, 6 ahead, yearly cycle
+detected), daily on `sensors.json`; the range always contains the forecast and
+never narrows with distance; a text column, a non-date column and a 5-day history
+are refused with an explanation.
+
 ### Manual check in the browser
+
+Predictions (on the test copy): on `students.xlsx`, predicting `result` showed the
+warning; retraining without `final_grade` gave 76% against 71% for the naive guess,
+with the table of right and wrong answers. In the what-if simulator, the weakest
+profile gave "fail" (86%) and the strongest "pass" (98%). Predicting `power_kw` on
+`sensors.json` went from 6.45 to 10.93 when the load slider was pushed to its
+maximum. The forecast of revenue on the cleaned sales data drew the history, a
+dashed forecast and its range. Deleting the datasets removed their model files.
+
+- *Screenshot placeholder: model report (regression) with the what-if simulator*
+- *Screenshot placeholder: model report (classification) with the warning*
+- *Screenshot placeholder: forecast with its range*
 
 Dashboard editor (all on a separate test copy of the app):
 
@@ -208,4 +247,8 @@ dark mode, desktop and phone width).
 - Clicking a chart filters only when its axis is a column with a list of values, not a date or a number range.
 - On a phone the cards are stacked and cannot be moved.
 - Exported charts use the chart library's default number format, and the PDF goes through the browser's print dialog.
+- Models: one method (random forest) with fixed settings, no tuning; the score comes from a single 80/20 split, so it can move by a few points on small data.
+- The "answer in disguise" warning only catches the obvious case (one column giving a near-perfect score).
+- The what-if simulator shows what the model would answer; it does not prove that changing a value causes the change.
+- Forecasts assume the future resembles the past, need at least 12 periods, and ignore other columns.
 - Templates create example data; to get a dashboard on your own file, use "Suggest a dashboard".
