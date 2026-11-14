@@ -4,11 +4,10 @@ A web application that lets a non-programmer explore a data file, check and fix
 its quality, build interactive dashboards and get simple predictions, inspired by
 BI tools such as Power BI. It works on any dataset without code changes.
 
-> Status: milestone 3 of 5 in progress. Done: import, quality report, column
-> understanding, data preparation with undo, recipes, CSV/Excel export, dashboards
-> with a chart builder and KPI cards. Next: filters, drag-and-drop layout,
-> auto-dashboard, templates, PDF/HTML export.
-> See `docs/technical-report.md` for what is implemented.
+> Status: milestone 3 of 5 done. Import, quality report, column understanding,
+> data preparation with undo and recipes, dashboards (chart builder, KPI cards,
+> filters, drag-and-drop layout, suggestions, templates, replay on a new file),
+> export to CSV, Excel, HTML and PDF. Next: machine learning, then the MCP server.
 
 ## How it is built
 
@@ -40,7 +39,7 @@ and prints a `postgres://...` URL to use as `DATABASE_URL`.
 ## Tests
 
 ```bash
-cd engine && uv run pytest      # import, quality, preparation and charts on the three sample datasets
+cd engine && uv run pytest      # import, quality, preparation, charts and suggestions on the three sample datasets
 cd web && npx tsc --noEmit      # type check
 ```
 

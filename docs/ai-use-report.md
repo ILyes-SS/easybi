@@ -272,3 +272,53 @@ auto-dashboard, templates, recipe replay with dashboard, PDF/HTML export.
 ### My verification
 
 - *To complete (restart `./dev.sh`, double-click "Save as recipe", build a dashboard on each dataset, read `charts.py` and `to-option.ts`).*
+
+---
+
+## Entry 5 — Rest of milestone 3: dashboard editor, filters, suggestions, templates, replay, export
+
+### Prompt
+
+> Switching to line or area moves the axis to the date column is good but switching
+> back to another (no date) graph shouldnt keep it in the axis do this then continue
+
+### Generated output
+
+| Area | Files | What it does |
+|---|---|---|
+| My remark | `web/src/lib/dashboard/defaults.ts` (`withChartType`) | Leaving a line/area chart for a bar or pie moves the axis back to a category column |
+| Engine: suggestions | `engine/pybi/suggest.py`, `/suggest` | Proposes up to 4 indicators and 6 charts from column roles |
+| Engine: filters | `engine/pybi/charts.py` (`filter_choices`) | Lists what each column can be filtered on |
+| Tests | `engine/tests/test_suggest.py`, `test_charts.py` | 7 new tests |
+| Layout | `web/src/lib/dashboard/layout.ts`, `dashboard-view.tsx` | Cards on a 12-column grid, movable and resizable (react-grid-layout) |
+| Filters | `web/src/components/dashboard/filter-bar.tsx` | Value checklists and ranges; click a bar or slice to filter |
+| Actions | `dashboard-actions.tsx`, `web/src/lib/services/dashboards.ts` | Suggest, duplicate, use with a new file, download HTML, print/PDF |
+| Export | `web/src/lib/dashboard/export-html.ts` | One self-contained HTML page |
+| Templates | `web/src/lib/templates.ts`, `services/templates.ts`, `template-cards.tsx` | Three examples on the home page |
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| Version 2 of the layout library has a different API from the one the AI knew | Reading the README shipped with the package before using it | Code written against the documented v2 API |
+| A template chart description did not fit the widget type | Type checker | Explicit `dateUnit` parameter |
+| Dashboard wider than the screen on a phone in the stacked layout | Automated check at 390 px | Column allowed to shrink (`grid-cols-1`) |
+| Legend entries too close in the exported page | Screenshot of the exported file | Wider gap |
+| Three false alarms from the AI's own browser tests (a click that missed a bar, a mouse drag made off-screen, a hidden previous page counted) | Inspecting the page each time before changing any code | Tests corrected; the app was right |
+
+### How the AI verified the results
+
+- `uv run pytest`: 32 passed. Type check, ESLint and production build: no errors.
+- Browser session on a separate copy of the app: see the table "Dashboard editor"
+  in the technical report.
+- Not verified by the AI: the look of the PDF produced by the print dialog (only
+  that the page loads and the dialog is called); the "axis moves back" fix in a
+  browser (type-checked only); my Neon database.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete (demo-guide steps 13 to 21; print a PDF and look at it; read `suggest.py`, `layout.ts`, `export-html.ts`).*

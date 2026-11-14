@@ -13,7 +13,8 @@ displays the result.
 | `src/lib/engine/` | The only code that talks to the Python engine |
 | `src/lib/storage.ts` | The only code that reads/writes uploaded files |
 | `src/lib/services/` | Use cases (import a dataset, add a step, save a recipe...) combining the three above |
-| `src/lib/dashboard/` | Widget types, default charts and titles, the chart colour palette |
+| `src/lib/dashboard/` | Widget types, default charts and titles, grid placement, colour palette, HTML export |
+| `src/lib/templates.ts` | The ready-made examples offered on the home page |
 | `src/components/charts/` | `to-option.ts` turns a widget + numbers into an ECharts configuration; `chart.tsx` draws it |
 | `src/lib/use-action.ts` | What every "change something" button does: call the API, show errors, refresh |
 

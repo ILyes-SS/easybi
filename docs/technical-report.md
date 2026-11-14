@@ -29,6 +29,13 @@ on any dataset.
 | Filters are applied in the engine, before aggregation | Every chart and KPI is computed on the same filtered rows, so they always agree. |
 | ECharts, wrapped in one small component | Hover, zoom and click events are built in. `to-option.ts` is the only file that knows how each chart type is drawn. |
 | A fixed, validated colour palette | Eight colours in a fixed order checked for colour-blind readers, with separate light and dark values. The user picks among them; series are never coloured arbitrarily. |
+| The layout is stored inside each widget (`layout: {x, y, w, h}`) | One list describes the whole dashboard. Duplicating, replaying or exporting it needs no second structure to keep in sync. |
+| The auto-dashboard reads roles, never names | "Is there a date? which columns are measures? which are small categories?" The same function produces a sensible dashboard for sales, students and sensors. |
+| Sum or average is guessed from the column name | Adding up temperatures or grades is meaningless. A short list of name hints (rate, grade, temp, price...) picks the average; it is a heuristic and the user can change it. |
+| Replay = import + same steps + copy of the widgets | "Next month's file" goes through the ordinary import, the original dataset's steps are validated on it, and the dashboard is copied. If the steps do not fit, the new dataset is deleted and nothing is kept. |
+| Templates use the same functions as a user | A template is a sample file, a list of steps and a list of widgets, created through the normal import, preparation and dashboard services. |
+| HTML export is one self-contained file | Numbers are computed once and written into the page, the chart library is pasted inline, and the editor's grid becomes a CSS grid. It opens offline and stays interactive. |
+| PDF = the same page with the print dialog | One export to maintain. The page has a fixed width matching a landscape A4 sheet, so screen and paper look the same. |
 | A recipe is a copy of the steps | Editing a dataset after saving does not silently change a recipe other files rely on. |
 | Column roles, not column names | Every feature asks "which columns are dates / measures / categories?" instead of expecting specific names. This is what makes the app generic. |
 | One service layer in the web app | Pages, API routes and (later) the MCP server call the same functions in `web/src/lib/services`, so nothing is implemented twice. |
@@ -90,18 +97,19 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 | 2 | Data quality report (types, missing, duplicates, outliers, unique counts) | Done | `engine/pybi/profiling.py`, `web/src/components/quality` |
 | 5 | Column understanding (date, measure, category, identifier, free text) | Done | `engine/pybi/roles.py` |
 | 3 | Data preparation: one-click fixes, steps with undo, saved recipes | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/components/prepare` |
-| 4 | Recipe replay on a new file | Data part done (apply a saved recipe to another dataset); dashboard part planned (milestone 3) | `applyRecipe` in `web/src/lib/services/preparation.ts` |
-| 10 | Export prepared data as CSV / Excel | Done (dashboard export planned, milestone 3) | `engine/api/main.py` `/export` |
-| 7 | Chart builder: type (bar, line, area, pie, scatter, histogram), axes, grouping, aggregation, date grouping, colour; hover and zoom | Done (click-to-filter planned) | `engine/pybi/charts.py`, `web/src/components/dashboard/widget-builder.tsx`, `web/src/components/charts` |
-| 8 | KPI cards | Done. Dashboard-wide filters: computed by the engine and tested; interface planned | `engine/pybi/charts.py` `apply_filters`, `kpi_value` |
-| 10 | Save, reload dashboards | Done (saved on every change). Duplicate and PDF/HTML export planned | `web/src/lib/services/dashboards.ts` |
-| 6, 9, 14 | Auto-dashboard, drag-and-drop layout, templates | Planned (rest of milestone 3) | |
+| 4 | Recipe replay: same preparation and same dashboard on a new file | Done | `replayDashboard` in `web/src/lib/services/dashboards.ts` |
+| 6 | Auto-dashboard: suggested KPIs and charts | Done | `engine/pybi/suggest.py` |
+| 7 | Chart builder: type (bar, line, area, pie, scatter, histogram), axes, grouping, aggregation, date grouping, colour; hover, zoom, click to filter | Done | `engine/pybi/charts.py`, `web/src/components/dashboard/widget-builder.tsx`, `web/src/components/charts` |
+| 8 | Dashboard-wide filters and KPI cards | Done | `engine/pybi/charts.py` `apply_filters`, `web/src/components/dashboard/filter-bar.tsx` |
+| 9 | Dashboard editor with drag-and-drop layout (move, resize) | Done | `web/src/components/dashboard/dashboard-view.tsx`, `web/src/lib/dashboard/layout.ts` |
+| 10 | Save, reload, duplicate dashboards; export as HTML and PDF; prepared data as CSV/Excel | Done | `web/src/lib/services/dashboards.ts`, `web/src/lib/dashboard/export-html.ts` |
+| 14 | Templates: sales, student results, sensors and energy | Done | `web/src/lib/templates.ts` |
 | 11-13 | ML wizard, what-if, forecasting | Planned (milestone 4) | |
 | 15 | MCP server | Planned (milestone 5) | |
 
 ## 5. Evidence that it works on different datasets
 
-### Automated tests (`cd engine && uv run pytest`): 25 passed
+### Automated tests (`cd engine && uv run pytest`): 32 passed
 
 | Dataset | Domain | Format detected | Rows | Roles detected correctly | Issues found |
 |---|---|---|---|---|---|
@@ -129,7 +137,31 @@ monthly line in time order with 24 points; one series per machine on
 column and a text column used as a value returns two explained errors and one
 correct KPI.
 
+Suggestions (4 tests): on each of the three files the auto-dashboard returns 4
+indicators and 4 to 6 charts, and every one of them computes without error; a
+temperature is averaged, a quantity summed; a table with only numbers, or only
+text, still gets a valid (smaller) suggestion.
+
 ### Manual check in the browser
+
+Dashboard editor (all on a separate test copy of the app):
+
+| Check | Result |
+|---|---|
+| Templates: sales, students, sensors | Each created a cleaned dataset and an 8-widget dashboard with no error card (1,200 / 400 / 3,240 rows) |
+| "Suggest a dashboard" on `students.xlsx` and `sensors.json` | 10 widgets each, no error card |
+| Click a bar of "revenue by region" | Filter "Région: Ouest" added, 239 of 1,200 rows, every card recomputed |
+| Date filter from 2024-01-01 | 613 of 1,200 rows |
+| Drag a card, resize a card, reload | Position and size kept |
+| Duplicate | Copy with the same widgets and layout |
+| "Use with a new file" with a second `sales.csv` | New dataset with the same 5 steps and the same dashboard |
+| "Use with a new file" with `students.xlsx` | Refused (*Step 2 needs the column "Région"*), no dataset left behind |
+| Download as HTML (with a date filter) | One file of about 1 MB, opens from disk, 4 interactive charts and 4 indicators, filter named in the subtitle |
+| Print or save as PDF | Page opens and calls the print dialog |
+| Phone width (390 px) | Cards stacked, no horizontal scroll |
+
+- *Screenshot placeholder: template dashboard with filters*
+- *Screenshot placeholder: exported HTML page*
 
 Dashboards: on `sales.csv`, a dashboard with five charts (bar, grouped monthly
 line, pie, scatter, histogram) and two indicators was built through the chart
@@ -171,4 +203,9 @@ dark mode, desktop and phone width).
 - After capping or removing outliers, the report may flag a few new, milder ones: the "normal range" is recomputed on the cleaned data.
 - Saved recipes cannot be renamed or deleted from the interface yet.
 - Charts show at most 20 categories (the largest), 8 coloured series and 2,000 scatter points; a pie groups everything after 7 slices as "Other".
-- The default calculation of a new chart is a sum, which is not meaningful for every measure (a temperature should be averaged); the user changes it in the builder.
+- The default calculation of a manually added chart is a sum; suggested charts guess sum or average from the column name. Both can be changed in the builder.
+- Filters are not saved with the dashboard: they reset when the page is reloaded (exports do use the filters on screen).
+- Clicking a chart filters only when its axis is a column with a list of values, not a date or a number range.
+- On a phone the cards are stacked and cannot be moved.
+- Exported charts use the chart library's default number format, and the PDF goes through the browser's print dialog.
+- Templates create example data; to get a dashboard on your own file, use "Suggest a dashboard".

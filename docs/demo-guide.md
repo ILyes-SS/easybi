@@ -1,6 +1,6 @@
 # PyBI Studio — Demo guide
 
-> Completed after each milestone. Currently covers milestones 1, 2 and the first half of 3.
+> Completed after each milestone. Currently covers milestones 1 to 3.
 
 ## Before the demo
 
@@ -27,9 +27,15 @@
 | 13 | On the dataset page, click "New dashboard", then "Add a chart" | "A sensible chart is proposed straight away: the first measure by the first category. The preview is computed by the Python engine on every change." |
 | 14 | Switch to Line: the axis moves to the date. Choose "Group dates by: month", "Split by colour: Catégorie" | "Type, axes, calculation, grouping and colour are all choices, not code. Hover for values; long axes can be zoomed." |
 | 15 | Save; add a pie, a histogram and two indicators | "Every change is saved immediately. Reload the page: it is all still there." |
-| 16 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
-| 17 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
-| 18 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
+| 16 | Drag a card by its title bar, resize another from its corner, reload | "The layout is part of the dashboard and is saved like everything else." |
+| 17 | Click the "Ouest" bar; then "Add a filter" on Date | "Filters apply to every card at once, because Python filters the rows before computing anything. Click the bar again to remove it." |
+| 18 | "…" menu: Download as HTML, open the file | "One file, works offline, still interactive." Then "Print or save as PDF". |
+| 19 | "…" menu: "Use with a new file…", choose `sales.csv` again | "Next month's export: same cleaning, same dashboard, new numbers." |
+| 20 | Home page: click the "Sensors and energy" example | "A template is sample data, cleaning steps and a dashboard, created through the same functions a user would use." |
+| 21 | On `students.xlsx`: New dashboard, "Suggest a dashboard" | "No template needed for your own file: the app proposes charts from the column roles. Note it averages grades instead of adding them up." |
+| 22 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
+| 23 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
+| 24 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
 
 ## Key code to explain
 
@@ -54,6 +60,12 @@
 | What is stored for a chart? | `web/src/lib/dashboard/types.ts` → `ChartWidget` |
 | How is the first chart chosen for any dataset? | `web/src/lib/dashboard/defaults.ts` → `defaultChart`, `withChartType` |
 | How is a change saved? | `web/src/components/dashboard/dashboard-view.tsx` → `change` |
+| How are charts suggested for any dataset? | `engine/pybi/suggest.py` → `suggest_widgets`, `default_aggregation` |
+| How does click-to-filter work? | `web/src/components/dashboard/dashboard-view.tsx` → `pick` |
+| Where is the layout stored and saved? | `layout` on each widget; `saveLayout` in `dashboard-view.tsx`; `placeNew` in `web/src/lib/dashboard/layout.ts` |
+| How does replay on a new file work? | `web/src/lib/services/dashboards.ts` → `replayDashboard` |
+| How is the HTML export built? | `web/src/lib/dashboard/export-html.ts` → `buildDashboardHtml` |
+| What is a template? | `web/src/lib/templates.ts`; created by `web/src/lib/services/templates.ts` |
 | What happens on upload? | `web/src/lib/services/datasets.ts` → `importDataset` |
 | How does the web app call Python? | `web/src/lib/engine/client.ts` → `profileFile` |
 
@@ -75,6 +87,11 @@
 | "Make bars square / lines thicker" | `web/src/components/charts/to-option.ts`: `borderRadius`, `lineStyle.width` |
 | "Change a chart colour" | `web/src/lib/dashboard/palette.ts` (keep light and dark in step) |
 | "Change the default chart" | `web/src/lib/dashboard/defaults.ts`: `defaultChart` |
+| "Average this kind of column instead of summing it" | `engine/pybi/suggest.py`: add a word to `AVERAGED` |
+| "Suggest fewer indicators" | `engine/pybi/suggest.py`: `MAX_KPIS` |
+| "Make new charts wider / taller" | `web/src/lib/dashboard/layout.ts`: `CHART_SIZE` |
+| "Add a chart to a template" | `web/src/lib/templates.ts`: add a `chart(...)` line |
+| "Change the look of the exported page" | `web/src/lib/dashboard/export-html.ts`: the `<style>` block |
 | "Change the accent colour" | `web/src/app/globals.css`: `--primary` (light and `.dark`) |
 | "Raise the 50 MB limit" | `web/src/lib/services/datasets.ts`: `MAX_SIZE_BYTES` |
 
