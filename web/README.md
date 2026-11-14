@@ -16,6 +16,8 @@ displays the result.
 | `src/lib/dashboard/` | Widget types, default charts and titles, grid placement, colour palette, HTML export |
 | `src/lib/ml/` | Types of the model report, predictions and forecasts |
 | `src/components/ml/` | Prediction wizard, model report, what-if simulator, forecast panel |
+| `src/lib/pipeline/` | `build-graph.ts` turns a dataset (steps, dashboards, models) into the nodes and links of the pipeline view |
+| `src/components/pipeline/` | The pipeline canvas (React Flow) and its node component |
 | `src/lib/templates.ts` | The ready-made examples offered on the home page |
 | `src/components/charts/` | `to-option.ts` turns a widget + numbers into an ECharts configuration; `chart.tsx` draws it |
 | `src/mcp/` | The MCP server: `server.ts` assembles it, `tools/` holds one file per group of tools, `result.ts` formats answers and errors |

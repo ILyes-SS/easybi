@@ -460,3 +460,49 @@ build, and read the result.
 ### My verification
 
 - *To complete (print a PDF from my own browser).*
+
+---
+
+## Entry 9 — Pipeline view (node canvas, like n8n)
+
+### Prompt
+
+> make the app to feel like n8n (nodes etc) just like we talked about in the first prompt
+
+### Generated output
+
+The first prompt asked to store steps so that "the recipe can later become a
+visual node pipeline (like n8n)" without building the editor. The AI now built it,
+as an additional view that removes nothing.
+
+| Area | Files | What it does |
+|---|---|---|
+| Graph | `web/src/lib/pipeline/build-graph.ts` | Turns a dataset into nodes and links: file, steps (linked through their stored `inputs`), then "add a step", dashboards, models, predictions and downloads |
+| Canvas | `web/src/components/pipeline/` | React Flow canvas with pan, zoom, draggable nodes, minimap; one node component for all kinds |
+| Page | `web/src/app/datasets/[id]/pipeline/` | Reached by "Pipeline view" on the dataset page |
+| Service | `removeStep` in `web/src/lib/services/preparation.ts` | Removes any step and re-links the ones after it |
+
+New library: `@xyflow/react` (React Flow).
+
+The AI chose the scope itself and said so: a straight chain with computed links,
+steps added from the engine's suggested fixes, no branching, no reordering, no
+hand-drawn connections, positions not saved.
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| Long step names cut off in the nodes; links too faint; minimap covering the last node | Screenshots | Two-line titles, thicker links, minimap moved |
+
+### How the AI verified the results
+
+- Type check, ESLint and production build: no errors.
+- Browser session on a test copy: see "Pipeline view" in the technical report.
+
+### What I kept or changed
+
+- *To complete (is this the n8n feel I wanted, or should it go further: branching, drag to connect, the pipeline as the main screen?).*
+
+### My verification
+
+- *To complete.*

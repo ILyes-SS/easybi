@@ -25,6 +25,7 @@
 | 10 | Upload `sales.csv` again (as "next month"), "Apply a recipe" | "Same cleaning in one click. The median is recomputed on the new file." |
 | 11 | On `students.xlsx`, apply the sales recipe | "It is refused with an explanation, and nothing is changed." |
 | 12 | Click Download CSV / Excel | "The prepared data can leave the app at any time." |
+| 12b | Click "Pipeline view". Add a step from the "+" node, remove one from the middle, drag a node, zoom | "The same steps, drawn as a pipeline like n8n. Each step was stored with the ids of the steps it reads from, so this view needed no change to the data." |
 | 13 | On the dataset page, click "New dashboard", then "Add a chart" | "A sensible chart is proposed straight away: the first measure by the first category. The preview is computed by the Python engine on every change." |
 | 14 | Switch to Line: the axis moves to the date. Choose "Group dates by: month", "Split by colour: Catégorie" | "Type, axes, calculation, grouping and colour are all choices, not code. Hover for values; long axes can be zoomed." |
 | 15 | Save; add a pie, a histogram and two indicators | "Every change is saved immediately. Reload the page: it is all still there." |
@@ -87,6 +88,8 @@
 | How does the assistant know what to do? | Tool descriptions, and `instructions` in `web/src/mcp/server.ts` |
 | What happens when a tool fails? | `web/src/mcp/result.ts` → `answer` |
 | Where does a request from the assistant arrive? | `web/src/app/api/mcp/route.ts` |
+| How do steps become a node graph? | `web/src/lib/pipeline/build-graph.ts` → `buildGraph` |
+| How is a step removed from the middle? | `web/src/lib/services/preparation.ts` → `removeStep` |
 | What happens on upload? | `web/src/lib/services/datasets.ts` → `importDataset` |
 | How does the web app call Python? | `web/src/lib/engine/client.ts` → `profileFile` |
 
@@ -120,6 +123,8 @@
 | "Reword an explanation" | `engine/pybi/ml.py` or `forecast.py`: the sentence itself |
 | "Add an MCP tool" (e.g. delete a dataset) | `web/src/mcp/tools/datasets.ts`: one `server.registerTool(...)` calling `removeDataset`; update the count in `web/scripts/test-mcp.mjs` |
 | "Change what the assistant is told" | `web/src/mcp/server.ts`: `instructions`, or a tool's `description` |
+| "Add a node to the pipeline's last column" | `web/src/lib/pipeline/build-graph.ts`: add a line to `outputs` |
+| "Space the nodes differently" | Same file: `COLUMN_WIDTH`, `ROW_HEIGHT` |
 | "Change the accent colour" | `web/src/app/globals.css`: `--primary` (light and `.dark`) |
 | "Raise the 50 MB limit" | `web/src/lib/services/datasets.ts`: `MAX_SIZE_BYTES` |
 

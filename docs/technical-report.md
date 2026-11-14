@@ -49,6 +49,8 @@ on any dataset.
 | MCP tools return facts and sentences, not pictures | An assistant reads numbers and the engine's plain-language explanations, and gives the user links to the pages for the visuals. |
 | Tool errors are answers | A wrong id or an impossible step comes back as an explained error the assistant can relay or recover from. |
 | Stateless MCP endpoint, optional token | Each request is independent (simple, works on any hosting). `MCP_TOKEN` can lock the endpoint until real accounts exist. |
+| The pipeline view is drawn from data that already existed | Each step was stored from the start with its id and the ids of the steps it reads from. `buildGraph` turns those into nodes and links; no data model change was needed. |
+| Links are computed, not drawn by hand | The pipeline is a straight chain today (the engine runs steps in order), so letting users draw arbitrary links would promise branching that does not exist. |
 | A recipe is a copy of the steps | Editing a dataset after saving does not silently change a recipe other files rely on. |
 | Column roles, not column names | Every feature asks "which columns are dates / measures / categories?" instead of expecting specific names. This is what makes the app generic. |
 | One service layer in the web app | Pages, API routes and (later) the MCP server call the same functions in `web/src/lib/services`, so nothing is implemented twice. |
@@ -111,6 +113,7 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 | 2 | Data quality report (types, missing, duplicates, outliers, unique counts) | Done | `engine/pybi/profiling.py`, `web/src/components/quality` |
 | 5 | Column understanding (date, measure, category, identifier, free text) | Done | `engine/pybi/roles.py` |
 | 3 | Data preparation: one-click fixes, steps with undo, saved recipes | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/components/prepare` |
+| 3+ | Pipeline view: the file, each step, and what is built on the data as connected nodes; add a step at the end, remove any step | Done (beyond the brief, which asked only for pipeline-ready storage) | `web/src/lib/pipeline/build-graph.ts`, `web/src/components/pipeline/` |
 | 4 | Recipe replay: same preparation and same dashboard on a new file | Done | `replayDashboard` in `web/src/lib/services/dashboards.ts` |
 | 6 | Auto-dashboard: suggested KPIs and charts | Done | `engine/pybi/suggest.py` |
 | 7 | Chart builder: type (bar, line, area, pie, scatter, histogram), axes, grouping, aggregation, date grouping, colour; hover, zoom, click to filter | Done | `engine/pybi/charts.py`, `web/src/components/dashboard/widget-builder.tsx`, `web/src/components/charts` |
@@ -240,6 +243,12 @@ were saved as a recipe and applied to a second upload of the file (same 5 steps,
 1,057 rows). Applying it to `students.xlsx` was refused with *Step 2 needs the
 column "Région", which this data does not have* and left that dataset unchanged.
 
+Pipeline view on `sales.csv`: three steps added from the "Add a step" node, the
+first one removed from the middle of the chain (the two others re-linked and
+renumbered), a node dragged, a dashboard created from the canvas and shown as a
+node afterwards. Checked in dark mode and at phone width.
+
+- *Screenshot placeholder: pipeline view*
 - *Screenshot placeholder: `sales.csv` before fixes (5 issues with fix buttons)*
 - *Screenshot placeholder: `sales.csv` after fixes (step list, no issues)*
 
@@ -261,7 +270,7 @@ These are the simplifications made on purpose, each findable in the code by sear
 - Encoding detection tries UTF-8 then Windows-1252 only.
 - Date detection covers numeric dates and "31 Jan 2024"-style dates.
 - Column roles are heuristics; a manual override is not available yet.
-- Only the last step can be undone (steps form a chain, each depending on the previous one).
+- In the pipeline view any step can be removed (the engine re-runs the others and refuses if one no longer works); the classic view undoes the last step. Steps cannot be reordered or inserted in the middle, the pipeline cannot branch, and node positions are not saved.
 - Fixes exist for the issues the report detects (duplicates, missing values, outliers, empty or constant columns). There is no free-form step such as "rename a column" yet.
 - After capping or removing outliers, the report may flag a few new, milder ones: the "normal range" is recomputed on the cleaned data.
 - Saved recipes cannot be renamed or deleted from the interface yet.
