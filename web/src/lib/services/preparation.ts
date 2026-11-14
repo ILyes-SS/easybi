@@ -37,6 +37,23 @@ export async function undoLastStep(datasetId: string) {
   await saveSteps(dataset, steps.slice(0, -1));
 }
 
+/**
+ * Remove any step of a dataset, not only the last one (used by the pipeline view).
+ * The steps that read from it are re-linked to what it was reading from, so
+ * the chain stays connected. The engine then re-runs the remaining steps: if
+ * one of them cannot work without the removed step, the removal is refused.
+ */
+export async function removeStep(datasetId: string, stepId: string) {
+  const dataset = await requireDataset(datasetId);
+  const steps = dataset.steps as Step[];
+  const removed = steps.find((step) => step.id === stepId);
+  if (!removed) throw new UserError("This step no longer exists.");
+  const remaining = steps
+    .filter((step) => step.id !== stepId)
+    .map((step) => (step.inputs.includes(stepId) ? { ...step, inputs: removed.inputs } : step));
+  await saveSteps(dataset, remaining);
+}
+
 /** Save a dataset's current steps as a named recipe that other datasets can reuse. */
 export async function saveRecipe(datasetId: string, name: string) {
   const dataset = await requireDataset(datasetId);

@@ -1,5 +1,5 @@
 import { errorResponse, UserError } from "@/lib/errors";
-import { addStep, undoLastStep } from "@/lib/services/preparation";
+import { addStep, removeStep, undoLastStep } from "@/lib/services/preparation";
 
 /** POST /api/datasets/:id/steps — add a preparation step. Body: { type, params }. */
 export async function POST(request: Request, context: RouteContext<"/api/datasets/[id]/steps">) {
@@ -17,11 +17,13 @@ export async function POST(request: Request, context: RouteContext<"/api/dataset
   }
 }
 
-/** DELETE /api/datasets/:id/steps — undo the most recent step. */
-export async function DELETE(_request: Request, context: RouteContext<"/api/datasets/[id]/steps">) {
+/** DELETE /api/datasets/:id/steps — undo the most recent step, or remove one step with ?stepId=. */
+export async function DELETE(request: Request, context: RouteContext<"/api/datasets/[id]/steps">) {
   try {
     const { id } = await context.params;
-    await undoLastStep(id);
+    const stepId = new URL(request.url).searchParams.get("stepId");
+    if (stepId) await removeStep(id, stepId);
+    else await undoLastStep(id);
     return new Response(null, { status: 204 });
   } catch (error) {
     return errorResponse(error);
