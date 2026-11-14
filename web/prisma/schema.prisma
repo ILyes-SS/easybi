@@ -24,6 +24,7 @@ model Dataset {
   ownerId       String? // empty for now; will hold the user once accounts exist
   createdAt     DateTime @default(now())
   dashboards    Dashboard[]
+  models        MlModel[]
 }
 
 /// A named, reusable list of preparation steps, saved from a dataset.
@@ -47,4 +48,19 @@ model Dashboard {
   ownerId   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+/// A trained prediction model. The model itself is a file in storage;
+/// the database keeps what is needed to show and explain it.
+model MlModel {
+  id         String   @id @default(cuid())
+  name       String
+  dataset    Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade) // deleted with its dataset
+  datasetId  String
+  target     String // the column it predicts
+  task       String // "regression" or "classification"
+  report     Json // metrics, feature importances and explanation, as returned by the engine
+  storageKey String // the trained model file (see src/lib/storage.ts)
+  ownerId    String?
+  createdAt  DateTime @default(now())
 }

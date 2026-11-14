@@ -1,4 +1,5 @@
 import { createDataset, deleteDataset, findDataset } from "@/lib/db/datasets";
+import { listModelsOfDataset } from "@/lib/db/models";
 import { type EngineInput, profileFile } from "@/lib/engine/client";
 import type { QualityReport, Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
@@ -65,9 +66,12 @@ export async function getDatasetReport(id: string) {
   return { dataset, report };
 }
 
-/** Delete a dataset and its stored file. */
+/** Delete a dataset, everything built on it, and their stored files. */
 export async function removeDataset(id: string) {
   const dataset = await requireDataset(id);
+  // The database deletes dashboards and models with the dataset; model files have to be removed here.
+  const models = await listModelsOfDataset(id);
   await deleteDataset(id);
+  await Promise.all(models.map((model) => deleteStoredFile(model.storageKey)));
   await deleteStoredFile(dataset.storageKey);
 }

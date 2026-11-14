@@ -1,5 +1,6 @@
 import { UserError } from "@/lib/errors";
 import type { DashboardData, Filter, Widget, WidgetDraft } from "@/lib/dashboard/types";
+import type { ForecastRequest, ForecastResult, ModelReport, Prediction } from "@/lib/ml/types";
 import type { QualityReport, Step } from "./types";
 
 const ENGINE_URL = process.env.ENGINE_URL ?? "http://localhost:8000";
@@ -57,4 +58,34 @@ export async function dashboardData(input: EngineInput, widgets: Widget[], filte
 /** Ask the engine to propose the widgets of a first dashboard for this data. */
 export async function suggestWidgets(input: EngineInput): Promise<WidgetDraft[]> {
   return (await (await callEngine("/suggest", input)).json()).widgets;
+}
+
+/** Ask the engine to train a model predicting `target`. Returns its report and the model file to store. */
+export async function trainModel(input: EngineInput, target: string, features: string[] | null) {
+  const response = await callEngine("/ml/train", input, { target, features: JSON.stringify(features) });
+  const { model, ...report } = await response.json();
+  // The engine keeps nothing: it sends the trained model back as base64 text.
+  return { report: report as ModelReport, modelFile: new Uint8Array(Buffer.from(model, "base64")) };
+}
+
+/** Ask the engine what a stored model predicts for one set of values (the what-if simulator). */
+export async function predictWithModel(modelFile: Uint8Array<ArrayBuffer>, inputs: object): Promise<Prediction> {
+  const form = new FormData();
+  form.append("model", new Blob([modelFile]), "model.joblib");
+  form.append("inputs", JSON.stringify(inputs));
+  let response: Response;
+  try {
+    response = await fetch(`${ENGINE_URL}/ml/predict`, { method: "POST", body: form });
+  } catch {
+    throw new UserError("The analysis engine is not running. Start it and try again.");
+  }
+  if (!response.ok) throw new Error(`Engine error ${response.status} on /ml/predict: ${await response.text()}`);
+  return response.json();
+}
+
+/** Ask the engine to forecast the next periods of a measure. */
+export async function forecastSeries(input: EngineInput, request: ForecastRequest): Promise<ForecastResult> {
+  const fields: Record<string, string> = { date: request.date, value: request.value, agg: request.agg };
+  if (request.horizon) fields.horizon = String(request.horizon);
+  return (await callEngine("/forecast", input, fields)).json();
 }
