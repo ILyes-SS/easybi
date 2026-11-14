@@ -1,0 +1,93 @@
+"use client";
+
+import { BrainCircuit, LoaderCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import type { ColumnInfo } from "@/lib/dashboard/types";
+
+/**
+ * The prediction wizard. The user only chooses what to predict; the engine
+ * decides the kind of model. The columns to learn from can be adjusted, which
+ * matters when one of them is the answer in disguise.
+ */
+export function TrainForm({ datasetId, columns }: { datasetId: string; columns: ColumnInfo[] }) {
+  const router = useRouter();
+  // Only measures and categories can be predicted or learned from (the engine applies the same rule).
+  const usable = columns.filter((column) => column.role === "measure" || column.role === "category");
+  const [target, setTarget] = useState(usable[0]?.name ?? "");
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const [training, setTraining] = useState(false);
+  const candidates = usable.filter((column) => column.name !== target);
+
+  async function train() {
+    setTraining(true);
+    try {
+      const features = candidates.map((column) => column.name).filter((name) => !excluded.includes(name));
+      const response = await fetch("/api/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ datasetId, target, features }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error);
+      router.push(`/models/${body.id}`);
+    } catch (error) {
+      toast.error("We could not train a model", { description: (error as Error).message });
+      setTraining(false);
+    }
+  }
+
+  if (usable.length < 2) {
+    return <p className="text-sm text-muted-foreground">This data needs at least two number or category columns to make predictions.</p>;
+  }
+  return (
+    <div className="grid gap-4">
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">What do you want to predict?</span>
+        <select
+          value={target}
+          onChange={(event) => setTarget(event.target.value)}
+          className="h-9 max-w-sm rounded-lg border border-input bg-transparent px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+        >
+          {usable.map((column) => (
+            <option key={column.name} value={column.name} className="bg-popover text-popover-foreground">
+              {column.name} ({column.role === "measure" ? "a number" : "a category"})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <fieldset className="grid gap-2 text-sm">
+        <legend className="mb-1 font-medium">Learn from these columns</legend>
+        <p className="text-muted-foreground">
+          Untick a column that would not be known in advance, or that is computed from the answer (a grade when predicting pass or fail).
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {candidates.map((column) => (
+            <label key={column.name} className="flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 has-checked:border-primary has-checked:bg-primary/5">
+              <input
+                type="checkbox"
+                className="accent-primary"
+                checked={!excluded.includes(column.name)}
+                onChange={(event) =>
+                  setExcluded(event.target.checked ? excluded.filter((name) => name !== column.name) : [...excluded, column.name])
+                }
+              />
+              {column.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="flex items-center gap-3">
+        <Button disabled={training || candidates.length === excluded.length} onClick={train}>
+          {training ? <LoaderCircle className="animate-spin" /> : <BrainCircuit />}
+          {training ? "Training…" : "Train a model"}
+        </Button>
+        {training && <p className="text-sm text-muted-foreground">Learning on 80% of the rows, then checking on the rest. A few seconds.</p>}
+      </div>
+    </div>
+  );
+}

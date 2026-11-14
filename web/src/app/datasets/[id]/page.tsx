@@ -1,4 +1,4 @@
-import { ArrowLeft, Download, LayoutDashboard, TriangleAlert } from "lucide-react";
+import { ArrowLeft, BrainCircuit, Download, LayoutDashboard, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -90,6 +90,15 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
         <div className="ml-auto">
           <NewDashboardButton datasetId={dataset.id} />
         </div>
+      </section>
+
+      <section className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-3">
+        <BrainCircuit className="size-5 text-primary" />
+        <h2 className="mr-2 font-semibold">Predictions</h2>
+        <p className="text-sm text-muted-foreground">Estimate a column from the others, or forecast a trend.</p>
+        <Link href={`/datasets/${dataset.id}/predict`} className={`ml-auto ${buttonVariants({ size: "sm" })}`}>
+          Open predictions
+        </Link>
       </section>
 
       <section className="space-y-3">
