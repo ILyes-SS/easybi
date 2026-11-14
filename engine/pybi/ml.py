@@ -13,13 +13,15 @@ import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier, DummyRegressor
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.inspection import permutation_importance
+from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import accuracy_score, confusion_matrix, mean_absolute_error
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 from pybi.profiling import short
 from pybi.roles import detect_role
@@ -28,6 +30,21 @@ MIN_ROWS = 40  # fewer rows than this cannot be split into "learn" and "check" p
 MAX_CLASSES = 15  # more possible answers than this is not an introductory problem
 MAX_CATEGORY_VALUES = 50  # text columns with more distinct values are closer to identifiers than categories
 SEED = 0  # fixed, so training twice on the same data gives the same model
+
+# The kinds of model on offer: key -> (name, one-line explanation, regression model, classification model).
+# With "auto" all of them are tried and the best one is kept (see `pick_algorithm`).
+ALGORITHMS = {
+    "forest": ("Random forest", "many decision trees that vote",
+               lambda: RandomForestRegressor(n_estimators=100, min_samples_leaf=5, random_state=SEED),
+               lambda: RandomForestClassifier(n_estimators=100, min_samples_leaf=5, random_state=SEED)),
+    "boosting": ("Gradient boosting", "trees built one after the other, each correcting the mistakes of the previous ones",
+                 lambda: GradientBoostingRegressor(random_state=SEED), lambda: GradientBoostingClassifier(random_state=SEED)),
+    "linear": ("Linear model", "a weighted sum of the columns, the simplest model to explain",
+               lambda: Ridge(), lambda: LogisticRegression(max_iter=1000)),
+    "tree": ("Decision tree", "a single tree of yes/no questions",
+             lambda: DecisionTreeRegressor(max_depth=5, min_samples_leaf=5, random_state=SEED),
+             lambda: DecisionTreeClassifier(max_depth=5, min_samples_leaf=5, random_state=SEED)),
+}
 
 
 def choose_task(target: pd.Series) -> str:
@@ -76,14 +93,15 @@ def usable_features(df: pd.DataFrame, target: str) -> list[str]:
 def build_pipeline(df: pd.DataFrame, features: list[str], model) -> Pipeline:
     """Preparation + model in one object, so predicting later repeats the exact same preparation.
 
-    Numbers: missing values become the median. Categories: missing values
-    become the most frequent one, then each category becomes its own 0/1
-    column (models only understand numbers).
+    Numbers: missing values become the median, then every column is put on the
+    same scale (linear models need it, trees do not mind). Categories: missing
+    values become the most frequent one, then each category becomes its own
+    0/1 column (models only understand numbers).
     """
     numeric = [name for name in features if pd.api.types.is_numeric_dtype(df[name]) and not pd.api.types.is_bool_dtype(df[name])]
     categorical = [name for name in features if name not in numeric]
     prepare = ColumnTransformer([
-        ("numbers", SimpleImputer(strategy="median"), numeric),
+        ("numbers", Pipeline([("fill", SimpleImputer(strategy="median")), ("scale", StandardScaler())]), numeric),
         ("categories", Pipeline([
             ("fill", SimpleImputer(strategy="most_frequent")),
             ("encode", OneHotEncoder(handle_unknown="ignore")),  # a category never seen before is simply ignored
@@ -113,13 +131,35 @@ def join_names(names: list[str]) -> str:
     return quoted[0] if len(quoted) == 1 else f'{", ".join(quoted[:-1])} and {quoted[-1]}'
 
 
-def train(df: pd.DataFrame, target: str, features: list[str] | None = None) -> tuple[dict, bytes]:
+def pick_algorithm(X: pd.DataFrame, y: pd.Series, features: list[str], task: str) -> tuple[str, list[dict]]:
+    """Try every kind of model and say which one does best.
+
+    Each is scored by cross-validation on the learning rows only: they are cut
+    in 3 parts, and the model is trained on two and checked on the third, three
+    times. The rows kept aside for the final check are never used here, so that
+    check stays honest.
+
+    Returns (best key, [{key, name, score}]) where score is the share of right
+    answers (classification) or the average error (regression).
+    """
+    index = 2 if task == "regression" else 3
+    scoring = "neg_mean_absolute_error" if task == "regression" else "accuracy"
+    results = []
+    for key, entry in ALGORITHMS.items():
+        scores = cross_val_score(build_pipeline(X, features, entry[index]()), X, y, cv=3, scoring=scoring)
+        results.append({"key": key, "name": entry[0], "score": round(abs(float(scores.mean())), 4), "rank": float(scores.mean())})
+    best = max(results, key=lambda result: result["rank"])["key"]
+    return best, [{name: value for name, value in result.items() if name != "rank"} for result in results]
+
+
+def train(df: pd.DataFrame, target: str, features: list[str] | None = None, algorithm: str = "auto") -> tuple[dict, bytes]:
     """Train a model that predicts `target`, and explain how good it is.
 
     Args:
         df: the prepared table.
         target: name of the column to predict.
         features: columns to learn from; by default every usable column.
+        algorithm: a key of `ALGORITHMS`, or "auto" to try them all and keep the best.
 
     Returns:
         (report, model_file). `report` is JSON-safe: task, metrics, baseline,
@@ -147,8 +187,13 @@ def train(df: pd.DataFrame, target: str, features: list[str] | None = None) -> t
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=SEED, stratify=y if task == "classification" else None
     )
-    forest = RandomForestRegressor if task == "regression" else RandomForestClassifier
-    model = build_pipeline(X, features, forest(n_estimators=100, min_samples_leaf=5, random_state=SEED)).fit(X_train, y_train)
+    candidates = []
+    if algorithm == "auto":
+        algorithm, candidates = pick_algorithm(X_train, y_train, features, task)
+    elif algorithm not in ALGORITHMS:
+        raise ValueError(f'"{algorithm}" is not a known kind of model.')
+    name, how_it_works = ALGORITHMS[algorithm][:2]
+    model = build_pipeline(X, features, ALGORITHMS[algorithm][2 if task == "regression" else 3]()).fit(X_train, y_train)
     # Baseline = the best you can do without looking at any column: always answer the average / the most common value.
     baseline = (DummyRegressor(strategy="mean") if task == "regression" else DummyClassifier(strategy="most_frequent")).fit(X_train, y_train)
     predicted, naive = model.predict(X_test), baseline.predict(X_test)
@@ -164,6 +209,9 @@ def train(df: pd.DataFrame, target: str, features: list[str] | None = None) -> t
     report = {
         "task": task,
         "target": target,
+        "algorithm": algorithm,
+        "algorithmName": name,
+        "candidates": candidates,  # how each kind of model did, when they were compared
         "trainRows": len(X_train),
         "testRows": len(X_test),
         "features": [describe_feature(known[name], share) for name, share in ranked],
@@ -216,6 +264,10 @@ def train(df: pd.DataFrame, target: str, features: list[str] | None = None) -> t
 
     if top:
         explanation.append(f"What matters most for the prediction: {join_names(top)}.")
+    explanation.append(
+        f'The model is a "{name}" ({how_it_works}).'
+        + (f" {len(candidates)} kinds of model were compared on the learning rows and it did best." if candidates else "")
+    )
     # A result this clean usually means one column is the answer in disguise
     # (e.g. predicting "pass/fail" from the grade it is computed from).
     if learned and ranked[0][1] > 0.8 and score > 0.95:

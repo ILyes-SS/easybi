@@ -143,3 +143,65 @@ def test_api_pipeline_preview():
     assert answer["preview"]["input"]["rowCount"] == 1200 and answer["preview"]["output"] is None
     first = client.post("/pipeline", files={"file": ("sales.csv", content)}, data={"preview": "true"}).json()["preview"]
     assert first["input"] is None and first["output"]["rowCount"] == 1215 and len(first["output"]["rows"]) == 50 and first["issues"]
+
+
+def test_formats_features_and_sql():
+    df = pd.DataFrame({
+        "amount": ["1 234,50", "99", "n/a", None], "when": pd.to_datetime(["2024-01-15", "2024-02-20", "2024-07-01", None]),
+        "price": [10.0, 20.0, 30.0, 40.0], "qty": [2, 0, 1, 5],
+    })
+
+    def run(type, **params):
+        return apply_steps(df, [{"type": type, "params": params}])
+
+    fixed, log = run("change_type", column="amount", to="number")
+    assert fixed["amount"].tolist()[:2] == [1234.5, 99.0] and "1 values could not be read" in log[0]["label"]
+    with pytest.raises(ValueError, match="can be read as a date"):
+        run("change_type", column="amount", to="date")
+
+    assert run("compute_column", new_name="total", left="price", operator="multiply", right="qty")[0]["total"].tolist() == [20.0, 0.0, 30.0, 200.0]
+    assert run("compute_column", new_name="ttc", left="price", operator="multiply", value="1.2")[0]["ttc"].tolist()[0] == 12.0
+    assert run("compute_column", new_name="unit", left="price", operator="divide", right="qty")[0]["unit"].isna().sum() == 1  # ÷ 0 gives an empty cell
+    assert run("date_part", column="when", part="month_name")[0]["when (month name)"].tolist()[:2] == ["January", "February"]
+    assert run("bin_numbers", column="price", bins=2)[0]["price (group)"].nunique() == 2
+
+    result, _ = run("sql_query", query='SELECT qty, price * qty AS total, "when" FROM data WHERE price > 10 ORDER BY total DESC;')
+    assert result["total"].tolist() == [200.0, 30.0, 0.0] and pd.api.types.is_datetime64_any_dtype(result["when"])  # dates survive the trip
+    # A query may only read the table: it cannot change it, reach files or run forever.
+    for query, message in [
+        ("DROP TABLE data", "not authorized"), ("ATTACH DATABASE '/tmp/x.db' AS x", "not authorized"),
+        ("PRAGMA database_list", "not authorized"), ("SELECT * FROM nowhere", "no such table"), ("", "Type a query"),
+        ("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT count(*) FROM n", "took too long"),
+    ]:
+        with pytest.raises(ValueError, match=message):
+            run("sql_query", query=query)
+
+
+def test_merge_with_another_source():
+    orders = pd.DataFrame({"client": ["a", "b", "z"], "total": [10, 20, 30]})
+    clients = pd.DataFrame({"code": ["a", "b"], "city": ["Paris", "Lyon"], "total": [1, 2]})
+    sources = {"d1@": (clients, "clients")}
+
+    def run(**params):
+        return apply_steps(orders, [{"type": "merge", "params": {"dataset": "d1", **params}}], sources)
+
+    joined, log = run(how="join", on="client", right_on="code")
+    assert joined["city"].tolist()[:2] == ["Paris", "Lyon"] and len(joined) == 3 and "total (2)" in joined.columns
+    assert log[0]["label"] == 'Add the columns of "clients" where "client" matches'
+    assert len(run(how="join", on="client", right_on="code", kind="inner")[0]) == 2
+    assert len(run(how="append")[0]) == 5
+    with pytest.raises(ValueError, match="Choose the data to merge with"):
+        apply_steps(orders, [{"type": "merge", "params": {"dataset": "unknown"}}], sources)
+    with pytest.raises(ValueError, match='has no column "client"'):
+        run(how="join", on="client")
+
+
+def test_api_merges_a_second_file():
+    """The second file travels with the request, with its own steps, and is merged by the engine."""
+    client = TestClient(app)
+    sales = (DATASETS / "sales.csv").read_bytes()
+    steps = '[{"id": "m", "type": "merge", "params": {"dataset": "other", "how": "append"}, "inputs": []}]'
+    meta = '[{"key": "other@", "name": "sales again", "options": {}, "steps": [{"type": "drop_duplicates", "params": {}}]}]'
+    files = [("file", ("sales.csv", sales)), ("others", ("sales.csv", sales))]
+    report = client.post("/profile", files=files, data={"steps": steps, "others_meta": meta}).json()
+    assert report["rows"] == 1215 + 1200 and report["stepLog"][0]["label"] == 'Add the rows of "sales again"'

@@ -17,9 +17,17 @@ Each step function below returns (new_table, label). The label says in plain
 language what was done; it is shown in the interface.
 """
 
+import sqlite3
+import time
+
+import numpy as np
 import pandas as pd
 
-from pybi.profiling import outlier_bounds
+from pybi.io import convert_column, parse_dates, parse_numbers
+from pybi.profiling import outlier_bounds, short
+
+SQL_SECONDS = 10  # a query that runs longer than this is stopped
+MAX_JOIN_GROWTH = 20  # a join that multiplies the rows by more than this is almost always a wrong key
 
 
 def drop_duplicates(df: pd.DataFrame) -> tuple[pd.DataFrame, str]:
@@ -144,6 +152,156 @@ def replace_values(df: pd.DataFrame, column: str, find: str | float, replace: st
     return df.assign(**{column: values.where(values != old, new)}), f'Replace "{find}" with "{replace}" in "{column}"'
 
 
+def change_type(df: pd.DataFrame, column: str, to: str) -> tuple[pd.DataFrame, str]:
+    """Read a column as another kind of value: "number", "date" or "text".
+
+    For columns the import got wrong, e.g. amounts left as text because of a
+    few odd cells. Values that cannot be read become empty, and the label says how many.
+    """
+    values = df[column]
+    if to == "text":
+        return df.assign(**{column: values.astype("string")}), f'Read "{column}" as text'
+    if to not in ("number", "date"):
+        raise ValueError(f'"{to}" is not a known kind of value.')
+    if to == "number" and pd.api.types.is_numeric_dtype(values) or to == "date" and pd.api.types.is_datetime64_any_dtype(values):
+        return df, f'"{column}" already holds {to}s'
+    text = values.dropna().astype("string").str.strip()
+    parsed = (parse_numbers(text) if to == "number" else parse_dates(text)).reindex(values.index)
+    lost = int(parsed.isna().sum() - values.isna().sum())
+    if len(text) and lost == len(text):
+        raise ValueError(f'No value of "{column}" can be read as a {to}.')
+    note = f" ({lost} values could not be read and are now empty)" if lost else ""
+    return df.assign(**{column: parsed}), f'Read "{column}" as a {to}{note}'
+
+
+OPERATORS = {"add": "+", "subtract": "-", "multiply": "×", "divide": "÷"}
+
+
+def compute_column(df: pd.DataFrame, new_name: str, left: str, operator: str, right: str | None = None, value: str | float | None = None) -> tuple[pd.DataFrame, str]:
+    """Feature engineering: a new column computed from a number column and another column or a fixed number.
+
+    Example: margin = revenue - cost, or price_with_tax = price × 1.2.
+    """
+    new_name = str(new_name).strip()
+    if not new_name:
+        raise ValueError("Type the name of the new column.")
+    if operator not in OPERATORS:
+        raise ValueError(f'"{operator}" is not a known operation.')
+    for name in (left, right):
+        if name and (name not in df.columns or not pd.api.types.is_numeric_dtype(df[name])):
+            raise ValueError(f'"{name}" is not a number column of this data.')
+    if right:
+        other, shown = df[right], f'"{right}"'
+    else:
+        try:
+            other, shown = float(value), str(value)
+        except (TypeError, ValueError) as error:
+            raise ValueError("Choose a second column, or type a number.") from error
+    result = getattr(df[left], {"add": "add", "subtract": "sub", "multiply": "mul", "divide": "div"}[operator])(other)
+    result = result.replace([np.inf, -np.inf], np.nan)  # dividing by zero has no answer: leave the cell empty
+    return df.assign(**{new_name: result}), f'New column "{new_name}" = "{left}" {OPERATORS[operator]} {shown}'
+
+
+DATE_PARTS = {
+    "year": lambda dates: dates.dt.year,
+    "quarter": lambda dates: "Q" + dates.dt.quarter.astype("Int64").astype("string"),
+    "month": lambda dates: dates.dt.month,
+    "month_name": lambda dates: dates.dt.month_name(),
+    "weekday": lambda dates: dates.dt.day_name(),
+    "day": lambda dates: dates.dt.day,
+    "hour": lambda dates: dates.dt.hour,
+}
+
+
+def date_part(df: pd.DataFrame, column: str, part: str) -> tuple[pd.DataFrame, str]:
+    """Feature engineering: a new column holding one part of a date (its year, its weekday...)."""
+    if not pd.api.types.is_datetime64_any_dtype(df[column]):
+        raise ValueError(f'"{column}" is not a date column.')
+    if part not in DATE_PARTS:
+        raise ValueError(f'"{part}" is not a known part of a date.')
+    new_name = f"{column} ({part.replace('_', ' ')})"
+    return df.assign(**{new_name: DATE_PARTS[part](df[column])}), f'New column "{new_name}"'
+
+
+def bin_numbers(df: pd.DataFrame, column: str, bins: int = 4) -> tuple[pd.DataFrame, str]:
+    """Feature engineering: a new category column that sorts a number into groups of equal size (low ... high)."""
+    if not pd.api.types.is_numeric_dtype(df[column]):
+        raise ValueError(f'"{column}" is not a number column.')
+    # duplicates="drop": when many rows share a value, fewer groups come out instead of an error.
+    groups = pd.qcut(df[column], int(bins), duplicates="drop")
+    labels = groups.map(lambda group: f"{short(group.left)} to {short(group.right)}", na_action="ignore").astype("string")
+    new_name = f"{column} (group)"
+    return df.assign(**{new_name: labels}), f'New column "{new_name}": "{column}" in {groups.cat.categories.size} groups'
+
+
+def only_reading(action: int, *_details) -> int:
+    """SQLite asks this before each operation of a query: reading is allowed, everything else is refused.
+
+    This is what stops a query from changing anything or from touching files
+    on the computer (ATTACH DATABASE, PRAGMA...).
+    """
+    allowed = (sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE)
+    return sqlite3.SQLITE_OK if action in allowed else sqlite3.SQLITE_DENY
+
+
+def sql_query(df: pd.DataFrame, query: str) -> tuple[pd.DataFrame, str]:
+    """Replace the table by the result of a SQL SELECT. The incoming table is called `data`.
+
+    Example: SELECT "Région", SUM("Chiffre d'affaires") AS total FROM data GROUP BY 1
+
+    The query runs in a throwaway in-memory SQLite database (part of Python),
+    limited to reading (`only_reading`) and to `SQL_SECONDS` seconds.
+    """
+    query = str(query or "").strip().rstrip(";")
+    if not query:
+        raise ValueError("Type a query, for example: SELECT * FROM data")
+    connection = sqlite3.connect(":memory:")
+    try:
+        df.to_sql("data", connection, index=False)
+        connection.set_authorizer(only_reading)  # set after the table is loaded, which needs to write
+        deadline = time.monotonic() + SQL_SECONDS
+        connection.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)  # returning True stops the query
+        result = pd.read_sql_query(query, connection)
+    except (sqlite3.Error, pd.errors.DatabaseError) as error:
+        reason = "it took too long" if "interrupted" in str(error) else str(error).split(": ", 1)[-1]
+        raise ValueError(f"The query could not run: {reason}") from error
+    finally:
+        connection.close()
+    if not result.columns.is_unique:
+        raise ValueError("Two columns of the result have the same name. Rename one with AS.")
+    # SQLite has no date type: dates travelled as text. Read them (and numbers) back like at import.
+    result = result.apply(convert_column)
+    return result, "SQL query"
+
+
+def merge(df: pd.DataFrame, other: pd.DataFrame, other_name: str, how: str = "append", on: str | None = None,
+          right_on: str | None = None, kind: str = "left") -> tuple[pd.DataFrame, str]:
+    """Combine the table with another one (`other`, see `run_step`).
+
+    how="append": put the other table's rows under this one (same columns expected).
+    how="join": add the other table's columns to the rows that share a key:
+    `on` is the key column here, `right_on` the key column there (same name by default).
+    kind="left" keeps every row of this table, "inner" only the rows found in both.
+    """
+    if how == "append":
+        return pd.concat([df, other], ignore_index=True), f'Add the rows of "{other_name}"'
+    if how != "join" or kind not in ("left", "inner"):
+        raise ValueError("This way of merging is not known.")
+    right_on = right_on or on
+    if not on or on not in df.columns:
+        raise ValueError("Choose the column that identifies a row in this data.")
+    if right_on not in other.columns:
+        raise ValueError(f'"{other_name}" has no column "{right_on}". Type the name of its matching column.')
+    try:
+        # Columns present on both sides keep their name here and get " (2)" for the other table.
+        result = df.merge(other, how=kind, left_on=on, right_on=right_on, suffixes=("", " (2)"))
+    except ValueError as error:  # e.g. numbers on one side and text on the other
+        raise ValueError(f'"{on}" and "{right_on}" do not hold the same kind of values, so rows cannot be matched.') from error
+    if len(result) > MAX_JOIN_GROWTH * max(len(df), 1):
+        raise ValueError(f'"{right_on}" is repeated many times in "{other_name}": each row would be copied dozens of times. Pick a column that identifies one row.')
+    return result, f'Add the columns of "{other_name}" where "{on}" matches'
+
+
 # The step types the app understands. To add one: write a function above and list it here.
 STEP_TYPES = {
     "drop_duplicates": drop_duplicates,
@@ -154,23 +312,38 @@ STEP_TYPES = {
     "filter_rows": filter_rows,
     "sort_rows": sort_rows,
     "replace_values": replace_values,
+    "change_type": change_type,
+    "compute_column": compute_column,
+    "date_part": date_part,
+    "bin_numbers": bin_numbers,
+    "sql_query": sql_query,
+    "merge": merge,
 }
 
 SOURCE = "source"  # the id that stands for the raw file in a pipeline
 
 
-def run_step(df: pd.DataFrame, step: dict, name: str) -> tuple[pd.DataFrame, str]:
+def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = None) -> tuple[pd.DataFrame, str]:
     """Run one step. `name` ("Step 2", "This step") starts the error messages.
+
+    `sources` holds the other tables a "merge" step can read:
+    {"<dataset id>@<step id>": (table, display name)}.
 
     Raises ValueError (worded for end users) if the step cannot run on this table.
     """
     function = STEP_TYPES.get(step.get("type"))
-    params = step.get("params") or {}
+    params = dict(step.get("params") or {})
     if function is None:
         raise ValueError(f'{name} has an unknown type "{step.get("type")}".')
     column = params.get("column")
     if column is not None and column not in df.columns:
         raise ValueError(f'{name} needs the column "{column}", which this data does not have.')
+    if function is merge:
+        # The step names the other table; the caller of the engine sent it along (see api/main.py).
+        key = f'{params.pop("dataset", "")}@{params.pop("step", "")}'
+        if key not in (sources or {}):
+            raise ValueError("Choose the data to merge with.")
+        params["other"], params["other_name"] = sources[key]
     try:
         df, label = function(df, **params)
     except TypeError as error:  # wrong or missing parameter names
@@ -178,7 +351,7 @@ def run_step(df: pd.DataFrame, step: dict, name: str) -> tuple[pd.DataFrame, str
     return df.reset_index(drop=True), label
 
 
-def apply_steps(df: pd.DataFrame, steps: list[dict]) -> tuple[pd.DataFrame, list[dict]]:
+def apply_steps(df: pd.DataFrame, steps: list[dict], sources: dict | None = None) -> tuple[pd.DataFrame, list[dict]]:
     """Apply a straight list of steps to a table, in list order (`inputs` is not read).
 
     Returns the prepared table and a log with one entry per step:
@@ -190,16 +363,16 @@ def apply_steps(df: pd.DataFrame, steps: list[dict]) -> tuple[pd.DataFrame, list
     log = []
     for number, step in enumerate(steps, start=1):
         rows_before = len(df)
-        df, label = run_step(df, step, f"Step {number}")
+        df, label = run_step(df, step, f"Step {number}", sources)
         log.append({"id": step.get("id"), "label": label, "rowsBefore": rows_before, "rowsAfter": len(df)})
     return df, log
 
 
-def run_pipeline(df: pd.DataFrame, steps: list[dict]) -> tuple[dict[str, pd.DataFrame], list[dict]]:
+def run_pipeline(df: pd.DataFrame, steps: list[dict], sources: dict | None = None) -> tuple[dict[str, pd.DataFrame], list[dict]]:
     """Run a whole pipeline, which may branch, without stopping at the first failure.
 
     Each step reads the table produced by the step named in its `inputs`
-    (or the raw file when `inputs` is empty).
+    (or the raw file when `inputs` is empty). `sources`: see `run_step`.
 
     Returns (tables, results):
     - tables: {step id: the table it produced}, plus the raw file under `SOURCE`.
@@ -224,7 +397,7 @@ def run_pipeline(df: pd.DataFrame, steps: list[dict]) -> tuple[dict[str, pd.Data
             if parent in tables:
                 before = tables[parent]
                 try:
-                    tables[step["id"]], label = run_step(before, step, "This step")
+                    tables[step["id"]], label = run_step(before, step, "This step", sources)
                     record(step, "ok", label=label, rowsBefore=len(before), rowsAfter=len(tables[step["id"]]))
                 except ValueError as error:
                     record(step, "error", error=str(error), rowsBefore=len(before))

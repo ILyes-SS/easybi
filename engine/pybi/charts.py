@@ -160,6 +160,19 @@ def histogram_chart(df: pd.DataFrame, widget: dict) -> dict:
     }
 
 
+def box_chart(df: pd.DataFrame, widget: dict) -> dict:
+    """Box plot: how a number is spread inside each category.
+
+    Returns {"x": [labels], "boxes": [[lowest, first quarter, median, third quarter, highest]], "name"}.
+    """
+    x = require(df, widget.get("x"), "the categories").astype("string")
+    y = require(df, widget.get("y"), "the values", numeric=True)
+    table = pd.DataFrame({"x": x, "y": y}).dropna()
+    labels = list(table["x"].value_counts().head(MAX_CATEGORIES).index)  # the categories with the most rows
+    spread = table.groupby("x")["y"].quantile([0, 0.25, 0.5, 0.75, 1]).unstack()
+    return {"x": labels, "boxes": [clean(spread.loc[label]) for label in labels], "name": widget["y"]}
+
+
 def widget_data(df: pd.DataFrame, widget: dict) -> dict:
     """Compute what one widget needs to be drawn.
 
@@ -171,6 +184,8 @@ def widget_data(df: pd.DataFrame, widget: dict) -> dict:
             return kpi_value(df, widget)
         if widget.get("chart") == "scatter":
             return scatter_chart(df, widget)
+        if widget.get("chart") == "boxplot":
+            return box_chart(df, widget)
         if widget.get("chart") == "histogram":
             return histogram_chart(df, widget)
         return grouped_chart(df, widget)

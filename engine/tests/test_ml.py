@@ -36,7 +36,13 @@ def test_regression_beats_the_baseline_and_finds_the_real_factors():
     assert report["task"] == "regression" and report["metrics"]["improvement"] > 0.7
     assert report["features"][0]["name"] == "load_percent"
     assert "timestamp" not in [feature["name"] for feature in report["features"]]  # dates are not used
-    assert len(report["explanation"]) == 4 and all(isinstance(sentence, str) for sentence in report["explanation"])
+    assert len(report["explanation"]) == 5 and all(isinstance(sentence, str) for sentence in report["explanation"])
+    # "auto" compares the four kinds of model and keeps the one with the smallest error on the learning rows.
+    scores = {candidate["key"]: candidate["score"] for candidate in report["candidates"]}
+    assert len(scores) == 4 and scores[report["algorithm"]] == min(scores.values())
+    # A kind of model can also be imposed: nothing is compared then.
+    chosen, _ = train(read("sensors.json"), "power_kw", algorithm="tree")
+    assert chosen["algorithmName"] == "Decision tree" and chosen["candidates"] == []
 
     low = predict(model, {"load_percent": 10, "temperature_c": 20, "machine": "M-01"})["prediction"]
     high = predict(model, {"load_percent": 95, "temperature_c": 20, "machine": "M-01"})["prediction"]

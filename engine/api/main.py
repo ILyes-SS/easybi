@@ -10,7 +10,9 @@ import io
 import json
 
 import pandas as pd
-from fastapi import FastAPI, Form, HTTPException, Response, UploadFile
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 
 from pybi.charts import dashboard_data
 from pybi.forecast import forecast
@@ -29,35 +31,63 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-async def load(file: UploadFile, options: str, steps: str) -> tuple[pd.DataFrame, dict, list[dict]]:
-    """Read the uploaded file and apply the recipe: the start of every route.
+async def read_input(
+    file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"),
+    others: list[UploadFile] = File([]), others_meta: str = Form("[]"),
+) -> dict:
+    """Read what every route receives: the file, how to read it, its steps.
 
-    Returns (prepared table, import options used, step log). File and recipe
-    problems become a 422 response whose message can be shown to the user.
+    `others` are the extra files that "merge" steps combine with, and
+    `others_meta` one description per file, in the same order:
+    {key, name, options, steps}. Each is read and prepared with its own steps.
+    They come in dependency order, so one can itself merge with an earlier one.
+
+    Returns {df, options, steps, sources}. A file that cannot be read becomes a
+    422 response whose message can be shown to the user.
     """
     try:
+        sources: dict = {}
+        for upload, meta in zip(others, json.loads(others_meta)):
+            other, _ = read_table(await upload.read(), upload.filename or "", meta.get("options") or {})
+            other, _ = apply_steps(other, meta.get("steps") or [], sources)
+            sources[meta["key"]] = (other, meta.get("name") or "the other data")
         df, used_options = read_table(await file.read(), file.filename or "", json.loads(options))
-        df, log = apply_steps(df, json.loads(steps))
     except ValueError as error:
         # 422 = "we understood the request but the file or the recipe is the problem".
         raise HTTPException(status_code=422, detail=str(error)) from error
-    return df, used_options, log
+    return {"df": df, "options": used_options, "steps": json.loads(steps), "sources": sources}
+
+
+def load(received: dict = Depends(read_input)) -> tuple[pd.DataFrame, dict, list[dict]]:
+    """Apply the steps to the file: the start of most routes.
+
+    Returns (prepared table, import options used, step log). A step that
+    cannot run becomes a 422 response with its explanation.
+    """
+    try:
+        df, log = apply_steps(received["df"], received["steps"], received["sources"])
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return df, received["options"], log
+
+
+Loaded = Annotated[tuple[pd.DataFrame, dict, list[dict]], Depends(load)]
 
 
 @app.post("/profile")
-async def profile_file(file: UploadFile, options: str = Form("{}"), steps: str = Form("[]")) -> dict:
+def profile_file(loaded: Loaded) -> dict:
     """Return the quality report, column roles and a preview of the prepared data.
 
     `options` is a JSON object of import overrides (see `read_table`) and
     `steps` a JSON list of preparation steps (see `pybi.steps`). The options
     actually used and a log of what each step did are returned too.
     """
-    df, used_options, log = await load(file, options, steps)
+    df, used_options, log = loaded
     return {"options": used_options, "stepLog": log, **profile(df)}
 
 
 @app.post("/pipeline")
-async def pipeline_route(file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"), preview: bool = Form(False)) -> dict:
+def pipeline_route(received: Annotated[dict, Depends(read_input)], preview: bool = Form(False)) -> dict:
     """Run a pipeline that may branch and say, for every step, whether it worked (see `run_pipeline`).
 
     Unlike the other routes, a failing step is not an error here: it is part
@@ -68,12 +98,8 @@ async def pipeline_route(file: UploadFile, options: str = Form("{}"), steps: str
     goes in and out of the last step of the list (of the file when there are
     no steps): {input, output, issues}, see `table_preview`.
     """
-    try:
-        df, _ = read_table(await file.read(), file.filename or "", json.loads(options))
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
-    step_list = json.loads(steps)
-    tables, results = run_pipeline(df, step_list)
+    df, step_list = received["df"], received["steps"]
+    tables, results = run_pipeline(df, step_list, received["sources"])
     for result in results:
         if result["id"] in tables:
             result["columns"] = column_summary(tables[result["id"]])
@@ -92,11 +118,9 @@ async def pipeline_route(file: UploadFile, options: str = Form("{}"), steps: str
 
 
 @app.post("/export")
-async def export_file(
-    file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"), format: str = Form("csv")
-) -> Response:
+def export_file(loaded: Loaded, format: str = Form("csv")) -> Response:
     """Return the prepared data as a CSV or Excel file."""
-    df, _, _ = await load(file, options, steps)
+    df, _, _ = loaded
     if format == "xlsx":
         buffer = io.BytesIO()
         df.to_excel(buffer, index=False)
@@ -106,34 +130,30 @@ async def export_file(
 
 
 @app.post("/dashboard-data")
-async def dashboard_data_route(
-    file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"), widgets: str = Form("[]"), filters: str = Form("[]")
-) -> dict:
+def dashboard_data_route(loaded: Loaded, widgets: str = Form("[]"), filters: str = Form("[]")) -> dict:
     """Return the numbers every widget of a dashboard needs, in one call (see `pybi.charts`)."""
-    df, _, _ = await load(file, options, steps)
+    df, _, _ = loaded
     return dashboard_data(df, json.loads(widgets), json.loads(filters))
 
 
 @app.post("/suggest")
-async def suggest_route(file: UploadFile, options: str = Form("{}"), steps: str = Form("[]")) -> dict:
+def suggest_route(loaded: Loaded) -> dict:
     """Propose the widgets of a first dashboard for this data (see `pybi.suggest`)."""
-    df, _, _ = await load(file, options, steps)
+    df, _, _ = loaded
     return {"widgets": suggest_widgets(df)}
 
 
 @app.post("/ml/train")
-async def train_route(
-    file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"), target: str = Form(...), features: str = Form("null")
-) -> dict:
-    """Train a model predicting `target` (see `pybi.ml.train`).
+def train_route(loaded: Loaded, target: str = Form(...), features: str = Form("null"), algorithm: str = Form("auto")) -> dict:
+    """Train a model predicting `target`, with one kind of model or the best of all (see `pybi.ml.train`).
 
     Returns the report plus the trained model as base64 text under "model":
     the engine keeps nothing, so the caller stores the model and sends it
     back to /ml/predict.
     """
-    df, _, _ = await load(file, options, steps)
+    df, _, _ = loaded
     try:
-        report, model_file = train(df, target, json.loads(features))
+        report, model_file = train(df, target, json.loads(features), algorithm)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return {**report, "model": base64.b64encode(model_file).decode()}
@@ -146,12 +166,9 @@ async def predict_route(model: UploadFile, inputs: str = Form("{}")) -> dict:
 
 
 @app.post("/forecast")
-async def forecast_route(
-    file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"),
-    date: str = Form(...), value: str = Form(...), agg: str = Form("auto"), horizon: int | None = Form(None),
-) -> dict:
+def forecast_route(loaded: Loaded, date: str = Form(...), value: str = Form(...), agg: str = Form("auto"), horizon: int | None = Form(None)) -> dict:
     """Forecast the next periods of a measure (see `pybi.forecast.forecast`)."""
-    df, _, _ = await load(file, options, steps)
+    df, _, _ = loaded
     try:
         return forecast(df, date, value, agg, horizon)
     except ValueError as error:

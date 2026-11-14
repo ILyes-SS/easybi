@@ -91,3 +91,10 @@ def test_filter_choices():
     assert choices["Date"] == {"min": "2023-01-04", "max": "2024-12-30"}
     assert choices["Quantité"] == {"min": 1.0, "max": 8.0}
     assert "N° commande" not in choices  # 1,200 distinct values: useless as a checklist
+
+
+def test_box_plot_matches_pandas():
+    df = read("sales.csv")
+    box = widget_data(df, {"kind": "chart", "chart": "boxplot", "x": "Région", "y": "Quantité"})
+    first = df[df["Région"] == box["x"][0]]["Quantité"]
+    assert box["boxes"][0] == [first.min(), first.quantile(0.25), first.median(), first.quantile(0.75), first.max()]
