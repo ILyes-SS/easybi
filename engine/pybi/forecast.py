@@ -6,6 +6,7 @@ import pandas as pd
 from statsmodels.tsa.exponential_smoothing.ets import ETSModel
 
 from pybi.profiling import PERIODS, short
+from pybi.suggest import default_aggregation
 
 MIN_POINTS = 12  # history needed before a forecast means anything
 # How many periods make one repeating cycle, and how far ahead to look by default.
@@ -57,8 +58,12 @@ def label(period: pd.Period, unit: str) -> str:
     return str(period.start_time.date()) if unit in ("day", "week") else str(period)
 
 
-def forecast(df: pd.DataFrame, date: str, value: str, agg: str = "sum", horizon: int | None = None) -> dict:
+def forecast(df: pd.DataFrame, date: str, value: str, agg: str = "auto", horizon: int | None = None) -> dict:
     """Forecast the next periods of a measure.
+
+    `agg` says what is followed over time: the "sum" per period (sales), the
+    "mean" per period (a temperature), or "auto" to guess from the column
+    name like the auto-dashboard does.
 
     Method: exponential smoothing (ETS) with a trend, plus a repeating cycle
     (yearly for months, weekly for days) when the history covers at least two
@@ -69,6 +74,8 @@ def forecast(df: pd.DataFrame, date: str, value: str, agg: str = "sum", horizon:
 
     Raises ValueError with a message for end users when a forecast is not possible.
     """
+    if agg == "auto":
+        agg = default_aggregation(value)
     series, period = to_series(df, date, value, agg)
     horizon = max(1, min(int(horizon or HORIZON[period]), 60))
     season = SEASON[period]
@@ -104,11 +111,15 @@ def forecast(df: pd.DataFrame, date: str, value: str, agg: str = "sum", horizon:
         ("The forecast repeats the " + ("yearly" if period == "month" else "weekly" if period == "day" else "seasonal")
          + " pattern found in the history.") if seasonal
         else "There is not enough history to detect a repeating cycle, so only the level and the trend are used.",
-        f"The range widens the further ahead you look ({short(last['low'])} to {short(last['high'])} for {last['label']}): "
-        "it should contain the real value about 8 times out of 10, and it assumes the future behaves like the past.",
+        # Only claim that the range widens when it does: with a stable series it stays about the same.
+        ("The range widens the further ahead you look" if last["high"] - last["low"] > 1.05 * (first["high"] - first["low"])
+         else "The range stays about as wide over the whole forecast")
+        + f" ({short(last['low'])} to {short(last['high'])} for {last['label']}). "
+        "It should contain the real value about 8 times out of 10, and it assumes the future behaves like the past.",
     ]
     return {
         "period": period,
+        "agg": agg,
         "history": [{"label": label(when, period), "value": round(float(number), 2)} for when, number in series.items()],
         "forecast": points,
         "explanation": explanation,

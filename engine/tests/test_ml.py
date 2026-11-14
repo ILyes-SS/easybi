@@ -79,6 +79,9 @@ def test_forecast_on_each_dataset():
     assert sales["forecast"][0]["label"] == "2025-01" and "yearly" in sales["explanation"][2]
     sensors = forecast(read("sensors.json"), "timestamp", "power_kw", "mean", horizon=7)
     assert sensors["period"] == "day" and len(sensors["forecast"]) == 7
+    # "auto" averages a power reading and adds up a revenue, like the auto-dashboard.
+    assert forecast(read("sensors.json"), "timestamp", "power_kw")["agg"] == "mean"
+    assert forecast(read("sales.csv"), "Date", "Chiffre d'affaires")["agg"] == "sum"
     for result in (sales, sensors):
         assert all(point["low"] <= point["value"] <= point["high"] for point in result["forecast"])
         width = [point["high"] - point["low"] for point in result["forecast"]]

@@ -113,7 +113,7 @@ async def predict_route(model: UploadFile, inputs: str = Form("{}")) -> dict:
 @app.post("/forecast")
 async def forecast_route(
     file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"),
-    date: str = Form(...), value: str = Form(...), agg: str = Form("sum"), horizon: int | None = Form(None),
+    date: str = Form(...), value: str = Form(...), agg: str = Form("auto"), horizon: int | None = Form(None),
 ) -> dict:
     """Forecast the next periods of a measure (see `pybi.forecast.forecast`)."""
     df, _, _ = await load(file, options, steps)
