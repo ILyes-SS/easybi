@@ -15,18 +15,20 @@
 |---|---|---|
 | 1 | Open `datasets/sales.csv` in a text editor | "A typical French export: semicolons, `1 234,50`, `dd/mm/yyyy`, accents. Excel-style tools often choke on this." |
 | 2 | Drag `sales.csv` onto the drop zone | "No options to choose. The engine detects separator, encoding, number and date formats." |
-| 3 | Show the four summary cards and "Things to look at" | "The report is in plain language: 15 duplicate rows, missing regions, unusual revenue values." |
-| 4 | Show the column cards | "Each column gets a role: date, measure, category, identifier. The rest of the app relies on roles, never on column names." |
-| 5 | Hover a histogram bar; point at Lowest / Average / Highest | "Outliers are gathered in the last bar, otherwise four data-entry errors would flatten the whole chart." |
-| 6 | Click "Remove duplicates", then the other recommended fixes | "One click per problem. Each fix becomes a numbered step; the report is recomputed after each one. 1,215 rows become 1,200." |
+| 3 | You land on the pipeline: one node, the file. Click it | "Every dataset is a pipeline, like n8n. A node shows what comes in, its settings, and what goes out. Here the output is the raw file, with the problems found in it: 15 duplicate rows, missing regions, unusual revenue values." |
+| 4 | In the panel, click "Quality report". Show the summary cards and the column cards | "Each column gets a role: date, measure, category, identifier. The rest of the app relies on roles, never on column names." |
+| 5 | Hover a histogram bar; point at Lowest / Average / Highest. Then "Back to the pipeline" | "Outliers are gathered in the last bar, otherwise four data-entry errors would flatten the whole chart." |
+| 6 | Click the file node, then "Remove duplicates"; in the panel that opens, click the next recommended fix, and so on | "One click per problem. Each fix becomes a node. Its panel shows 1,215 rows in, 1,200 out, and what is still wrong." |
 | 7 | Open the arrow next to a fix | "The engine recommends one fix and offers alternatives: median, average, or remove the rows." |
-| 8 | Click "Undo last step" | "The original file is never modified. The clean data is always raw file + steps, so undo just drops a step." |
-| 9 | "Save as recipe", name it | "The steps are now reusable." |
+| 8 | Close the panel. Point at the green borders and the row counts on the links. Remove a step with its × | "Green means it ran. The original file is never modified: the data at any node is the file plus the steps before it, so removing a step loses nothing." |
+| 8b | Hover a node, "Add a step after", "Keep some rows": Région is Nord, "Save and run" | "A step I describe myself, not a suggested fix. It starts red because it has no settings yet, and says so." |
+| 8c | Drag from the right dot of an earlier node to the left dot of the filter node; drag nodes apart | "Links are drawn by hand. This step now reads from another one: the pipeline has two branches. Positions are saved." |
+| 8d | Use the "+" on a link to insert "Rename a column", and rename a column that a later step uses | "Red, with the reason: the next step needs a column that no longer exists. What follows is grey, the other branch still works. Fix the name and it is green again." |
+| 9 | "Save as recipe", name it | "The whole pipeline is now reusable." |
 | 10 | Upload `sales.csv` again (as "next month"), "Apply a recipe" | "Same cleaning in one click. The median is recomputed on the new file." |
 | 11 | On `students.xlsx`, apply the sales recipe | "It is refused with an explanation, and nothing is changed." |
-| 12 | Click Download CSV / Excel | "The prepared data can leave the app at any time." |
-| 12b | Click "Pipeline view". Add a step from the "+" node, remove one from the middle, drag a node, zoom | "The same steps, drawn as a pipeline like n8n. Each step was stored with the ids of the steps it reads from, so this view needed no change to the data." |
-| 13 | On the dataset page, click "New dashboard", then "Add a chart" | "A sensible chart is proposed straight away: the first measure by the first category. The preview is computed by the Python engine on every change." |
+| 12 | In a node's panel, click CSV or Excel | "The data can leave the app at any node." |
+| 13 | In the last node's panel, click "New dashboard", then "Add a chart" | "A sensible chart is proposed straight away: the first measure by the first category. The preview is computed by the Python engine on every change." |
 | 14 | Switch to Line: the axis moves to the date. Choose "Group dates by: month", "Split by colour: Catégorie" | "Type, axes, calculation, grouping and colour are all choices, not code. Hover for values; long axes can be zoomed." |
 | 15 | Save; add a pie, a histogram and two indicators | "Every change is saved immediately. Reload the page: it is all still there." |
 | 16 | Drag a card by its title bar, resize another from its corner, reload | "The layout is part of the dashboard and is saved like everything else." |
@@ -35,7 +37,7 @@
 | 19 | "…" menu: "Use with a new file…", choose `sales.csv` again | "Next month's export: same cleaning, same dashboard, new numbers." |
 | 20 | Home page: click the "Sensors and energy" example | "A template is sample data, cleaning steps and a dashboard, created through the same functions a user would use." |
 | 21 | On `students.xlsx`: New dashboard, "Suggest a dashboard" | "No template needed for your own file: the app proposes charts from the column roles. Note it averages grades instead of adding them up." |
-| 22 | Students dataset: "Open predictions", predict `result`, Train | "I only chose what to predict. The app chose classification, and... 100%? It warns me: `final_grade` is the answer in disguise." |
+| 22 | Students dataset: click the last node, "Predict or forecast", predict `result`, Train | "I only chose what to predict. The app chose classification, and... 100%? It warns me: `final_grade` is the answer in disguise." |
 | 23 | Go back, untick `final_grade`, train again | "An honest model: 76% correct, against 71% for always answering 'pass'. Here are its mistakes and what matters most." |
 | 24 | Move the what-if sliders (study hours, previous grade, absences) | "The prediction follows. This shows what the model learned, not a guarantee of cause and effect." |
 | 25 | Sensors dataset: predict `power_kw`; push the load slider | "A number this time, so a regression. The error is 85% smaller than guessing the average." |
@@ -62,7 +64,7 @@
 | How does a chart avoid being flattened by outliers? | `engine/pybi/profiling.py` → `number_distribution` |
 | What happens when I click a fix? | `web/src/components/prepare/fix-button.tsx` → `web/src/app/api/datasets/[id]/steps/route.ts` → `addStep` in `web/src/lib/services/preparation.ts` |
 | Why can a bad recipe not break a dataset? | `web/src/lib/services/preparation.ts` → `saveSteps` |
-| How does undo work? | `web/src/lib/services/preparation.ts` → `undoLastStep` |
+| How does removing or undoing a step work? | `web/src/lib/services/preparation.ts` → `removeStep` (`undoLastStep`, used by the AI assistant, removes the step at the end) |
 | How are a chart's numbers computed? | `engine/pybi/charts.py` → `grouped_chart` (one `groupby`, or a `pivot_table` when split by colour) |
 | How do filters work? | `engine/pybi/charts.py` → `apply_filters` |
 | Why does one broken chart not break the dashboard? | `engine/pybi/charts.py` → `widget_data` |
@@ -89,6 +91,11 @@
 | What happens when a tool fails? | `web/src/mcp/result.ts` → `answer` |
 | Where does a request from the assistant arrive? | `web/src/app/api/mcp/route.ts` |
 | How do steps become a node graph? | `web/src/lib/pipeline/build-graph.ts` → `buildGraph` |
+| How does a branch work? | `web/src/lib/pipeline/steps.ts` → `pathTo` (the chain leading to a step), used by `engineInput` in `web/src/lib/services/datasets.ts` |
+| Who decides green or red? | `engine/pybi/steps.py` → `run_pipeline` (called by the `/pipeline` route) |
+| What happens when I draw a link? | `connect` in `web/src/components/pipeline/pipeline-canvas.tsx` → `connect` in `web/src/lib/services/preparation.ts` |
+| Where does the panel get its tables? | `web/src/components/pipeline/node-panel.tsx` → `/api/datasets/[id]/preview` → `previewNode` |
+| Where are node positions saved? | `savePositions` in `pipeline-canvas.tsx` → `saveLayout` in `preparation.ts` (the `layout` column of `Dataset`) |
 | How is a step removed from the middle? | `web/src/lib/services/preparation.ts` → `removeStep` |
 | What happens on upload? | `web/src/lib/services/datasets.ts` → `importDataset` |
 | How does the web app call Python? | `web/src/lib/engine/client.ts` → `profileFile` |
@@ -123,7 +130,8 @@
 | "Reword an explanation" | `engine/pybi/ml.py` or `forecast.py`: the sentence itself |
 | "Add an MCP tool" (e.g. delete a dataset) | `web/src/mcp/tools/datasets.ts`: one `server.registerTool(...)` calling `removeDataset`; update the count in `web/scripts/test-mcp.mjs` |
 | "Change what the assistant is told" | `web/src/mcp/server.ts`: `instructions`, or a tool's `description` |
-| "Add a node to the pipeline's last column" | `web/src/lib/pipeline/build-graph.ts`: add a line to `outputs` |
+| "Add a new kind of step" (e.g. keep the first N rows) | A function in `engine/pybi/steps.py` listed in `STEP_TYPES`, then its label, icon and form fields in `web/src/lib/pipeline/step-types.ts` |
+| "Change a node's colours or icon" | `web/src/components/pipeline/pipeline-node.tsx`: `STATUS_META`, `KIND_META` |
 | "Space the nodes differently" | Same file: `COLUMN_WIDTH`, `ROW_HEIGHT` |
 | "Change the accent colour" | `web/src/app/globals.css`: `--primary` (light and `.dark`) |
 | "Raise the 50 MB limit" | `web/src/lib/services/datasets.ts`: `MAX_SIZE_BYTES` |

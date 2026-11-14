@@ -506,3 +506,76 @@ hand-drawn connections, positions not saved.
 ### My verification
 
 - *To complete.*
+
+---
+
+## Entry 10 — The pipeline becomes the app (n8n-style editor)
+
+### Prompt
+
+> make just like n8n clicking a node opens parameters and shows input output of each node
+>
+> - you can draw connections by hand or branch
+> - Steps can be reordered or inserted in the middle.
+> - Node positions are saved.
+> - use icons for model preparation steps etc
+> - There is free-form step such as "rename a column".
+> - It is the app's main screen.
+> - colors like red when a step fails for some reason and green on success with what flowed from the nodes
+> - canva is bigger (most of the screen)
+
+(The list is the AI's own list of limits from entry 9, turned into requirements.)
+
+### Generated output
+
+| Area | Files | What it does |
+|---|---|---|
+| Engine: steps | `engine/pybi/steps.py` | Four free-form steps (`rename_column`, `filter_rows`, `sort_rows`, `replace_values`); `run_pipeline`, which runs a branching pipeline and reports ok / error / skipped per step instead of stopping |
+| Engine: API | `engine/api/main.py`, `engine/pybi/profiling.py` | `/pipeline` route: status and columns per step, and on request the input table, output table and issues of one node |
+| Tests | `engine/tests/test_preparation.py`, `web/scripts/test-pipeline.mjs` | 3 new engine tests (46 in total); a check of the tree logic on the web side |
+| Database | `web/prisma/schema.prisma`, migration `20261114190000_add_pipeline_links` | `Dataset.layout` (node positions); `stepId` on dashboards and models (the step they read). The migration links existing dashboards and models to the last step of their dataset |
+| Web: tree logic | `web/src/lib/pipeline/steps.ts` | `pathTo` (the chain of steps leading to a node), `endOf` (where things go when no step is named) |
+| Web: services and API | `web/src/lib/services/preparation.ts`, `datasets.ts`, `web/src/app/api/datasets/[id]/` | Add a step after a node or on a link, change its settings, draw a link, remove a step, save positions, preview a node. Dashboards, models, forecasts, exports and the quality report all work on a chosen step |
+| Web: step catalog | `web/src/lib/pipeline/step-types.ts` | Label, description, icon and form fields of each step type; the form in the panel is generated from it |
+| Web: canvas | `web/src/components/pipeline/` | Full-window canvas, nodes with icon and status, links with row counts and an insert button, the input / settings / output panel |
+| Web: pages | `web/src/app/datasets/[id]/` | The canvas is the dataset page. The quality report moved to `report/` and, like `predict/`, takes `?step=` |
+
+Removed: the step list and the "Undo last step" button of the old dataset page
+(any step can now be removed on the canvas). No new library.
+
+Design choices the AI made and explained:
+
+- A step reads from exactly one place, so the pipeline is a tree and the data at
+  any node is "the file plus the chain of steps before it". Branching therefore
+  needed no change to the engine routes that already existed. The price: two
+  branches cannot be merged.
+- On the canvas a failing step is saved and shown in red, as in n8n. Everywhere
+  else (one-click fixes, recipes, templates, the AI assistant) a step that cannot
+  run is still refused.
+- "Reordering" is done by redrawing links, not by a separate drag-to-reorder.
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| The "+" on a link could not be clicked: the row-count label covered the connection dot of the next node | Browser test (the click was intercepted) | Wider gap between columns |
+| In the panel, the output table covered the buttons under it | Browser test (same symptom) | The table's size is now set on its outer block |
+| At phone width the three parts of the panel overlapped | Screenshot | They stack and scroll as one page on small screens |
+| The canvas controls and minimap stayed white when the page was loaded in dark mode | Screenshot, then inspecting the page | The theme is applied once the page is live (the server cannot know it) |
+| Typing "0" to fill the gaps of a number column would have stored text | Reading its own code while writing the form | The engine converts the typed value to the column's kind; test added |
+
+### How the AI verified the results
+
+- `uv run pytest`: 46 passed. `node scripts/test-pipeline.mjs`: ok. Type check, ESLint, production build: no errors.
+- `node scripts/test-mcp.mjs`: full flow passed on the three examples.
+- Browser session on a test copy with a local database: see "Pipeline canvas" in the technical report (every action in that table was performed).
+- Not verified: the migration on the Neon database (it was applied to an empty local database; its "last step" expression was checked by a query), and the old step-numbered refusal message on `students.xlsx` was not replayed.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete (restart `./dev.sh` so the migration runs on my database, then open an existing dataset and check its dashboards still show the same numbers).*
+

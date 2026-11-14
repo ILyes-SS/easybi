@@ -18,7 +18,7 @@ on any dataset.
 | The engine is stateless and never touches the database | It can be tested alone, restarted at any time and scaled later. It receives a file plus instructions and returns results. |
 | The database stores metadata only | Dataset rows stay in the uploaded file. The database stays small and no table has to be created per dataset. |
 | Prepared data is never stored | It is always recomputed as *raw file + steps*. Undo is "drop the last step", replay is "same steps, new file", and the original file is never modified. |
-| Steps are plain data: `{id, type, params, inputs}` | They can be stored, replayed, sent by an AI assistant, and later drawn as a node pipeline (`inputs` already links each step to the one before). |
+| Steps are plain data: `{id, type, params, inputs}` | They can be stored, replayed, sent by an AI assistant, and drawn as a node pipeline. `inputs` names the step a step reads from, which is what lets the pipeline branch. |
 | The engine proposes the fixes | Each quality issue comes with its possible steps, the recommended one first. The interface only draws buttons, so a new kind of fix needs no interface code. |
 | A step is validated before it is saved | The web app runs the new list of steps through the engine first. A recipe that does not fit a file is refused with an explanation instead of breaking the dataset. |
 | Fill values are computed at run time | "Fill with the median" stores the method, not the number, so a replayed recipe uses the new file's median. |
@@ -49,8 +49,10 @@ on any dataset.
 | MCP tools return facts and sentences, not pictures | An assistant reads numbers and the engine's plain-language explanations, and gives the user links to the pages for the visuals. |
 | Tool errors are answers | A wrong id or an impossible step comes back as an explained error the assistant can relay or recover from. |
 | Stateless MCP endpoint, optional token | Each request is independent (simple, works on any hosting). `MCP_TOKEN` can lock the endpoint until real accounts exist. |
-| The pipeline view is drawn from data that already existed | Each step was stored from the start with its id and the ids of the steps it reads from. `buildGraph` turns those into nodes and links; no data model change was needed. |
-| Links are computed, not drawn by hand | The pipeline is a straight chain today (the engine runs steps in order), so letting users draw arbitrary links would promise branching that does not exist. |
+| The pipeline is a tree, and "the data at a step" is a chain | A step reads from exactly one place (another step or the file). So the data coming out of any node is the file plus the chain of steps leading to it (`pathTo`), and every existing engine route keeps receiving a straight list. Only the canvas needs the whole tree, through one new route (`/pipeline`). Merging two branches (a join) is not possible in this model. |
+| A failing step is saved, not refused, on the canvas | Like n8n: the node turns red with the engine's explanation, what comes after it turns grey, and other branches keep working. Refusing would make it impossible to add a step before filling in its settings. One-click fixes, recipes, templates and the AI assistant still use the strict mode, where a step that cannot run is refused. |
+| Dashboards and models name the step they read | `stepId` on each ("source" = the raw file). That is what a link to a dashboard node means, and why two dashboards can show two different preparations of the same file. |
+| The canvas never owns the truth | Every action is sent to the server, the engine re-runs the pipeline, and the page comes back with fresh nodes. Only positions are kept in the browser between two answers. |
 | A recipe is a copy of the steps | Editing a dataset after saving does not silently change a recipe other files rely on. |
 | Column roles, not column names | Every feature asks "which columns are dates / measures / categories?" instead of expecting specific names. This is what makes the app generic. |
 | One service layer in the web app | Pages, API routes and (later) the MCP server call the same functions in `web/src/lib/services`, so nothing is implemented twice. |
@@ -112,8 +114,8 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 | 1 | Data import (CSV, Excel, JSON; separators, encodings, date and number formats) | Done | `engine/pybi/io.py` |
 | 2 | Data quality report (types, missing, duplicates, outliers, unique counts) | Done | `engine/pybi/profiling.py`, `web/src/components/quality` |
 | 5 | Column understanding (date, measure, category, identifier, free text) | Done | `engine/pybi/roles.py` |
-| 3 | Data preparation: one-click fixes, steps with undo, saved recipes | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/components/prepare` |
-| 3+ | Pipeline view: the file, each step, and what is built on the data as connected nodes; add a step at the end, remove any step | Done (beyond the brief, which asked only for pipeline-ready storage) | `web/src/lib/pipeline/build-graph.ts`, `web/src/components/pipeline/` |
+| 3 | Data preparation: one-click fixes, free-form steps (rename, filter, sort, replace), removable steps, saved recipes | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/lib/pipeline/step-types.ts` |
+| 3+ | Pipeline canvas as the main screen of a dataset: click a node for its input, settings and output; add a step after any node or on a link; draw links by hand; branches; saved positions; green/red status with row counts | Done (beyond the brief, which asked only for pipeline-ready storage) | `web/src/components/pipeline/`, `web/src/lib/pipeline/`, `run_pipeline` in `engine/pybi/steps.py` |
 | 4 | Recipe replay: same preparation and same dashboard on a new file | Done | `replayDashboard` in `web/src/lib/services/dashboards.ts` |
 | 6 | Auto-dashboard: suggested KPIs and charts | Done | `engine/pybi/suggest.py` |
 | 7 | Chart builder: type (bar, line, area, pie, scatter, histogram), axes, grouping, aggregation, date grouping, colour; hover, zoom, click to filter | Done | `engine/pybi/charts.py`, `web/src/components/dashboard/widget-builder.tsx`, `web/src/components/charts` |
@@ -128,7 +130,7 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 
 ## 5. Evidence that it works on different datasets
 
-### Automated tests (`cd engine && uv run pytest`): 43 passed
+### Automated tests (`cd engine && uv run pytest`): 46 passed
 
 **Full flow** (`engine/tests/test_full_flow.py`), one test per domain, with no
 dataset-specific code except the file name: import, quality report, recommended
@@ -165,6 +167,9 @@ Preparation, on each of the three datasets:
 | Run every proposed fix (recommended and alternatives) | All run and produce a label |
 | Bad steps (unknown type, missing column, wrong parameters) | Refused with a clear message |
 | `/profile` with steps, `/export` as CSV and Excel | 1,215 → 1,200 rows on `sales.csv`; exported files re-read correctly, accents intact |
+| Free-form steps (rename, filter with every test, sort, replace, typed constants) | Correct rows and columns; a text value is compared as a number on a number column; bad settings give a clear message |
+| A pipeline with two branches, a failing step, a step listed before its parent and a step pointing to a deleted one | ok / error / skipped reported per step; only what follows the failing step is stopped |
+| `/pipeline` with preview | Per-step status and columns; input and output tables of the last step; issues with their fixes |
 
 Charts (7 tests): bar totals compared with a plain pandas `groupby` on `sales.csv`;
 monthly line in time order with 24 points; one series per machine on
@@ -243,12 +248,37 @@ were saved as a recipe and applied to a second upload of the file (same 5 steps,
 1,057 rows). Applying it to `students.xlsx` was refused with *Step 2 needs the
 column "Région", which this data does not have* and left that dataset unchanged.
 
-Pipeline view on `sales.csv`: three steps added from the "Add a step" node, the
-first one removed from the middle of the chain (the two others re-linked and
-renumbered), a node dragged, a dashboard created from the canvas and shown as a
-node afterwards. Checked in dark mode and at phone width.
+Pipeline canvas on the `sales.csv` example (browser session on a test copy, local
+database), after it became the main screen:
 
-- *Screenshot placeholder: pipeline view*
+| Action | Observed |
+|---|---|
+| Open the dataset | Full-window canvas: file, 5 steps and the dashboard, all green, row counts on the links (1,215 → 1,200) |
+| Click a step | Panel with the incoming table, the step's form filled with its saved settings, the outgoing table, the remaining issues with their fix buttons |
+| Change a setting, "Save and run" | Node title and output updated |
+| "+" on the first link, "Rename a column" | Node inserted, the following nodes moved right. Red ("missing some of its settings") and everything after it grey with "no data" on the links, until the form was filled; then all green and the new column name in the output |
+| Drag a link from the file to a later step | That step now reads the raw file (1,215 rows): a second branch |
+| Drag a link from a step to its own parent | Refused: "A step cannot read from a step that comes after it." |
+| Drag three nodes, reload | Same positions |
+| "Add a step after", "Keep some rows" (Région is Nord) | 216 rows out of that branch |
+| Drag a link from that step to the dashboard node | The dashboard's input became that branch; the dashboard opened without error |
+| Click a fix in a panel | A new step after that node, its panel opened |
+| × on a step in the middle | Removed, the next step re-linked, everything still green |
+| Quality report, Predict, CSV from a node's panel | Report of 216 rows; the renamed column offered as a prediction target; a CSV of 216 rows |
+| Train a model from the other branch | Model node attached to that branch |
+| Save as recipe, apply it | Applied (branches included) |
+| Rename a column that a later step needs | That step red with *This step needs the column "Région", which this data does not have*, its branch and the dashboard grey, the other branch and the model still green |
+
+Also checked in dark mode and at phone width (the panel stacks its three parts).
+Three bugs were found and fixed during this session: link labels covering the
+connection dots, the output table covering the panel's buttons, and the canvas
+staying light when the page was loaded in dark mode.
+
+Since this change, a refused recipe is explained with *This step needs the
+column...* instead of *Step 2 needs the column...*.
+
+- *Screenshot placeholder: pipeline canvas with two branches, and with a failing step in red*
+- *Screenshot placeholder: node panel (input, settings, output)*
 - *Screenshot placeholder: `sales.csv` before fixes (5 issues with fix buttons)*
 - *Screenshot placeholder: `sales.csv` after fixes (step list, no issues)*
 
@@ -270,8 +300,12 @@ These are the simplifications made on purpose, each findable in the code by sear
 - Encoding detection tries UTF-8 then Windows-1252 only.
 - Date detection covers numeric dates and "31 Jan 2024"-style dates.
 - Column roles are heuristics; a manual override is not available yet.
-- In the pipeline view any step can be removed (the engine re-runs the others and refuses if one no longer works); the classic view undoes the last step. Steps cannot be reordered or inserted in the middle, the pipeline cannot branch, and node positions are not saved.
-- Fixes exist for the issues the report detects (duplicates, missing values, outliers, empty or constant columns). There is no free-form step such as "rename a column" yet.
+- The pipeline is a tree: a step reads from one place, so two branches cannot be merged (no join). To reorder steps, links are redrawn; there is no drag-to-reorder. A link cannot be deleted, only replaced by drawing another one.
+- A step added from the canvas is saved before it is configured, so what follows it (dashboards included) has no data until its settings are filled in.
+- A model keeps the data it was trained on: to use another branch, a new model is trained from there.
+- Nodes added outside the canvas (by the AI assistant) are placed automatically and can overlap until they are dragged.
+- The whole pipeline is re-run on every change and every page load. Fine for files of a few MB; a cache would be needed beyond.
+- Free-form steps: rename a column, keep some rows, sort, replace a value, plus the fixes of the quality report. There is no formula step ("new column = a × b") and no change-type step yet.
 - After capping or removing outliers, the report may flag a few new, milder ones: the "normal range" is recomputed on the cleaned data.
 - Saved recipes cannot be renamed or deleted from the interface yet.
 - Charts show at most 20 categories (the largest), 8 coloured series and 2,000 scatter points; a pie groups everything after 7 slices as "Other".

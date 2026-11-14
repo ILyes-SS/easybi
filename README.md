@@ -4,9 +4,14 @@ A web application that lets a non-programmer explore a data file, check and fix
 its quality, build interactive dashboards and get simple predictions, inspired by
 BI tools such as Power BI. It works on any dataset without code changes.
 
+Each dataset opens as a pipeline of connected nodes, in the spirit of n8n: the
+file, the steps that clean it, and the dashboards and models built on it. Click
+a node to see what goes in, its settings and what comes out; nodes turn green
+when they ran and red, with the reason, when they failed.
+
 It covers the whole path: import a CSV, Excel or JSON file, read its quality
-report, fix issues in one click (with undo and reusable recipes),
-see the whole journey as a node pipeline, build or
+report, fix issues in one click or with free-form steps (rename, filter, sort,
+replace), branch the pipeline, save it as a reusable recipe, build or
 auto-generate dashboards with filters and a drag-and-drop layout, export them
 (HTML, PDF, CSV, Excel), train a prediction model explained in plain language,
 try "what if" scenarios, forecast a trend, and do all of it by talking to an AI
@@ -42,8 +47,9 @@ and prints a `postgres://...` URL to use as `DATABASE_URL`.
 ## Tests
 
 ```bash
-cd engine && uv run pytest               # 43 tests: every feature and the full flow on the three sample datasets (about 30 s)
+cd engine && uv run pytest               # 46 tests: every feature and the full flow on the three sample datasets (about 30 s)
 cd web && npx tsc --noEmit               # type check
+cd web && node scripts/test-pipeline.mjs # the pipeline's tree logic (no server needed)
 cd web && node scripts/test-mcp.mjs      # with the app running: the full flow through the MCP server
 ```
 

@@ -16,12 +16,13 @@ displays the result.
 | `src/lib/dashboard/` | Widget types, default charts and titles, grid placement, colour palette, HTML export |
 | `src/lib/ml/` | Types of the model report, predictions and forecasts |
 | `src/components/ml/` | Prediction wizard, model report, what-if simulator, forecast panel |
-| `src/lib/pipeline/` | `build-graph.ts` turns a dataset (steps, dashboards, models) into the nodes and links of the pipeline view |
-| `src/components/pipeline/` | The pipeline canvas (React Flow) and its node component |
+| `src/lib/pipeline/` | `steps.ts`: how steps hang together (the chain leading to a step, the end of the pipeline). `step-types.ts`: the catalog of step types with their icon and form. `build-graph.ts`: turns a dataset and the engine's run into the nodes and links of the canvas |
+| `src/components/pipeline/` | The pipeline canvas (React Flow), the main screen of a dataset: `pipeline-canvas.tsx` owns the server calls, `pipeline-node.tsx` and `flow-edge.tsx` draw nodes and links, `node-panel.tsx` is the input / settings / output panel |
 | `src/lib/templates.ts` | The ready-made examples offered on the home page |
 | `src/components/charts/` | `to-option.ts` turns a widget + numbers into an ECharts configuration; `chart.tsx` draws it |
 | `src/mcp/` | The MCP server: `server.ts` assembles it, `tools/` holds one file per group of tools, `result.ts` formats answers and errors |
 | `scripts/test-mcp.mjs` | End-to-end check of the MCP server against the running app |
+| `scripts/test-pipeline.mjs` | Check of the pipeline's tree logic (`src/lib/pipeline/steps.ts`), no server needed |
 | `src/lib/use-action.ts` | What every "change something" button does: call the API, show errors, refresh |
 
 Commands (from this folder): `npm run dev`, `npx tsc --noEmit`, `npx prisma migrate dev`.
