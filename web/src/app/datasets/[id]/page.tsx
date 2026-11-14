@@ -1,4 +1,4 @@
-import { ArrowLeft, BrainCircuit, Download, LayoutDashboard, TriangleAlert } from "lucide-react";
+import { ArrowLeft, BrainCircuit, Download, LayoutDashboard, TriangleAlert, Workflow } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -64,7 +64,11 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
           <p className="text-sm text-muted-foreground">{dataset.fileName}</p>
         </div>
         {/* Plain download links: the browser handles the file, no JavaScript needed. */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={`/datasets/${dataset.id}/pipeline`} className={buttonVariants({ size: "sm" })}>
+            <Workflow />
+            Pipeline view
+          </Link>
           <span className="text-sm text-muted-foreground">Download prepared data</span>
           <a href={`${exportUrl}csv`} download className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Download />
