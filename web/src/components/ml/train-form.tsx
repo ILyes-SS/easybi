@@ -2,7 +2,7 @@
 
 import { BrainCircuit, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { ColumnInfo } from "@/lib/dashboard/types";
@@ -18,11 +18,14 @@ export function TrainForm({ datasetId, columns }: { datasetId: string; columns: 
   const usable = columns.filter((column) => column.role === "measure" || column.role === "category");
   const [target, setTarget] = useState(usable[0]?.name ?? "");
   const [excluded, setExcluded] = useState<string[]>([]);
-  const [training, setTraining] = useState(false);
+  const [calling, setCalling] = useState(false);
+  // True while the model page is loading, so the button stays busy until we actually leave.
+  const [opening, startOpening] = useTransition();
+  const training = calling || opening;
   const candidates = usable.filter((column) => column.name !== target);
 
   async function train() {
-    setTraining(true);
+    setCalling(true);
     try {
       const features = candidates.map((column) => column.name).filter((name) => !excluded.includes(name));
       const response = await fetch("/api/models", {
@@ -32,10 +35,13 @@ export function TrainForm({ datasetId, columns }: { datasetId: string; columns: 
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
-      router.push(`/models/${body.id}`);
+      startOpening(() => router.push(`/models/${body.id}`));
     } catch (error) {
       toast.error("We could not train a model", { description: (error as Error).message });
-      setTraining(false);
+    } finally {
+      // Always reset: Next.js keeps this page's state alive after navigating away,
+      // so a leftover value would still say "Training…" when the user comes back.
+      setCalling(false);
     }
   }
 
