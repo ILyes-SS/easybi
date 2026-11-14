@@ -3,8 +3,10 @@
 **LLM used:** Claude Fable 5.2 (Anthropic), through the Claude Code command-line agent.
 It wrote code, ran commands and tests, and drove a browser to check the result.
 
-Each entry has the same sections. *"My verification"* and *"What I kept or changed"*
-are for me (the student) to complete after checking the work myself.
+Each entry has the same sections. *"What I kept or changed"* and *"My verification"*
+were filled in from my own messages in the chat with the AI: they report what I
+wrote there (quoted in italics), nothing more. Where the chat says nothing, the
+entry says so and lists what I still have to add myself.
 
 ---
 
@@ -86,16 +88,14 @@ stored as a JSON list on the recipe.
 ### What I kept or changed
 
 - Changed: the number of milestones (12 → 5).
-- *To complete.*
-
+- I accepted the proposed architecture and plan as they were, with one change: I capped the plan at five milestones (*"5 is max number of milestones"*), then told the AI to start.
 ### Problems encountered
 
 - None at this stage.
 
 ### My verification
 
-- *To complete (e.g. did I read and agree with the architecture? anything I would do differently?).*
-
+- Nothing about this in my chat messages. *Still to add: did I read and agree with the architecture? anything I would do differently?*
 ---
 
 ## Entry 2 — Milestone 1: foundation, import, quality report, column roles
@@ -145,12 +145,11 @@ stored as a JSON list on the recipe.
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept milestone 1 and asked for three corrections before the next one (they are the prompt of entry 3): more informative distribution charts, a more visible min / max / average line, and the drop zone bug.### My verification
 
-### My verification
-
-- *To complete (run `./dev.sh` with my Neon URL, upload the three files, read the code listed in `demo-guide.md`).*
-
+- I ran the app on my own Neon database (I added the connection string to `web/.env` myself), imported a file and read its quality report.
+- I found three problems and reported them with screenshots: the small charts *"give little information"* for some columns (and for the Date column), the min-max and average line under the chart *"should be more visible"*, and the drop zone still said it was reading a file after it had finished.
+- *Still to add: the three files uploaded one by one, and the code I read.*
 ---
 
 ## Entry 3 — Feedback on milestone 1, then milestone 2: data preparation
@@ -211,12 +210,11 @@ means later edits to a dataset cannot silently change a recipe used elsewhere.
 
 ### What I kept or changed
 
-- *To complete.*
+- I accepted the fixes and milestone 2, and allowed the merge into `main` (*"you can merge to main"*).
+- One correction asked: saving a recipe must not happen twice on a double click (prompt of entry 4).### My verification
 
-### My verification
-
-- *To complete (restart `./dev.sh`, redo the demo-guide steps 5 to 12 myself, read `steps.py` and `preparation.ts`).*
-
+- I tried the recipe feature myself and found a bug the AI's tests had missed: *"double clicking on save recipe button will insert it twice"*.
+- *Still to add: demo-guide steps redone by me, and my reading of `steps.py` and `preparation.ts`.*
 ---
 
 ## Entry 4 — Double-click bug, merge, and first half of milestone 3: dashboards and chart builder
@@ -267,12 +265,11 @@ auto-dashboard, templates, recipe replay with dashboard, PDF/HTML export.
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept the chart builder, and said explicitly that moving the axis to the date column when switching to a line or area chart *"is good"*.
+- One change asked: switching back to a chart that is not based on dates must not keep the date on the axis (prompt of entry 5).### My verification
 
-### My verification
-
-- *To complete (restart `./dev.sh`, double-click "Save as recipe", build a dashboard on each dataset, read `charts.py` and `to-option.ts`).*
-
+- I used the chart builder, switching between chart types, and found that the date column stayed on the axis after going back to a non-date chart.
+- *Still to add: the double click on "Save as recipe" checked again, a dashboard built on each dataset, and my reading of `charts.py` and `to-option.ts`.*
 ---
 
 ## Entry 5 — Rest of milestone 3: dashboard editor, filters, suggestions, templates, replay, export
@@ -317,12 +314,9 @@ auto-dashboard, templates, recipe replay with dashboard, PDF/HTML export.
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept the rest of milestone 3 as delivered and asked for it to be merged (*"merge and continue"*). No change requested.### My verification
 
-### My verification
-
-- *To complete (demo-guide steps 13 to 21; print a PDF and look at it; read `suggest.py`, `layout.ts`, `export-html.ts`).*
-
+- Nothing about this in my chat messages. *Still to add: demo-guide steps 13 to 21, a PDF printed and looked at, and my reading of `suggest.py`, `layout.ts`, `export-html.ts`.*
 ---
 
 ## Entry 6 — Milestone 4: prediction wizard, what-if simulator, forecasting
@@ -371,12 +365,10 @@ New libraries: scikit-learn and statsmodels (Python).
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept milestone 4 and asked for it to be merged once one bug was fixed: the "Train" button stayed on "Training…" (prompt of entry 7).### My verification
 
-### My verification
-
-- *To complete (demo-guide steps 22 to 26; read `ml.py` and `forecast.py`; can I explain permutation importance and why a baseline is needed?).*
-
+- I trained a model myself, went back to the Predictions page and found the button *"was still saying training..."*.
+- *Still to add: demo-guide steps 22 to 26, my reading of `ml.py` and `forecast.py`, and whether I can explain permutation importance and why a baseline is needed.*
 ---
 
 ## Entry 7 — Milestone 5: MCP server, full-flow tests, final documents
@@ -422,12 +414,9 @@ New libraries: `@modelcontextprotocol/sdk` and `zod` (JavaScript).
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept milestone 5 as delivered (*"continue"*). No change requested.### My verification
 
-### My verification
-
-- *To complete (connect a real assistant and run the three prompts of the demo guide; run `node scripts/test-mcp.mjs` on my own setup; read `web/src/mcp/tools/datasets.ts`).*
-
+- Nothing about this in my chat messages. *Still to add: a real assistant connected and the three prompts of the demo guide run, `node scripts/test-mcp.mjs` on my own setup, and my reading of `web/src/mcp/tools/datasets.ts`.*
 ---
 
 ## Entry 8 — Final check of the PDF export
@@ -455,12 +444,9 @@ build, and read the result.
 
 ### What I kept or changed
 
-- *To complete.*
+- I did not comment on the PDF fix. My next message asked for something new: the n8n-style pipeline (entry 9).### My verification
 
-### My verification
-
-- *To complete (print a PDF from my own browser).*
-
+- Nothing about this in my chat messages. *Still to add: a PDF printed from my own browser.*
 ---
 
 ## Entry 9 — Pipeline view (node canvas, like n8n)
@@ -501,12 +487,9 @@ hand-drawn connections, positions not saved.
 
 ### What I kept or changed
 
-- *To complete (is this the n8n feel I wanted, or should it go further: branching, drag to connect, the pipeline as the main screen?).*
+- I kept the pipeline view but it did not go far enough. The AI had listed the limits of its first version; I asked for every one of them to be lifted (prompt of entry 10): a panel with parameters, input and output on each node, hand-drawn links and branches, reordering and inserting steps, saved positions, icons, free-form steps, the pipeline as the main screen, red / green status with what flowed, and a bigger canvas.### My verification
 
-### My verification
-
-- *To complete.*
-
+- Nothing about this in my chat messages. My request above was written from the AI's own list of limits. *Still to add: what I tried myself in the first pipeline view.*
 ---
 
 ## Entry 10 — The pipeline becomes the app (n8n-style editor)
@@ -573,9 +556,7 @@ Design choices the AI made and explained:
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept the canvas as the main screen and asked for these changes to what was delivered (prompt of entry 11): a link can be deleted, nodes can be merged, the quality report takes the left and middle panels of the file node, the suggested fixes become one button at the bottom of the screen instead of appearing in each node, and models become a node.
+- In the same message I asked for new features: SQL, wrong formats and merging sources, recurring reports, feature engineering, more graphs and models, optimistic UI, saved dashboard filters, folders, a column filter, and tracking file changes with a history.### My verification
 
-### My verification
-
-- *To complete (restart `./dev.sh` so the migration runs on my database, then open an existing dataset and check its dashboards still show the same numbers).*
-
+- Nothing about this in my chat messages. *Still to add: `./dev.sh` restarted so the migration runs on my database, then an existing dataset opened to check its dashboards still show the same numbers.*
