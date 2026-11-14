@@ -3,7 +3,7 @@ import { listModelsOfDataset } from "@/lib/db/models";
 import { type EngineInput, profileFile, runPipeline } from "@/lib/engine/client";
 import type { ColumnSummary, QualityReport, Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
-import { endOf, pathTo } from "@/lib/pipeline/steps";
+import { endOf, pathTo, SOURCE } from "@/lib/pipeline/steps";
 import { deleteStoredFile, readStoredFile, saveFile } from "@/lib/storage";
 
 const ALLOWED_EXTENSIONS = ["csv", "tsv", "txt", "xlsx", "xls", "json"];
@@ -72,6 +72,11 @@ export async function getDatasetReport(id: string, at?: string) {
   if (!dataset) return null;
   const report = await profileFile(await engineInput(dataset, at));
   return { dataset, report };
+}
+
+/** Run a dataset's whole pipeline (or `steps` in its place), branches included, and report how each step went. */
+export async function runDataset(dataset: Awaited<ReturnType<typeof requireDataset>>, steps = dataset.steps as Step[]) {
+  return runPipeline({ ...(await engineInput(dataset, SOURCE)), steps });
 }
 
 /** What goes in and out of one node of a dataset's pipeline, and how its step went (null for the file). */

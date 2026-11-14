@@ -6,10 +6,11 @@ import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { StateMessage } from "@/components/state-message";
 import { Skeleton } from "@/components/ui/skeleton";
 import { withLayouts } from "@/lib/dashboard/layout";
-import type { ColumnInfo, Widget } from "@/lib/dashboard/types";
+import type { Widget } from "@/lib/dashboard/types";
 import { findDashboard } from "@/lib/db/dashboards";
 import { UserError } from "@/lib/errors";
 import { computeDashboard } from "@/lib/services/dashboards";
+import { columnsAt } from "@/lib/services/datasets";
 
 /** Dashboard page: the charts and indicators built on one dataset. */
 export default function DashboardPage({ params }: PageProps<"/dashboards/[id]">) {
@@ -26,9 +27,10 @@ async function Dashboard({ params }: { params: Promise<{ id: string }> }) {
   if (!dashboard) notFound();
   const widgets = withLayouts(dashboard.widgets as Widget[]);
 
-  let data;
+  let data, columns;
   try {
-    data = await computeDashboard(id, widgets, []);
+    // The columns offered in the chart builder are those of the step this dashboard reads.
+    [data, columns] = await Promise.all([computeDashboard(id, widgets, []), columnsAt(dashboard.dataset, dashboard.stepId)]);
   } catch (error) {
     if (!(error instanceof UserError)) throw error;
     return (
@@ -54,7 +56,7 @@ async function Dashboard({ params }: { params: Promise<{ id: string }> }) {
         initialName={dashboard.name}
         initialWidgets={widgets}
         initialData={data}
-        columns={dashboard.dataset.columns as ColumnInfo[]}
+        columns={columns}
       />
     </div>
   );

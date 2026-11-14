@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/lib/use-action";
 
-/** Creates an empty dashboard on a dataset and opens it. */
-export function NewDashboardButton({ datasetId }: { datasetId: string }) {
+/** Creates an empty dashboard on a dataset (reading from `stepId`, by default the end of the pipeline) and opens it. */
+export function NewDashboardButton({ datasetId, stepId }: { datasetId: string; stepId?: string }) {
   const router = useRouter();
   const { run, pending } = useAction();
 
   async function create() {
-    const response = await run("/api/dashboards", "POST", { datasetId });
+    const response = await run("/api/dashboards", "POST", { datasetId, stepId });
     if (response) router.push(`/dashboards/${(await response.json()).id}`);
   }
 

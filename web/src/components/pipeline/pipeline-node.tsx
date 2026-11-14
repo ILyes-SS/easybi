@@ -1,143 +1,98 @@
 "use client";
 
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { BrainCircuit, Download, FileSpreadsheet, LayoutDashboard, LoaderCircle, Plus, TrendingUp, X } from "lucide-react";
-import Link from "next/link";
-import { createContext, useContext } from "react";
-import { NewDashboardButton } from "@/components/dashboard/new-dashboard-button";
+import { BrainCircuit, CircleAlert, CircleCheck, CircleSlash, FileSpreadsheet, LayoutDashboard, LoaderCircle, type LucideIcon, Plus, Settings2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import type { PipelineNode } from "@/lib/pipeline/build-graph";
-import { useAction } from "@/lib/use-action";
+import type { NodeStatus, PipelineNode } from "@/lib/pipeline/build-graph";
+import { STEP_TYPES } from "@/lib/pipeline/step-types";
+import { AddStepMenu } from "./add-step-menu";
+import { usePipeline } from "./pipeline-context";
 
-/** The dataset the canvas belongs to, so nodes can call its API without it being copied into every node. */
-export const PipelineDataset = createContext("");
+/** How each status looks. The icon differs too, so the meaning never depends on colour alone. */
+export const STATUS_META: Record<NodeStatus, { icon: LucideIcon; label: string; text: string; card: string }> = {
+  ok: { icon: CircleCheck, label: "Ran successfully", text: "text-emerald-600 dark:text-emerald-400", card: "border-emerald-500/70" },
+  error: { icon: CircleAlert, label: "Failed", text: "text-red-600 dark:text-red-400", card: "border-red-500 bg-red-50 dark:bg-red-950/40" },
+  skipped: { icon: CircleSlash, label: "Did not run", text: "text-muted-foreground", card: "border-dashed opacity-80" },
+};
 
-const OUTPUT_ICONS = { dashboard: LayoutDashboard, model: BrainCircuit, predict: TrendingUp, export: Download };
-const cardClass = "w-60 rounded-xl border bg-card p-3 text-sm shadow-sm";
+/** Icon and tint of the kinds of node that are not steps (steps take the icon of their type). */
+const KIND_META = {
+  source: { icon: FileSpreadsheet, tint: "bg-foreground/10 text-foreground" },
+  dashboard: { icon: LayoutDashboard, tint: "bg-violet-500/15 text-violet-600 dark:text-violet-400" },
+  model: { icon: BrainCircuit, tint: "bg-sky-500/15 text-sky-600 dark:text-sky-400" },
+};
+
 // React Flow drags a node when it is grabbed anywhere; "nodrag" marks the parts that must stay clickable.
 const clickable = "nodrag nopan";
+// A click on a button inside a node must not also open the node's panel.
+const stop = (event: React.MouseEvent) => event.stopPropagation();
 
-/** The icon, title and second line shared by most nodes. */
-function NodeBody(props: { icon: React.ReactNode; title: string; subtitle: string }) {
+/** A node of the pipeline canvas. Clicking it opens its panel (handled by the canvas). */
+export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
+  const { addStep, removeStep, pending } = usePipeline();
+  const status = STATUS_META[data.status];
+  const StatusIcon = status.icon;
+  const Icon = data.kind === "step" ? (STEP_TYPES[data.type]?.icon ?? Settings2) : KIND_META[data.kind].icon;
+  const tint = data.kind === "step" ? "bg-primary/10 text-primary" : KIND_META[data.kind].tint;
+  // The file and the steps produce data, so other nodes can read from them.
+  const producesData = data.kind === "source" || data.kind === "step";
+
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">{props.icon}</span>
-      <div className="min-w-0">
-        {/* Up to two lines: step names such as 'Fill missing values in "Région"' are long. */}
-        <p className="line-clamp-2 leading-snug font-medium" title={props.title}>
-          {props.title}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">{props.subtitle}</p>
+    <div className={`group relative w-64 cursor-pointer rounded-xl border-2 bg-card p-3 text-sm shadow-sm transition-shadow hover:shadow-md ${status.card}`}>
+      {/* The dots where links attach: left = what comes in, right = what goes out. A model keeps the data it was trained on. */}
+      {data.kind !== "source" && <Handle type="target" position={Position.Left} isConnectable={data.kind !== "model"} className="!size-3" />}
+      {producesData && <Handle type="source" position={Position.Right} className="!size-3" />}
+
+      <div className="flex items-start gap-2.5">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${tint}`}>
+          <Icon className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          {/* Up to two lines: step names such as 'Fill missing values in "Région"' are long. */}
+          <p className="line-clamp-2 leading-snug font-medium" title={data.title}>
+            {data.title}
+          </p>
+          {data.error ? (
+            <p className={`line-clamp-3 text-xs ${status.text}`} title={data.error}>
+              {data.error}
+            </p>
+          ) : (
+            <p className="truncate text-xs text-muted-foreground">{data.subtitle}</p>
+          )}
+        </div>
+        <StatusIcon className={`size-4 shrink-0 ${status.text}`} aria-label={status.label} />
       </div>
-    </div>
-  );
-}
 
-/** A node of the pipeline canvas. `data.kind` decides what it shows and does. */
-export function PipelineNodeView({ data }: NodeProps<PipelineNode>) {
-  const datasetId = useContext(PipelineDataset);
-  const { run, pending } = useAction();
-  const stepsUrl = `/api/datasets/${datasetId}/steps`;
-  // Small dots where links attach: on the left for what comes in, on the right for what goes out.
-  const input = <Handle type="target" position={Position.Left} isConnectable={false} />;
-  const output = <Handle type="source" position={Position.Right} isConnectable={false} />;
-
-  if (data.kind === "source") {
-    return (
-      <div className={cardClass}>
-        <NodeBody icon={<FileSpreadsheet className="size-4" />} title={data.title} subtitle={`Your file · ${data.subtitle}`} />
-        {output}
-      </div>
-    );
-  }
-
-  if (data.kind === "step") {
-    return (
-      <div className={`group relative ${cardClass}`}>
-        {input}
-        <NodeBody icon={<span className="text-sm font-semibold">{data.number}</span>} title={data.title} subtitle={data.subtitle} />
+      {data.kind === "step" && (
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label={`Remove step ${data.number}: ${data.title}`}
+          aria-label={`Remove the step: ${data.title}`}
           disabled={pending}
-          onClick={() => run(`${stepsUrl}?stepId=${data.stepId}`, "DELETE")}
-          className={`${clickable} absolute -top-2.5 -right-2.5 rounded-full bg-card opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100`}
+          onClick={(event) => {
+            stop(event);
+            removeStep(id);
+          }}
+          className={`${clickable} absolute -top-3 -right-3 rounded-full bg-card opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100`}
         >
           {pending ? <LoaderCircle className="animate-spin" /> : <X />}
         </Button>
-        {output}
-      </div>
-    );
-  }
-
-  if (data.kind === "add") {
-    return (
-      <div className="w-60">
-        {input}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<Button variant="outline" disabled={pending || data.suggestions.length === 0} className={`${clickable} h-auto w-full justify-start gap-2.5 rounded-xl border-dashed p-3`} />}
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-              {pending ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />}
-            </span>
-            <span className="text-left">
-              <span className="block font-medium">Add a step</span>
-              <span className="block text-xs font-normal text-muted-foreground">
-                {data.suggestions.length ? `${data.suggestions.length} issues can be fixed` : "No issue left to fix"}
-              </span>
-            </span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="max-h-80 w-80">
-            {data.suggestions.map((suggestion) => (
-              <DropdownMenuGroup key={suggestion.issue}>
-                <DropdownMenuLabel className="whitespace-normal">{suggestion.issue}</DropdownMenuLabel>
-                {suggestion.fixes.map((fix) => (
-                  <DropdownMenuItem key={fix.label} onClick={() => run(stepsUrl, "POST", fix.step)}>
-                    {fix.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    );
-  }
-
-  if (data.kind === "new-dashboard") {
-    return (
-      <div className={`flex w-60 justify-start ${clickable}`}>
-        {input}
-        <NewDashboardButton datasetId={datasetId} />
-      </div>
-    );
-  }
-
-  const Icon = OUTPUT_ICONS[data.icon];
-  const body = <NodeBody icon={<Icon className="size-4" />} title={data.title} subtitle={data.subtitle} />;
-  const linkClass = `${clickable} block ${cardClass} transition-colors hover:border-primary`;
-  return (
-    <>
-      {input}
-      {data.download ? (
-        <a href={data.href} download className={linkClass}>
-          {body}
-        </a>
-      ) : (
-        <Link href={data.href} className={linkClass}>
-          {body}
-        </Link>
       )}
-    </>
+
+      {producesData && (
+        // Sits just under the node. The padding bridges the gap, so the mouse can reach it without leaving the node.
+        <div className={`${clickable} absolute top-full left-1/2 -translate-x-1/2 pt-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100`} onClick={stop}>
+          <AddStepMenu
+            onPick={(type) => addStep(type, id)}
+            trigger={
+              <Button variant="outline" size="xs" disabled={pending} className="rounded-full bg-card shadow-sm">
+                <Plus />
+                Add a step after
+              </Button>
+            }
+          />
+        </div>
+      )}
+    </div>
   );
 }

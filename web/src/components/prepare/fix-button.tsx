@@ -9,11 +9,13 @@ import { useAction } from "@/lib/use-action";
 /**
  * One-click fix for a quality issue. The main button applies the recommended
  * fix; the arrow next to it lists the alternatives when there are any.
+ * The fix becomes a new step reading from the step `after`. The pipeline
+ * canvas passes `onApply` instead, to add the step itself (and place its node).
  */
-export function FixButton({ datasetId, fixes }: { datasetId: string; fixes: Fix[] }) {
+export function FixButton({ datasetId, fixes, after, onApply }: { datasetId: string; fixes: Fix[]; after?: string; onApply?: (fix: Fix) => void }) {
   const { run, pending } = useAction();
   const [recommended, ...alternatives] = fixes;
-  const apply = (fix: Fix) => run(`/api/datasets/${datasetId}/steps`, "POST", fix.step);
+  const apply = (fix: Fix) => (onApply ? onApply(fix) : run(`/api/datasets/${datasetId}/steps`, "POST", { ...fix.step, after, strict: true }));
 
   return (
     <div className="flex shrink-0">

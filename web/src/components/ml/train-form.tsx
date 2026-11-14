@@ -11,8 +11,9 @@ import type { ColumnInfo } from "@/lib/dashboard/types";
  * The prediction wizard. The user only chooses what to predict; the engine
  * decides the kind of model. The columns to learn from can be adjusted, which
  * matters when one of them is the answer in disguise.
+ * @param stepId the step of the pipeline whose output the model learns from.
  */
-export function TrainForm({ datasetId, columns }: { datasetId: string; columns: ColumnInfo[] }) {
+export function TrainForm({ datasetId, stepId, columns }: { datasetId: string; stepId: string; columns: ColumnInfo[] }) {
   const router = useRouter();
   // Only measures and categories can be predicted or learned from (the engine applies the same rule).
   const usable = columns.filter((column) => column.role === "measure" || column.role === "category");
@@ -31,7 +32,7 @@ export function TrainForm({ datasetId, columns }: { datasetId: string; columns: 
       const response = await fetch("/api/models", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ datasetId, target, features }),
+        body: JSON.stringify({ datasetId, stepId, target, features }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);

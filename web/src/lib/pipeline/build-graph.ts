@@ -1,86 +1,138 @@
 import type { Edge, Node } from "@xyflow/react";
-import type { Fix, Issue, Step, StepLogEntry } from "@/lib/engine/types";
+import type { ColumnSummary, PipelineRun, Step, StepParams } from "@/lib/engine/types";
 import { formatNumber } from "@/lib/format";
+import { type Layout, parentOf, SOURCE } from "./steps";
+import { STEP_TYPES } from "./step-types";
+
+/** "ok": ran (green). "error": failed (red). "skipped": could not run because of something before it (grey). */
+export type NodeStatus = "ok" | "error" | "skipped";
 
 /** What a node of the pipeline shows. One React component draws all four kinds. */
-export type PipelineNodeData =
-  | { kind: "source"; title: string; subtitle: string }
-  | { kind: "step"; stepId: string; number: number; title: string; subtitle: string }
-  | { kind: "add"; suggestions: { issue: string; fixes: Fix[] }[] }
-  | { kind: "output"; icon: "dashboard" | "model" | "predict" | "export"; title: string; subtitle: string; href: string; download?: boolean }
-  | { kind: "new-dashboard" };
+export type PipelineNodeData = {
+  title: string;
+  subtitle: string;
+  status: NodeStatus;
+  /** Why the node is red or grey. */
+  error?: string;
+  /** The step whose output this node shows in its panel: itself for the file and the steps, the step it reads for the others. */
+  at: string;
+} & (
+  | { kind: "source"; columns: ColumnSummary[] }
+  | { kind: "step"; type: string; params: StepParams; reads: string; columns?: ColumnSummary[] }
+  | { kind: "dashboard" | "model"; href: string }
+);
 export type PipelineNode = Node<PipelineNodeData>;
 
+/** What a link shows: how many rows flow through it, and whether a step can be inserted on it. */
+export type FlowEdgeData = { rows: number | null; insertable: boolean };
+export type FlowEdge = Edge<FlowEdgeData>;
+
 export type PipelineInput = {
-  datasetId: string;
   fileName: string;
-  /** Rows in the raw file, before any step. */
-  sourceRows: number;
   steps: Step[];
-  /** What each step did, in the same order as `steps`. */
-  stepLog: StepLogEntry[];
-  issues: Issue[];
-  dashboards: { id: string; name: string }[];
-  models: { id: string; name: string }[];
+  /** How the engine's run of the whole pipeline went. */
+  run: PipelineRun;
+  /** Saved node positions. */
+  layout: Layout;
+  dashboards: { id: string; name: string; stepId: string }[];
+  models: { id: string; name: string; stepId: string }[];
 };
 
-const COLUMN_WIDTH = 290;
-const ROW_HEIGHT = 96;
+// Nodes are 256px wide: the rest of a column is the room a link needs for its row count and its "+".
+export const COLUMN_WIDTH = 400;
+export const ROW_HEIGHT = 120;
+
+const rowsText = (rows: number) => `${formatNumber(rows)} rows`;
 
 /**
- * Turn a dataset into the nodes and links of its pipeline, read left to right:
+ * Turn a dataset into the nodes and links of its pipeline:
  *
- *   file -> step 1 -> step 2 -> ... -> [ add a step | dashboards | models | downloads ]
+ *   file -> step -> step -> dashboard
+ *              \-> step -> model
  *
- * The links between steps come from each step's `inputs` (the ids of the steps
- * it reads from), the field that was stored from the start for this purpose.
- * Everything in the last column reads the prepared data, i.e. the last step.
+ * Links come from each step's `inputs` and from the `stepId` of dashboards
+ * and models. Colours and row counts come from the engine's run.
  */
-export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges: Edge[] } {
-  const { datasetId, steps } = input;
-  const nodes: PipelineNode[] = [
-    { id: "source", type: "pipeline", position: { x: 0, y: 0 }, data: { kind: "source", title: input.fileName, subtitle: `${formatNumber(input.sourceRows)} rows` } },
-  ];
-  const edges: Edge[] = [];
+export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges: FlowEdge[] } {
+  const { run } = input;
+  const data = new Map<string, PipelineNodeData>();
+  const reads = new Map<string, string>(); // node id -> the node it reads from
+  const rowsOut = new Map<string, number>([[SOURCE, run.source.rows]]); // only for nodes that produced data
 
-  steps.forEach((step, index) => {
-    const log = input.stepLog[index];
-    const removed = log ? log.rowsBefore - log.rowsAfter : 0;
-    nodes.push({
-      id: step.id,
-      type: "pipeline",
-      position: { x: (index + 1) * COLUMN_WIDTH, y: 0 },
-      data: {
-        kind: "step",
-        stepId: step.id,
-        number: index + 1,
-        title: log?.label ?? step.type,
-        subtitle: removed > 0 ? `${formatNumber(removed)} rows removed` : "values changed",
-      },
+  data.set(SOURCE, { kind: "source", at: SOURCE, title: input.fileName, subtitle: rowsText(run.source.rows), status: "ok", columns: run.source.columns });
+
+  input.steps.forEach((step, index) => {
+    const result = run.steps[index];
+    const ok = result.status === "ok";
+    if (ok) rowsOut.set(step.id, result.rowsAfter!);
+    const removed = (result.rowsBefore ?? 0) - (result.rowsAfter ?? 0);
+    reads.set(step.id, parentOf(step));
+    data.set(step.id, {
+      kind: "step",
+      at: step.id,
+      type: step.type,
+      params: step.params,
+      reads: parentOf(step),
+      columns: result.columns,
+      title: result.label ?? STEP_TYPES[step.type]?.label ?? step.type,
+      subtitle: !ok ? "" : removed > 0 ? `${formatNumber(removed)} rows removed` : rowsText(result.rowsAfter!),
+      status: result.status,
+      error: result.error ?? undefined,
     });
-    // No inputs means the step reads the raw file.
-    for (const from of step.inputs.length ? step.inputs : ["source"]) edges.push({ id: `${from}-${step.id}`, source: from, target: step.id });
   });
 
-  // The last column: what can be done next with the prepared data.
-  const last = steps.at(-1)?.id ?? "source";
-  const exportUrl = `/api/datasets/${datasetId}/export?format=`;
-  const outputs: PipelineNode["data"][] = [
-    { kind: "add", suggestions: input.issues.map((issue) => ({ issue: issue.message, fixes: issue.fixes })) },
-    ...input.dashboards.map((dashboard) => ({ kind: "output" as const, icon: "dashboard" as const, title: dashboard.name, subtitle: "Dashboard", href: `/dashboards/${dashboard.id}` })),
-    { kind: "new-dashboard" },
-    ...input.models.map((model) => ({ kind: "output" as const, icon: "model" as const, title: model.name, subtitle: "Prediction model", href: `/models/${model.id}` })),
-    { kind: "output", icon: "predict", title: "Predict or forecast", subtitle: "Train a model, forecast a trend", href: `/datasets/${datasetId}/predict` },
-    { kind: "output", icon: "export", title: "Download CSV", subtitle: "Prepared data", href: `${exportUrl}csv`, download: true },
-    { kind: "output", icon: "export", title: "Download Excel", subtitle: "Prepared data", href: `${exportUrl}xlsx`, download: true },
+  // Dashboards and models hang from the step they read. They are fine as long as that step produced data.
+  const readers = [
+    ...input.dashboards.map((dashboard) => ({ ...dashboard, kind: "dashboard" as const, href: `/dashboards/${dashboard.id}`, subtitle: "Dashboard" })),
+    ...input.models.map((model) => ({ ...model, kind: "model" as const, href: `/models/${model.id}`, subtitle: "Prediction model" })),
   ];
-  const x = (steps.length + 1) * COLUMN_WIDTH;
-  const top = (-(outputs.length - 1) * ROW_HEIGHT) / 2; // centre the column on the chain
-  outputs.forEach((data, index) => {
-    const id = `output-${index}`;
-    nodes.push({ id, type: "pipeline", position: { x, y: top + index * ROW_HEIGHT }, data });
-    // The "add a step" link is dashed: it is a possibility, not something that exists yet.
-    edges.push({ id: `${last}-${id}`, source: last, target: id, animated: data.kind === "add", style: data.kind === "add" ? { strokeWidth: 2, strokeDasharray: "6 4" } : undefined });
-  });
+  for (const reader of readers) {
+    const id = `${reader.kind}:${reader.id}`;
+    const connected = data.has(reader.stepId);
+    if (connected) reads.set(id, reader.stepId);
+    data.set(id, {
+      kind: reader.kind,
+      at: reader.stepId,
+      href: reader.href,
+      title: reader.name,
+      subtitle: reader.subtitle,
+      status: rowsOut.has(reader.stepId) ? "ok" : "skipped",
+      error: rowsOut.has(reader.stepId) ? undefined : connected ? "The step it reads from did not run." : "Not connected: drag a link from a step to this node.",
+    });
+  }
+
+  // Positions: where the user left the node, otherwise one column to the right
+  // of what it reads from, below its siblings.
+  // ponytail: this fallback does not look for free space, so branches added
+  // outside the canvas (by the assistant) can overlap until they are dragged.
+  const children = new Map<string, string[]>();
+  for (const [id, parent] of reads) children.set(parent, [...(children.get(parent) ?? []), id]);
+  const placed = new Map<string, { x: number; y: number }>();
+  let unconnected = 0;
+  function place(id: string): { x: number; y: number } {
+    const known = placed.get(id) ?? input.layout[id];
+    if (known) return known;
+    const parent = reads.get(id);
+    placed.set(id, { x: 0, y: 0 }); // set before looking at the parent, so a loop in the data cannot recurse forever
+    let position = { x: 0, y: 0 };
+    if (id !== SOURCE && (parent === undefined || !data.has(parent))) position = { x: 0, y: ++unconnected * ROW_HEIGHT + 60 };
+    else if (parent !== undefined) {
+      const from = place(parent);
+      position = { x: from.x + COLUMN_WIDTH, y: from.y + children.get(parent)!.indexOf(id) * ROW_HEIGHT };
+    }
+    placed.set(id, position);
+    return position;
+  }
+
+  const nodes: PipelineNode[] = [...data].map(([id, nodeData]) => ({ id, type: "pipeline", position: place(id), data: nodeData }));
+  const edges: FlowEdge[] = [...reads]
+    .filter(([, parent]) => data.has(parent))
+    .map(([id, parent]) => ({
+      id: `${parent}->${id}`,
+      source: parent,
+      target: id,
+      type: "flow",
+      data: { rows: rowsOut.get(parent) ?? null, insertable: data.get(id)!.kind !== "model" },
+    }));
   return { nodes, edges };
 }

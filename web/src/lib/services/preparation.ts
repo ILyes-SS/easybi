@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { findDashboard, moveReaders, updateDashboard } from "@/lib/db/dashboards";
 import { updateDataset } from "@/lib/db/datasets";
 import { createRecipe, findRecipe } from "@/lib/db/recipes";
-import { exportFile, runPipeline } from "@/lib/engine/client";
+import { exportFile } from "@/lib/engine/client";
 import type { Step, StepParams } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
 import { endOf, type Layout, parentOf, pathTo, SOURCE } from "@/lib/pipeline/steps";
-import { engineInput, requireDataset } from "./datasets";
+import { engineInput, requireDataset, runDataset } from "./datasets";
 
 type Dataset = Awaited<ReturnType<typeof requireDataset>>;
 
@@ -22,7 +22,7 @@ const DASHBOARD = "dashboard:";
  * can be fixed there.
  */
 export async function saveSteps(dataset: Dataset, steps: Step[], strict = false) {
-  const run = await runPipeline({ ...(await engineInput(dataset, SOURCE)), steps });
+  const run = await runDataset(dataset, steps);
   const failed = run.steps.find((result) => result.status !== "ok");
   if (strict && failed) throw new UserError(failed.error ?? "One of the steps could not run.");
 

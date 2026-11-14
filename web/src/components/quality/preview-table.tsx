@@ -1,17 +1,21 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ROLE_META } from "@/lib/column-meta";
-import type { QualityReport } from "@/lib/engine/types";
+import type { CellValue, ColumnSummary } from "@/lib/engine/types";
 import { formatCell, formatNumber } from "@/lib/format";
 
-/** The first rows of the data, as the engine understood them. */
-export function PreviewTable({ report }: { report: QualityReport }) {
+/**
+ * The first rows of a table, as the engine understood them.
+ * @param total how many rows the whole table has.
+ * @param className sizing of the whole block; the table scrolls inside it (by default it is at most 30rem tall).
+ */
+export function PreviewTable({ columns, rows, total, className = "max-h-[30rem]" }: { columns: ColumnSummary[]; rows: Record<string, CellValue>[]; total: number; className?: string }) {
   return (
-    <div className="space-y-2">
-      <div className="max-h-[28rem] overflow-auto rounded-xl border bg-card">
+    <div className={`flex min-h-0 flex-col gap-2 ${className}`}>
+      <div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card">
         <Table>
           <TableHeader className="sticky top-0 bg-card shadow-[0_1px_0_var(--border)]">
             <TableRow>
-              {report.columns.map((column) => {
+              {columns.map((column) => {
                 const Icon = ROLE_META[column.role].icon;
                 return (
                   <TableHead key={column.name} className={column.type === "number" ? "text-right" : ""}>
@@ -23,9 +27,9 @@ export function PreviewTable({ report }: { report: QualityReport }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {report.preview.map((row, index) => (
+            {rows.map((row, index) => (
               <TableRow key={index}>
-                {report.columns.map((column) => {
+                {columns.map((column) => {
                   const value = row[column.name] ?? null;
                   return (
                     <TableCell key={column.name} className={column.type === "number" ? "text-right tabular-nums" : ""}>
@@ -39,7 +43,7 @@ export function PreviewTable({ report }: { report: QualityReport }) {
         </Table>
       </div>
       <p className="text-xs text-muted-foreground">
-        Showing the first {report.preview.length} of {formatNumber(report.rows)} rows.
+        Showing the first {rows.length} of {formatNumber(total)} rows, {columns.length} columns.
       </p>
     </div>
   );

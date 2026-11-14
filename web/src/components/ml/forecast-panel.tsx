@@ -17,8 +17,8 @@ function ForecastChart({ result }: { result: ForecastResult }) {
   return <EChart build={build} label="Forecast" />;
 }
 
-/** Forecast a measure over time: pick the date, the measure and total or average, and read the result. */
-export function ForecastPanel({ datasetId, columns }: { datasetId: string; columns: ColumnInfo[] }) {
+/** Forecast a measure over time, on the data coming out of the step `stepId`: pick the date, the measure and total or average, and read the result. */
+export function ForecastPanel({ datasetId, stepId, columns }: { datasetId: string; stepId: string; columns: ColumnInfo[] }) {
   const dates = columns.filter((column) => column.type === "date");
   const values = measures(columns);
   const [date, setDate] = useState(dates[0]?.name ?? "");
@@ -33,7 +33,7 @@ export function ForecastPanel({ datasetId, columns }: { datasetId: string; colum
       const response = await fetch(`/api/datasets/${datasetId}/forecast`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, value, agg }),
+        body: JSON.stringify({ date, value, agg, stepId }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
