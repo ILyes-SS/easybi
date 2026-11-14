@@ -1,7 +1,6 @@
 # PyBI Studio — Technical report
 
-> Living document: completed after each milestone. Sections marked *(planned)* describe
-> work that is not implemented yet.
+> All fifteen features of the brief are implemented. Screenshot placeholders are left for me to fill in.
 
 ## 1. The problem
 
@@ -46,6 +45,10 @@ on any dataset.
 | The trained model is a file; the engine stays stateless | The engine returns the model, the web app stores it and sends it back for each what-if prediction. |
 | Dates are not used as model inputs | A model cannot be asked "what if" about a date it never saw. Time is handled by the separate forecast. |
 | Forecast with exponential smoothing and an 80% range | A standard, explainable method that weights recent periods more, adds a yearly or weekly cycle only when it was seen twice, and gives a range instead of a single falsely precise number. |
+| The MCP server is a thin layer over the services | Each tool is a few lines that call the same service functions as the pages. An assistant can do what a user can, no more, and no logic is written twice. |
+| MCP tools return facts and sentences, not pictures | An assistant reads numbers and the engine's plain-language explanations, and gives the user links to the pages for the visuals. |
+| Tool errors are answers | A wrong id or an impossible step comes back as an explained error the assistant can relay or recover from. |
+| Stateless MCP endpoint, optional token | Each request is independent (simple, works on any hosting). `MCP_TOKEN` can lock the endpoint until real accounts exist. |
 | A recipe is a copy of the steps | Editing a dataset after saving does not silently change a recipe other files rely on. |
 | Column roles, not column names | Every feature asks "which columns are dates / measures / categories?" instead of expecting specific names. This is what makes the app generic. |
 | One service layer in the web app | Pages, API routes and (later) the MCP server call the same functions in `web/src/lib/services`, so nothing is implemented twice. |
@@ -59,9 +62,10 @@ on any dataset.
 ```mermaid
 flowchart LR
     B[Browser] --> W
-    A[AI assistant<br/>planned] -.MCP.-> W
+    A[AI assistant] -- MCP --> M
     subgraph W[Next.js app - web/]
         P[Pages and API routes] --> S[Services]
+        M[MCP server<br/>/api/mcp] --> S
         S --> D[lib/db]
         S --> F[lib/storage]
         S --> C[lib/engine client]
@@ -117,11 +121,28 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 | 11 | ML wizard: classification or regression chosen automatically, baseline and model, plain-language result (comparison with the baseline, main factors, errors) | Done | `engine/pybi/ml.py`, `web/src/components/ml/train-form.tsx`, `model-report.tsx` |
 | 12 | What-if simulator | Done | `engine/pybi/ml.py` `predict`, `web/src/components/ml/what-if.tsx` |
 | 13 | Forecasting with an uncertainty range | Done | `engine/pybi/forecast.py`, `web/src/components/ml/forecast-panel.tsx` |
-| 15 | MCP server | Planned (milestone 5) | |
+| 15 | MCP server: 14 tools covering datasets, quality, preparation, dashboards, charts, predictions, forecasts and exports | Done | `web/src/mcp/`, `web/src/app/api/mcp/route.ts` |
 
 ## 5. Evidence that it works on different datasets
 
-### Automated tests (`cd engine && uv run pytest`): 40 passed
+### Automated tests (`cd engine && uv run pytest`): 43 passed
+
+**Full flow** (`engine/tests/test_full_flow.py`), one test per domain, with no
+dataset-specific code except the file name: import, quality report, recommended
+fix for every issue (ending with 0 duplicates and 0 missing values), suggested
+dashboard of at least 8 widgets computed without error and under a filter, a model
+trained on the last measure with a what-if prediction, and a forecast of the first
+measure. It passes on `sales.csv`, `students.xlsx` and `sensors.json`.
+
+**Through MCP** (`web/scripts/test-mcp.mjs`, against the running app): for each of
+the three examples, an MCP client creates the data, inspects quality, applies and
+undoes a step, creates a suggested dashboard, adds a chart and an indicator, reads
+the dashboard back with no failing item, trains a model, asks it for a prediction,
+forecasts three periods and downloads the export links. Result on the last run:
+all three passed (model errors 83%, 60% and 82% smaller than the baseline), and an
+unknown dataset id was refused with an explanation.
+
+Detail by feature:
 
 | Dataset | Domain | Format detected | Rows | Roles detected correctly | Issues found |
 |---|---|---|---|---|---|
@@ -233,6 +254,9 @@ dark mode, desktop and phone width).
 
 ## 6. Known limits
 
+These are the simplifications made on purpose, each findable in the code by searching for `ponytail:`.
+
+
 - Files up to 50 MB (the file is re-sent to the engine for each analysis).
 - Encoding detection tries UTF-8 then Windows-1252 only.
 - Date detection covers numeric dates and "31 Jan 2024"-style dates.
@@ -251,4 +275,7 @@ dark mode, desktop and phone width).
 - The "answer in disguise" warning only catches the obvious case (one column giving a near-perfect score).
 - The what-if simulator shows what the model would answer; it does not prove that changing a value causes the change.
 - Forecasts assume the future resembles the past, need at least 12 periods, and ignore other columns.
+- No user accounts: everyone who can reach the app shares the same data. `ownerId` columns and the optional `MCP_TOKEN` are the preparation for that, not a substitute.
+- The MCP server was verified with the official client library, not with each assistant product.
+- There is no MCP tool to upload a file (assistants work on datasets already imported, or on the examples).
 - Templates create example data; to get a dashboard on your own file, use "Suggest a dashboard".

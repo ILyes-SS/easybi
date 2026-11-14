@@ -4,9 +4,12 @@ A web application that lets a non-programmer explore a data file, check and fix
 its quality, build interactive dashboards and get simple predictions, inspired by
 BI tools such as Power BI. It works on any dataset without code changes.
 
-> Status: milestone 4 of 5 done. Import, quality report, data preparation with
-> recipes, dashboards, exports, and now predictions: a model wizard with a
-> plain-language report, a what-if simulator and forecasting. Next: the MCP server.
+It covers the whole path: import a CSV, Excel or JSON file, read its quality
+report, fix issues in one click (with undo and reusable recipes), build or
+auto-generate dashboards with filters and a drag-and-drop layout, export them
+(HTML, PDF, CSV, Excel), train a prediction model explained in plain language,
+try "what if" scenarios, forecast a trend, and do all of it by talking to an AI
+assistant through the built-in MCP server.
 
 ## How it is built
 
@@ -38,10 +41,46 @@ and prints a `postgres://...` URL to use as `DATABASE_URL`.
 ## Tests
 
 ```bash
-cd engine && uv run pytest      # the whole flow, import to machine learning, on the three sample datasets (about 20 s)
-cd web && npx tsc --noEmit      # type check
+cd engine && uv run pytest               # 43 tests: every feature and the full flow on the three sample datasets (about 30 s)
+cd web && npx tsc --noEmit               # type check
+cd web && node scripts/test-mcp.mjs      # with the app running: the full flow through the MCP server
 ```
 
 ## Connecting an AI assistant (MCP)
 
-Planned for milestone 5. This section will explain how to connect Claude or ChatGPT.
+While the app runs, it is also an MCP server at `http://localhost:3000/api/mcp`
+(Streamable HTTP). An assistant connected to it can list datasets, inspect and fix
+quality, build dashboards, read their numbers, train models, run what-if
+predictions and forecasts, and hand back export links. It uses the same functions
+as the web interface.
+
+**Claude Code** (terminal):
+
+```bash
+claude mcp add --transport http pybi-studio http://localhost:3000/api/mcp
+```
+
+**Claude Desktop**: add this to `claude_desktop_config.json` (Settings > Developer > Edit Config), then restart it.
+`mcp-remote` is a small bridge that lets the desktop app talk to an HTTP server.
+
+```json
+{ "mcpServers": { "pybi-studio": { "command": "npx", "args": ["-y", "mcp-remote", "http://localhost:3000/api/mcp"] } } }
+```
+
+**ChatGPT, or Claude on the web**: these connect from the internet, so they
+cannot reach `localhost`. The app must first be given a public HTTPS address
+(deployment, or a tunnel such as `cloudflared tunnel --url http://localhost:3000`),
+then added as a custom connector with the address `https://<your-address>/api/mcp`.
+
+Things to try once connected: *"Create the sales example and tell me which region
+sells the most"*, *"Check the quality of my dataset and fix what you find"*,
+*"Train a model to predict final_grade and tell me if it is any good"*.
+
+Security: there are no user accounts yet, so anyone who can reach the app can use
+it. On your own computer that is only you. Before exposing it, set `MCP_TOKEN` in
+`web/.env`: the MCP server then refuses requests without
+`Authorization: Bearer <token>`. Note that this protects the MCP endpoint only, not
+the web pages, and that not every assistant lets you configure such a header.
+
+Only the first two ways were set up from documentation; the server itself was
+tested with the official MCP client library (see `web/scripts/test-mcp.mjs`).

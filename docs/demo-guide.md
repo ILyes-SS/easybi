@@ -1,10 +1,11 @@
 # PyBI Studio — Demo guide
 
-> Completed after each milestone. Currently covers milestones 1 to 4.
+> Covers the whole application. About 12 minutes at a calm pace; steps 16 to 21 can be shortened if time is tight.
 
 ## Before the demo
 
 1. `./dev.sh`, then open http://localhost:3000. The header must say "Engine connected".
+4. Connect the assistant beforehand (see the root README) and check it lists the PyBI tools. Have `cd web && node scripts/test-mcp.mjs` ready as a fallback proof.
 2. Delete old datasets so the list starts empty.
 3. Keep the `datasets/` folder open in a file explorer, ready to drag from.
 
@@ -38,9 +39,12 @@
 | 24 | Move the what-if sliders (study hours, previous grade, absences) | "The prediction follows. This shows what the model learned, not a guarantee of cause and effect." |
 | 25 | Sensors dataset: predict `power_kw`; push the load slider | "A number this time, so a regression. The error is 85% smaller than guessing the average." |
 | 26 | Sales (template) dataset: Forecast `Chiffre d'affaires` | "History, forecast and a range that should contain the real value 8 times out of 10. A range is more honest than one number." |
-| 27 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
-| 28 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
-| 29 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
+| 27 | In the AI assistant: "Create the sensors example and tell me which machine uses the most power" | "The assistant is calling the same functions as the interface, through the MCP server. It reads numbers computed by Python, it does not guess them." |
+| 28 | "Check the quality of that dataset. Then train a model to predict power_kw and tell me if it is any good." | "It relays the engine's own plain-language explanation, baseline included." |
+| 29 | "Give me the link to the dashboard and to a PDF." Open the link | "Everything it did is in the app: same dataset, same dashboard." |
+| 30 | Go back, drag `students.xlsx`, then `sensors.json` | "Different domain, different format, same code. Note the free-text comment column and the timestamp." |
+| 31 | Toggle dark mode, narrow the window | "Responsive, light and dark." |
+| 32 | Drop an unsupported file (e.g. a PDF) | "Errors are written for people, and nothing is stored when a file is unreadable." |
 
 ## Key code to explain
 
@@ -79,6 +83,10 @@
 | How does what-if work if the engine remembers nothing? | `web/src/lib/services/ml.ts` → `predictCase` sends the stored model file to `engine/pybi/ml.py` → `predict` |
 | How is the forecast and its range computed? | `engine/pybi/forecast.py` → `to_series`, `forecast` |
 | How is the range drawn? | `web/src/components/ml/forecast-option.ts` |
+| What is an MCP tool here? | `web/src/mcp/tools/datasets.ts` → `inspect_quality` (name, description, inputs, a call to a service) |
+| How does the assistant know what to do? | Tool descriptions, and `instructions` in `web/src/mcp/server.ts` |
+| What happens when a tool fails? | `web/src/mcp/result.ts` → `answer` |
+| Where does a request from the assistant arrive? | `web/src/app/api/mcp/route.ts` |
 | What happens on upload? | `web/src/lib/services/datasets.ts` → `importDataset` |
 | How does the web app call Python? | `web/src/lib/engine/client.ts` → `profileFile` |
 
@@ -110,6 +118,8 @@
 | "Make the range 95% instead of 80%" | `engine/pybi/forecast.py`: `INTERVAL` (and the "8 times out of 10" sentence) |
 | "Forecast 12 months ahead by default" | `engine/pybi/forecast.py`: `HORIZON` |
 | "Reword an explanation" | `engine/pybi/ml.py` or `forecast.py`: the sentence itself |
+| "Add an MCP tool" (e.g. delete a dataset) | `web/src/mcp/tools/datasets.ts`: one `server.registerTool(...)` calling `removeDataset`; update the count in `web/scripts/test-mcp.mjs` |
+| "Change what the assistant is told" | `web/src/mcp/server.ts`: `instructions`, or a tool's `description` |
 | "Change the accent colour" | `web/src/app/globals.css`: `--primary` (light and `.dark`) |
 | "Raise the 50 MB limit" | `web/src/lib/services/datasets.ts`: `MAX_SIZE_BYTES` |
 

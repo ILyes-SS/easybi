@@ -18,6 +18,8 @@ displays the result.
 | `src/components/ml/` | Prediction wizard, model report, what-if simulator, forecast panel |
 | `src/lib/templates.ts` | The ready-made examples offered on the home page |
 | `src/components/charts/` | `to-option.ts` turns a widget + numbers into an ECharts configuration; `chart.tsx` draws it |
+| `src/mcp/` | The MCP server: `server.ts` assembles it, `tools/` holds one file per group of tools, `result.ts` formats answers and errors |
+| `scripts/test-mcp.mjs` | End-to-end check of the MCP server against the running app |
 | `src/lib/use-action.ts` | What every "change something" button does: call the API, show errors, refresh |
 
 Commands (from this folder): `npm run dev`, `npx tsc --noEmit`, `npx prisma migrate dev`.

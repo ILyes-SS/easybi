@@ -376,3 +376,54 @@ New libraries: scikit-learn and statsmodels (Python).
 ### My verification
 
 - *To complete (demo-guide steps 22 to 26; read `ml.py` and `forecast.py`; can I explain permutation importance and why a baseline is needed?).*
+
+---
+
+## Entry 7 — Milestone 5: MCP server, full-flow tests, final documents
+
+### Prompt
+
+> after I finished training a model and then went back to the Predictions page the
+> button was still saying training... fix this then continue with the next milestone
+> after merging
+
+### Generated output
+
+| Area | Files | What it does |
+|---|---|---|
+| My bug report | `web/src/components/ml/train-form.tsx` | Same cause as the drop zone in entry 3: Next.js keeps a page's state after navigating away and "training" was only reset on error. Now always reset; the button follows the page navigation |
+| Git | | `main` fast-forwarded to milestone 4; work on `milestone-5-mcp` |
+| MCP server | `web/src/mcp/`, `web/src/app/api/mcp/route.ts` | 14 tools: `list_datasets`, `inspect_quality`, `apply_preparation_step`, `undo_last_step`, `create_example`, `list_dashboards`, `create_dashboard`, `add_chart`, `add_indicator`, `get_dashboard`, `export_report`, `train_model`, `predict_with_model`, `forecast` |
+| Service | `web/src/lib/services/dashboards.ts` (`addWidget`) | Adds a chart from its description alone |
+| Tests | `engine/tests/test_full_flow.py`, `web/scripts/test-mcp.mjs` | The full flow on the three datasets, directly and through MCP |
+| Documents | root `README.md`, `docs/` | How to connect an assistant; final technical report and demo guide |
+
+New libraries: `@modelcontextprotocol/sdk` and `zod` (JavaScript).
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| The MCP library's usual HTTP transport is written for Node's request objects, not the web-standard ones Next.js routes use | Reading the type files shipped with the library | Used its web-standard transport, in stateless mode with JSON answers |
+| The first full-flow test assumed the last measure is always a regression; on sales it is a 1-5 rating, treated as a classification | The test failed on `sales.csv` | Test made independent of the task type |
+| Was the Train button bug present elsewhere? | Searched every place that navigates after an action | Only this one; the others already reset their state |
+
+### How the AI verified the results
+
+- `uv run pytest`: 43 passed. Type check, ESLint and production build: no errors.
+- `node scripts/test-mcp.mjs` against a test copy of the app: passed on the three
+  examples through the real MCP protocol (official client library).
+- With `MCP_TOKEN` set: no token 401, wrong token 401, right token 200.
+- Browser: trained a model, went back to Predictions by the link and by the
+  browser's back button; the button said "Train a model" both times.
+- Not verified by the AI: a connection from Claude Desktop, Claude on the web or
+  ChatGPT (the README instructions come from documentation knowledge, not from a
+  test); my Neon database.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete (connect a real assistant and run the three prompts of the demo guide; run `node scripts/test-mcp.mjs` on my own setup; read `web/src/mcp/tools/datasets.ts`).*
