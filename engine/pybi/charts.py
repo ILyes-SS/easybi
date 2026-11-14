@@ -178,14 +178,37 @@ def widget_data(df: pd.DataFrame, widget: dict) -> dict:
         return {"error": str(error)}
 
 
+def filter_choices(df: pd.DataFrame) -> dict:
+    """What the filter bar can offer for each column, computed on the unfiltered data.
+
+    Text columns with few distinct values list them ({"values": [...]});
+    number and date columns give their range ({"min", "max"}). Columns that
+    make poor filters (identifiers, free text) are left out.
+    """
+    choices = {}
+    for name in df.columns:
+        values = df[name].dropna()
+        if values.empty:
+            continue
+        if pd.api.types.is_datetime64_any_dtype(values):
+            choices[name] = {"min": str(values.min().date()), "max": str(values.max().date())}
+        elif pd.api.types.is_numeric_dtype(values) and not pd.api.types.is_bool_dtype(values):
+            choices[name] = {"min": float(values.min()), "max": float(values.max())}
+        elif values.nunique() <= 50:
+            choices[name] = {"values": sorted(values.astype(str).unique())}
+    return choices
+
+
 def dashboard_data(df: pd.DataFrame, widgets: list[dict], filters: list[dict]) -> dict:
     """Compute every widget of a dashboard on the filtered data.
 
-    Returns {"rows": rows left after filtering, "totalRows", "results": {widget id: data}}.
+    Returns {"rows": rows left after filtering, "totalRows", "results": {widget id: data},
+    "filterChoices": see `filter_choices`}.
     """
     filtered = apply_filters(df, filters)
     return {
         "rows": len(filtered),
         "totalRows": len(df),
         "results": {widget["id"]: widget_data(filtered, widget) for widget in widgets},
+        "filterChoices": filter_choices(df),
     }

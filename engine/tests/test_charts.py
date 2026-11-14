@@ -6,7 +6,7 @@ import pandas as pd
 from fastapi.testclient import TestClient
 
 from api.main import app
-from pybi.charts import apply_filters, dashboard_data, widget_data
+from pybi.charts import apply_filters, dashboard_data, filter_choices, widget_data
 from pybi.io import read_table
 
 DATASETS = Path(__file__).parents[2] / "datasets"
@@ -81,4 +81,13 @@ def test_api_dashboard_data():
         files={"file": ("sales.csv", (DATASETS / "sales.csv").read_bytes())},
         data={"steps": '[{"type": "drop_duplicates"}]', "widgets": '[{"id": "k", "kind": "kpi", "agg": "count"}]'},
     )
-    assert response.json() == {"rows": 1200, "totalRows": 1200, "results": {"k": {"value": 1200}}}
+    body = response.json()
+    assert (body["rows"], body["totalRows"], body["results"]) == (1200, 1200, {"k": {"value": 1200}})
+    assert body["filterChoices"]["Canal"] == {"values": ["Boutique", "En ligne", "Revendeur"]}
+
+
+def test_filter_choices():
+    choices = filter_choices(read("sales.csv"))
+    assert choices["Date"] == {"min": "2023-01-04", "max": "2024-12-30"}
+    assert choices["Quantité"] == {"min": 1.0, "max": 8.0}
+    assert "N° commande" not in choices  # 1,200 distinct values: useless as a checklist

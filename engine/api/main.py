@@ -15,6 +15,7 @@ from pybi.charts import dashboard_data
 from pybi.io import read_table
 from pybi.profiling import profile
 from pybi.steps import apply_steps
+from pybi.suggest import suggest_widgets
 
 app = FastAPI(title="PyBI Studio engine")
 
@@ -73,3 +74,10 @@ async def dashboard_data_route(
     """Return the numbers every widget of a dashboard needs, in one call (see `pybi.charts`)."""
     df, _, _ = await load(file, options, steps)
     return dashboard_data(df, json.loads(widgets), json.loads(filters))
+
+
+@app.post("/suggest")
+async def suggest_route(file: UploadFile, options: str = Form("{}"), steps: str = Form("[]")) -> dict:
+    """Propose the widgets of a first dashboard for this data (see `pybi.suggest`)."""
+    df, _, _ = await load(file, options, steps)
+    return {"widgets": suggest_widgets(df)}
