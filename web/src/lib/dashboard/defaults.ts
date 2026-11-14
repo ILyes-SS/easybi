@@ -1,4 +1,13 @@
-import { AGGREGATION_LABELS, type ChartType, type ChartWidget, type ColumnInfo, type KpiWidget, type Widget } from "./types";
+import { placeNew } from "./layout";
+import {
+  AGGREGATION_LABELS,
+  type ChartType,
+  type ChartWidget,
+  type ColumnInfo,
+  type KpiWidget,
+  type Widget,
+  type WidgetDraft,
+} from "./types";
 
 /** Columns that can go on the x axis of a chart type: measures for scatter/histogram, labels or dates otherwise. */
 export function xChoices(chart: ChartType, columns: ColumnInfo[]): ColumnInfo[] {
@@ -21,7 +30,7 @@ export function categories(columns: ColumnInfo[]): ColumnInfo[] {
 export const GROUPABLE: ChartType[] = ["bar", "line", "area", "scatter"];
 
 /** The title a widget gets when the user has not typed one, e.g. "Sum of revenue by region". */
-export function autoTitle(widget: Widget): string {
+export function autoTitle(widget: Widget | WidgetDraft): string {
   if (widget.kind === "kpi") {
     return widget.agg === "count" ? "Number of rows" : `${AGGREGATION_LABELS[widget.agg]} of ${widget.column}`;
   }
@@ -32,12 +41,13 @@ export function autoTitle(widget: Widget): string {
 }
 
 /** A sensible first chart for any dataset: the first measure by the first category (or, failing that, date). */
-export function defaultChart(columns: ColumnInfo[]): ChartWidget {
+export function defaultChart(columns: ColumnInfo[], existing: Widget[]): ChartWidget {
   const y = measures(columns)[0]?.name ?? null;
   const widget: ChartWidget = {
     id: crypto.randomUUID(),
     kind: "chart",
     title: "",
+    layout: placeNew(existing, "chart"),
     chart: "bar",
     x: (categories(columns)[0] ?? xChoices("bar", columns)[0])?.name ?? "",
     y,
@@ -50,9 +60,16 @@ export function defaultChart(columns: ColumnInfo[]): ChartWidget {
 }
 
 /** A sensible first indicator: the total of the first measure, or the row count. */
-export function defaultKpi(columns: ColumnInfo[]): KpiWidget {
+export function defaultKpi(columns: ColumnInfo[], existing: Widget[]): KpiWidget {
   const column = measures(columns)[0]?.name ?? null;
-  const widget: KpiWidget = { id: crypto.randomUUID(), kind: "kpi", title: "", column, agg: column ? "sum" : "count" };
+  const widget: KpiWidget = {
+    id: crypto.randomUUID(),
+    kind: "kpi",
+    title: "",
+    layout: placeNew(existing, "kpi"),
+    column,
+    agg: column ? "sum" : "count",
+  };
   return { ...widget, title: autoTitle(widget) };
 }
 
@@ -79,4 +96,13 @@ export function withChartType(widget: ChartWidget, chart: ChartType, columns: Co
     next.y = widget.y && widget.y !== next.x ? widget.y : (measures(columns).find((column) => column.name !== next.x)?.name ?? null);
   }
   return next;
+}
+
+/** Turn drafts (from the engine's suggestions or a template) into full widgets: id, title and a place on the grid. */
+export function fromDrafts(drafts: WidgetDraft[]): Widget[] {
+  const widgets: Widget[] = [];
+  for (const draft of drafts) {
+    widgets.push({ ...draft, id: crypto.randomUUID(), title: autoTitle(draft), layout: placeNew(widgets, draft.kind) } as Widget);
+  }
+  return widgets;
 }

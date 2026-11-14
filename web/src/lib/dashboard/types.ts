@@ -5,10 +5,14 @@ export type Aggregation = "sum" | "mean" | "median" | "min" | "max" | "count";
 export type ChartType = "bar" | "line" | "area" | "pie" | "scatter" | "histogram";
 export type DateUnit = "auto" | "day" | "week" | "month" | "quarter" | "year";
 
+/** Position and size of a widget on the dashboard's 12-column grid, in grid cells. */
+export type GridBox = { x: number; y: number; w: number; h: number };
+
 export type ChartWidget = {
   id: string;
   kind: "chart";
   title: string;
+  layout: GridBox;
   chart: ChartType;
   /** Column on the horizontal axis (or the column whose spread a histogram shows). */
   x: string;
@@ -27,6 +31,7 @@ export type KpiWidget = {
   id: string;
   kind: "kpi";
   title: string;
+  layout: GridBox;
   /** Number column that is aggregated; null when counting rows. */
   column: string | null;
   agg: Aggregation;
@@ -47,7 +52,19 @@ export type KpiData = { value: number | null };
 /** What the engine returns for one widget; `error` explains why it could not be computed. */
 export type WidgetData = ChartData | KpiData | { error: string };
 
-export type DashboardData = { rows: number; totalRows: number; results: Record<string, WidgetData> };
+/** What a column offers as a filter: a list of values to tick, or a range. */
+export type FilterChoice = { values: string[] } | { min: number | string; max: number | string };
+
+export type DashboardData = {
+  /** Rows left after the filters, out of `totalRows`. */
+  rows: number;
+  totalRows: number;
+  results: Record<string, WidgetData>;
+  filterChoices: Record<string, FilterChoice>;
+};
+
+/** A widget as proposed by the engine or a template: no id, title or position yet. */
+export type WidgetDraft = Omit<ChartWidget, "id" | "title" | "layout"> | Omit<KpiWidget, "id" | "title" | "layout">;
 
 /** The columns of the prepared dataset, as stored with it. */
 export type ColumnInfo = { name: string; type: "number" | "date" | "boolean" | "text"; role: string };

@@ -14,7 +14,7 @@ type Dataset = Awaited<ReturnType<typeof requireDataset>>;
  * this file does not have) is refused with an explanation instead of being
  * saved and breaking the dataset page.
  */
-async function saveSteps(dataset: Dataset, steps: Step[]) {
+export async function saveSteps(dataset: Dataset, steps: Step[]) {
   const report = await profileFile({ ...(await engineInput(dataset)), steps });
   await updateDataset(dataset.id, { steps, ...summarize(report) });
 }

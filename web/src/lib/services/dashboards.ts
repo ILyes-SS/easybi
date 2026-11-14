@@ -1,8 +1,15 @@
 import { createDashboard, deleteDashboard, findDashboard, updateDashboard } from "@/lib/db/dashboards";
+import { deleteDataset } from "@/lib/db/datasets";
+import { fromDrafts } from "@/lib/dashboard/defaults";
+import { buildDashboardHtml } from "@/lib/dashboard/export-html";
+import { withLayouts } from "@/lib/dashboard/layout";
 import type { Filter, Widget } from "@/lib/dashboard/types";
-import { dashboardData } from "@/lib/engine/client";
+import { dashboardData, suggestWidgets } from "@/lib/engine/client";
+import type { Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
-import { engineInput, requireDataset } from "./datasets";
+import { deleteStoredFile } from "@/lib/storage";
+import { engineInput, importDataset, requireDataset } from "./datasets";
+import { saveSteps } from "./preparation";
 
 const MAX_WIDGETS = 40;
 
@@ -43,4 +50,47 @@ export async function removeDashboard(id: string) {
 export async function computeDashboard(id: string, widgets: Widget[], filters: Filter[]) {
   const dashboard = await requireDashboard(id);
   return dashboardData(await engineInput(dashboard.dataset), widgets, filters);
+}
+
+/** Fill an empty dashboard with the charts and indicators the engine suggests for its data. */
+export async function suggestDashboard(id: string) {
+  const dashboard = await requireDashboard(id);
+  const widgets = fromDrafts(await suggestWidgets(await engineInput(dashboard.dataset)));
+  await updateDashboard(id, { widgets });
+}
+
+/** Copy a dashboard (same dataset, same widgets) and return the copy. */
+export async function duplicateDashboard(id: string) {
+  const dashboard = await requireDashboard(id);
+  const copy = await createDashboard(dashboard.datasetId, `${dashboard.name} (copy)`);
+  return updateDashboard(copy.id, { widgets: dashboard.widgets as Widget[] });
+}
+
+/**
+ * Recipe replay: build the same dashboard on a new file with the same columns
+ * (for example next month's export). The new file is imported, the original
+ * dataset's preparation steps are applied to it, and the dashboard is copied
+ * onto it. If the steps do not fit the new file, nothing is kept.
+ */
+export async function replayDashboard(id: string, file: File) {
+  const dashboard = await requireDashboard(id);
+  const dataset = await importDataset(file);
+  try {
+    await saveSteps(dataset, dashboard.dataset.steps as Step[]);
+  } catch (error) {
+    await deleteDataset(dataset.id);
+    await deleteStoredFile(dataset.storageKey);
+    throw error;
+  }
+  const copy = await createDashboard(dataset.id, `${dashboard.name} (${dataset.name})`);
+  return updateDashboard(copy.id, { widgets: dashboard.widgets as Widget[] });
+}
+
+/** Build the dashboard as a standalone HTML page (see `buildDashboardHtml`). */
+export async function exportDashboard(id: string, filters: Filter[], autoPrint: boolean) {
+  const dashboard = await requireDashboard(id);
+  const widgets = withLayouts(dashboard.widgets as Widget[]);
+  const data = await dashboardData(await engineInput(dashboard.dataset), widgets, filters);
+  const html = await buildDashboardHtml({ name: dashboard.name, datasetName: dashboard.dataset.name, widgets, data, filters, autoPrint });
+  return { fileName: `${dashboard.name}.html`, html };
 }

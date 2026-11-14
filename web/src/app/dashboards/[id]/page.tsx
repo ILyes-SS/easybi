@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { StateMessage } from "@/components/state-message";
 import { Skeleton } from "@/components/ui/skeleton";
+import { withLayouts } from "@/lib/dashboard/layout";
 import type { ColumnInfo, Widget } from "@/lib/dashboard/types";
 import { findDashboard } from "@/lib/db/dashboards";
 import { UserError } from "@/lib/errors";
@@ -23,7 +24,7 @@ async function Dashboard({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const dashboard = await findDashboard(id);
   if (!dashboard) notFound();
-  const widgets = dashboard.widgets as Widget[];
+  const widgets = withLayouts(dashboard.widgets as Widget[]);
 
   let data;
   try {
@@ -47,6 +48,8 @@ async function Dashboard({ params }: { params: Promise<{ id: string }> }) {
         {dashboard.dataset.name}
       </Link>
       <DashboardView
+        // A new key when the widgets were replaced on the server (suggestions), so the view starts from them.
+        key={dashboard.updatedAt.toISOString()}
         id={id}
         initialName={dashboard.name}
         initialWidgets={widgets}

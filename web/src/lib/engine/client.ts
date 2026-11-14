@@ -1,5 +1,5 @@
 import { UserError } from "@/lib/errors";
-import type { DashboardData, Filter, Widget } from "@/lib/dashboard/types";
+import type { DashboardData, Filter, Widget, WidgetDraft } from "@/lib/dashboard/types";
 import type { QualityReport, Step } from "./types";
 
 const ENGINE_URL = process.env.ENGINE_URL ?? "http://localhost:8000";
@@ -52,4 +52,9 @@ export async function exportFile(input: EngineInput, format: "csv" | "xlsx"): Pr
 export async function dashboardData(input: EngineInput, widgets: Widget[], filters: Filter[]): Promise<DashboardData> {
   const fields = { widgets: JSON.stringify(widgets), filters: JSON.stringify(filters) };
   return (await callEngine("/dashboard-data", input, fields)).json();
+}
+
+/** Ask the engine to propose the widgets of a first dashboard for this data. */
+export async function suggestWidgets(input: EngineInput): Promise<WidgetDraft[]> {
+  return (await (await callEngine("/suggest", input)).json()).widgets;
 }

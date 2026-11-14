@@ -28,7 +28,7 @@ export function toOption(widget: ChartWidget, data: ChartData, theme: "light" | 
     textStyle: { color: ink.text, fontFamily: "inherit" },
     animationDuration: 300,
     // A legend only when there is something to tell apart; one series is named by the title.
-    legend: multiple ? { top: 0, type: "scroll", icon: "roundRect", itemWidth: 10, itemHeight: 10, textStyle: { color: ink.text } } : undefined,
+    legend: multiple ? { top: 0, type: "scroll", icon: "roundRect", itemWidth: 10, itemHeight: 10, itemGap: 16, textStyle: { color: ink.text } } : undefined,
     grid: { left: 4, right: 12, top: multiple ? 36 : 12, bottom: 4, containLabel: true },
     tooltip: {
       trigger: "axis",
