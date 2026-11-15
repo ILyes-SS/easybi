@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { NodeStatus, PipelineNode } from "@/lib/pipeline/build-graph";
 import { STEP_TYPES } from "@/lib/pipeline/step-types";
 import { AddStepMenu } from "./add-step-menu";
+import { load, reportUrl } from "./load";
 import { usePipeline } from "./pipeline-context";
 
 /** How each status looks. The icon differs too, so the meaning never depends on colour alone. */
@@ -31,7 +32,7 @@ const stop = (event: React.MouseEvent) => event.stopPropagation();
 
 /** A node of the pipeline canvas. Clicking it opens its panel (handled by the canvas). */
 export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
-  const { addStep, removeStep, addDashboard, trainModel, pending } = usePipeline();
+  const { datasetId, addStep, removeStep, addDashboard, trainModel, pending } = usePipeline();
   const status = STATUS_META[data.status];
   const StatusIcon = status.icon;
   const Icon = data.kind === "step" ? (STEP_TYPES[data.type]?.icon ?? Settings2) : KIND_META[data.kind].icon;
@@ -41,7 +42,11 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
   const isMerge = data.kind === "step" && data.type === "merge";
 
   return (
-    <div className={`group relative w-64 cursor-pointer rounded-xl border-2 bg-card p-3 text-sm shadow-sm transition-shadow hover:shadow-md ${status.card}`}>
+    <div
+      className={`group relative w-64 cursor-pointer rounded-xl border-2 bg-card p-3 text-sm shadow-sm transition-shadow hover:shadow-md ${status.card}`}
+      // The file's quality report takes a moment to compute: start as soon as the mouse is on its node.
+      onMouseEnter={() => data.kind === "source" && load(reportUrl(datasetId)).catch(() => {})}
+    >
       {/* The dots where links attach: left = what comes in, right = what goes out. A model keeps the data it was trained on. */}
       {data.kind !== "source" && data.kind !== "external" && (
         <Handle type="target" position={Position.Left} isConnectable={data.kind !== "model"} className="!size-3" style={isMerge ? { top: "30%" } : undefined} />

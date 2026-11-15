@@ -15,6 +15,7 @@ import { defaultParams, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { type Layout, UNLINKED } from "@/lib/pipeline/steps";
 import { useAction } from "@/lib/use-action";
 import { FlowEdgeView } from "./flow-edge";
+import { forgetLoaded } from "./load";
 import { NodePanel } from "./node-panel";
 import { type PipelineActions, PipelineContext } from "./pipeline-context";
 import { PipelineNodeView } from "./pipeline-node";
@@ -62,6 +63,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
   const [guess, setGuess] = useState<FlowEdge[] | null>(null);
   const [shown, setShown] = useState(fresh);
   if (shown !== fresh) {
+    forgetLoaded(); // what was loaded for the old version (reports, issues) may be out of date
     setShown(fresh);
     setNodes(fresh);
     setGuess(null);

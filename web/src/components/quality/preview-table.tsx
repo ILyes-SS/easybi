@@ -14,8 +14,9 @@ import { formatCell, formatNumber } from "@/lib/format";
  * @param total how many rows the whole table has.
  * The "Columns" menu chooses which columns are shown. It only changes the view: the data keeps every column.
  * @param className sizing of the whole block; the table scrolls inside it (by default it is at most 30rem tall).
+ * @param verticalHeaders write the column names upwards, so narrow columns fit more of them in a small space.
  */
-export function PreviewTable({ columns: all, rows, total, className = "max-h-[30rem]" }: { columns: ColumnSummary[]; rows: Record<string, CellValue>[]; total: number; className?: string }) {
+export function PreviewTable({ columns: all, rows, total, className = "max-h-[30rem]", verticalHeaders = false }: { columns: ColumnSummary[]; rows: Record<string, CellValue>[]; total: number; className?: string; verticalHeaders?: boolean }) {
   const [hidden, setHidden] = useState<string[]>([]);
   const columns = all.filter((column) => !hidden.includes(column.name));
   return (
@@ -27,9 +28,19 @@ export function PreviewTable({ columns: all, rows, total, className = "max-h-[30
               {columns.map((column) => {
                 const Icon = ROLE_META[column.role].icon;
                 return (
-                  <TableHead key={column.name} className={column.type === "number" ? "text-right" : ""}>
-                    <Icon className={`mr-1.5 inline size-3.5 ${ROLE_META[column.role].color}`} />
-                    {column.name}
+                  <TableHead key={column.name} className={`${column.type === "number" ? "text-right" : ""} ${verticalHeaders ? "!h-auto py-2 align-bottom" : ""}`} title={column.name}>
+                    {verticalHeaders ? (
+                      // Read from bottom to top; long names are cut, the full name is in the tooltip.
+                      <span className="inline-flex max-h-36 items-center gap-1.5 overflow-hidden [writing-mode:vertical-rl] rotate-180">
+                        <Icon className={`size-3.5 shrink-0 rotate-90 ${ROLE_META[column.role].color}`} />
+                        <span className="truncate">{column.name}</span>
+                      </span>
+                    ) : (
+                      <>
+                        <Icon className={`mr-1.5 inline size-3.5 ${ROLE_META[column.role].color}`} />
+                        {column.name}
+                      </>
+                    )}
                   </TableHead>
                 );
               })}

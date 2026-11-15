@@ -156,6 +156,9 @@ def test_api_pipeline_preview():
     assert answer["preview"]["input"]["rowCount"] == 1200 and answer["preview"]["output"] is None
     first = client.post("/pipeline", files={"file": ("sales.csv", content)}, data={"preview": "true"}).json()["preview"]
     assert first["input"] is None and first["output"]["rowCount"] == 1215 and len(first["output"]["rows"]) == 50 and first["issues"]
+    # With "tables", every node that produced data carries its first rows: the canvas shows them without asking again.
+    run = client.post("/pipeline", files={"file": ("sales.csv", content)}, data={"steps": steps, "tables": "true"}).json()
+    assert run["source"]["table"]["rowCount"] == 1215 and run["steps"][0]["table"]["rowCount"] == 1200 and "table" not in run["steps"][1]
 
 
 def test_formats_features_and_sql():

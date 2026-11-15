@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, BrainCircuit, Download, FileSearch, LoaderCircle, Plus, Save, Trash2, X } from "lucide-react";
+import { ArrowRight, BrainCircuit, Download, FileSearch, LoaderCircle, Maximize2, Plus, Save, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NewDashboardButton } from "@/components/dashboard/new-dashboard-button";
 import { ModelReportView } from "@/components/ml/model-report";
 import { ColumnCard } from "@/components/quality/column-card";
@@ -12,10 +12,11 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ColumnSummary, NodePreview, QualityReport, StepParams, TablePreview } from "@/lib/engine/types";
+import type { ColumnSummary, QualityReport, StepParams, TablePreview } from "@/lib/engine/types";
 import type { PipelineNode } from "@/lib/pipeline/build-graph";
 import { cleanParams, type Field, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { useAction } from "@/lib/use-action";
+import { reportUrl, useLoaded } from "./load";
 import { usePipeline } from "./pipeline-context";
 import { STATUS_META } from "./pipeline-node";
 
@@ -38,46 +39,58 @@ export function NodePanel({ node, parent, steps, onClose }: { node: PipelineNode
   );
 }
 
-/** One of the columns of the panel. */
-function Section({ title, hint, children, className = "" }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
+/** One of the columns of the panel. `action` sits on the right of its title. */
+function Section({ title, hint, action, children, className = "" }: { title: string; hint?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={`flex min-w-0 flex-col gap-3 p-4 lg:min-h-0 lg:overflow-y-auto ${className}`}>
-      <div>
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+        </div>
+        {action}
       </div>
       {children}
     </section>
   );
 }
 
-/** A table preview, or the reason there is none. */
-function Data({ table, loading, empty, className }: { table: TablePreview | null | undefined; loading: boolean; empty: string; className: string }) {
-  if (loading) return <Skeleton className="h-64 rounded-xl" />;
-  if (!table) return <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{empty}</p>;
-  return <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} className={className} />;
-}
-
-/** Load something from the server once, when the component appears. Returns [data, error]. */
-function useLoaded<T>(url: string | null): [T | null, string | null] {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!url) return;
-    let closed = false; // the panel may be closed before the answer arrives
-    fetch(url)
-      .then(async (response) => {
-        const body = await response.json();
-        if (closed) return;
-        if (response.ok) setData(body);
-        else setError(body.error);
-      })
-      .catch(() => !closed && setError("The data could not be loaded."));
-    return () => {
-      closed = true;
-    };
-  }, [url]);
-  return [data, error];
+/**
+ * A table preview, or the reason there is none. In the panel the column names
+ * are written upwards to fit more columns; "Bigger view" shows the same table
+ * almost full screen, with its names written normally.
+ */
+function DataSection({ title, hint, table, empty }: { title: string; hint: string; table: TablePreview | undefined; empty: string }) {
+  const [big, setBig] = useState(false);
+  return (
+    <Section
+      title={title}
+      hint={hint}
+      action={
+        table && (
+          <Button variant="ghost" size="xs" onClick={() => setBig(true)}>
+            <Maximize2 />
+            Bigger view
+          </Button>
+        )
+      }
+    >
+      {table ? (
+        <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} verticalHeaders className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1" />
+      ) : (
+        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{empty}</p>
+      )}
+      <Dialog open={big} onOpenChange={setBig}>
+        <DialogContent className="flex h-[92vh] flex-col sm:max-w-[min(98vw,120rem)]">
+          <div className="pr-10">
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{hint}</DialogDescription>
+          </div>
+          {table && <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} className="min-h-0 flex-1" />}
+        </DialogContent>
+      </Dialog>
+    </Section>
+  );
 }
 
 const controlClass =
@@ -196,11 +209,11 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
   const StatusIcon = status.icon;
   const stepQuery = `step=${encodeURIComponent(data.at)}`;
 
-  // What flows in and out, asked from the server each time the panel opens.
-  const [preview, loadError] = useLoaded<NodePreview>(`/api/datasets/${datasetId}/preview?${stepQuery}`);
-  const loading = !preview && !loadError;
-  // The file node also shows the quality report of the file.
-  const [report, reportError] = useLoaded<QualityReport>(data.kind === "source" ? `/api/datasets/${datasetId}/report?${stepQuery}` : null);
+  // What flows in and out came with the canvas: what the node before produced, and what this one produces.
+  const input = parent && "table" in parent.data ? parent.data.table : undefined;
+  const output = "table" in data ? data.table : undefined;
+  // The file node also shows the quality report of the file (loaded when its node was hovered, see `reportUrl`).
+  const [report, reportError] = useLoaded<QualityReport>(data.kind === "source" ? reportUrl(datasetId) : null);
 
   // The form starts from the saved settings; "Save" is enabled once something differs.
   const type = data.kind === "step" ? STEP_TYPES[data.type] : undefined;
@@ -220,14 +233,37 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
 
   return (
     <>
-      <header className="flex items-start gap-3 border-b p-4 pr-12">
-        <div className="min-w-0 flex-1">
+      <header className="flex flex-wrap items-start gap-3 border-b p-4 pr-12">
+        <div className="min-w-0 flex-1 basis-64">
           <DialogTitle className="truncate leading-snug">{data.title}</DialogTitle>
           <DialogDescription className={`flex items-center gap-1.5 ${status.text}`}>
             <StatusIcon className="size-4 shrink-0" />
             {data.error ?? `${status.label} · ${data.subtitle}`}
           </DialogDescription>
         </div>
+        {/* What can be done with the data this node produces. */}
+        {producesData && data.status === "ok" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <NewDashboardButton datasetId={datasetId} stepId={data.at} />
+            <Link href={`/datasets/${datasetId}/predict?${stepQuery}`} className={linkButton}>
+              <BrainCircuit />
+              Predict or forecast
+            </Link>
+            <Link href={`/datasets/${datasetId}/report?${stepQuery}`} className={linkButton}>
+              <FileSearch />
+              Quality report
+            </Link>
+            {/* Plain download links: the browser handles the file. */}
+            <a href={`/api/datasets/${datasetId}/export?format=csv&${stepQuery}`} download className={linkButton}>
+              <Download />
+              CSV
+            </a>
+            <a href={`/api/datasets/${datasetId}/export?format=xlsx&${stepQuery}`} download className={linkButton}>
+              <Download />
+              Excel
+            </a>
+          </div>
+        )}
       </header>
 
       {/* Columns side by side on a wide screen, each scrolling on its own; stacked in one scrolling page on a small one. */}
@@ -249,15 +285,13 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
             )}
           </Section>
         ) : (
-          // What comes in. For a dashboard or a model, that is the output of the step it reads.
-          <Section title="Input" hint={parent ? `Coming from: ${parent.data.title}` : "Not linked: nothing comes in."}>
-            <Data
-              table={data.kind === "step" ? preview?.input : preview?.output}
-              loading={loading}
-              empty={loadError ?? "No data arrives here: the step before did not run, or the link is missing."}
-              className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1"
-            />
-          </Section>
+          // What comes in: the output of the node it reads (for a dashboard or a model too).
+          <DataSection
+            title="Input"
+            hint={parent ? `Coming from: ${parent.data.title}` : "Not linked: nothing comes in."}
+            table={input}
+            empty="No data arrives here: the step before did not run, or the link is missing."
+          />
         )}
 
         {/* Middle: the node's own settings. */}
@@ -334,33 +368,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
             <ModelReportView report={data.report} />
           </Section>
         )}
-        {producesData && (
-          <Section title="Output" hint="What the next nodes receive.">
-            <Data table={preview?.output} loading={loading} empty={loadError ?? data.error ?? "This step produced no data."} className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1" />
-            {preview?.output && (
-              <div className="flex flex-wrap items-center gap-2">
-                <NewDashboardButton datasetId={datasetId} stepId={data.at} />
-                <Link href={`/datasets/${datasetId}/predict?${stepQuery}`} className={linkButton}>
-                  <BrainCircuit />
-                  Predict or forecast
-                </Link>
-                <Link href={`/datasets/${datasetId}/report?${stepQuery}`} className={linkButton}>
-                  <FileSearch />
-                  Quality report
-                </Link>
-                {/* Plain download links: the browser handles the file. */}
-                <a href={`/api/datasets/${datasetId}/export?format=csv&${stepQuery}`} download className={linkButton}>
-                  <Download />
-                  CSV
-                </a>
-                <a href={`/api/datasets/${datasetId}/export?format=xlsx&${stepQuery}`} download className={linkButton}>
-                  <Download />
-                  Excel
-                </a>
-              </div>
-            )}
-          </Section>
-        )}
+        {producesData && <DataSection title="Output" hint="What the next nodes receive." table={output} empty={data.error ?? "This step produced no data."} />}
       </div>
     </>
   );

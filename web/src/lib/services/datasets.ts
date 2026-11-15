@@ -96,9 +96,12 @@ export async function getDatasetReport(id: string, at?: string) {
   return { dataset, report };
 }
 
-/** Run a dataset's whole pipeline (or `steps` in its place), branches included, and report how each step went. */
-export async function runDataset(dataset: Awaited<ReturnType<typeof requireDataset>>, steps = dataset.steps as Step[]) {
-  return runPipeline({ ...(await engineInput(dataset, SOURCE)), steps, others: await gatherOthers(steps) });
+/**
+ * Run a dataset's whole pipeline (or `steps` in its place), branches included, and report how each step went.
+ * With `tables`, the file and each step that worked also come with their first rows.
+ */
+export async function runDataset(dataset: Awaited<ReturnType<typeof requireDataset>>, steps = dataset.steps as Step[], tables = false) {
+  return runPipeline({ ...(await engineInput(dataset, SOURCE)), steps, others: await gatherOthers(steps) }, false, tables);
 }
 
 /** What goes in and out of one node of a dataset's pipeline, and how its step went (null for the file). */

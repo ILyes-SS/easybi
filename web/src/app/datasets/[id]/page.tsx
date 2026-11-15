@@ -41,7 +41,8 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
   let run;
   try {
     // The whole pipeline is run on every load: the colours and row counts on the canvas are always current.
-    run = await runDataset(dataset);
+    // Each node also gets its first rows, so its panel opens at once.
+    run = await runDataset(dataset, steps, true);
   } catch (error) {
     // UserError messages are written for the user (e.g. "engine is not running"); show them as they are.
     if (!(error instanceof UserError)) throw error;

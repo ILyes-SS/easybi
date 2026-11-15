@@ -87,7 +87,7 @@ def profile_file(loaded: Loaded) -> dict:
 
 
 @app.post("/pipeline")
-def pipeline_route(received: Annotated[dict, Depends(read_input)], preview: bool = Form(False)) -> dict:
+def pipeline_route(received: Annotated[dict, Depends(read_input)], preview: bool = Form(False), tables: bool = Form(False)) -> dict:
     """Run a pipeline that may branch and say, for every step, whether it worked (see `run_pipeline`).
 
     Unlike the other routes, a failing step is not an error here: it is part
@@ -96,18 +96,24 @@ def pipeline_route(received: Annotated[dict, Depends(read_input)], preview: bool
     Returns {source: {rows, columns}, steps: [...], preview}. Each successful
     step also carries its `columns`. With `preview`, the answer describes what
     goes in and out of the last step of the list (of the file when there are
-    no steps): {input, output, issues}, see `table_preview`.
+    no steps): {input, output, issues}, see `table_preview`. With `tables`, the
+    source and every successful step also carry `table`: their first rows, so
+    the interface can show what flows between nodes without asking again.
     """
     df, step_list = received["df"], received["steps"]
-    tables, results = run_pipeline(df, step_list, received["sources"])
+    produced, results = run_pipeline(df, step_list, received["sources"])
     for result in results:
-        if result["id"] in tables:
-            result["columns"] = column_summary(tables[result["id"]])
+        if result["id"] in produced:
+            result["columns"] = column_summary(produced[result["id"]])
+            if tables:
+                result["table"] = table_preview(produced[result["id"]])
     answer = {"source": {"rows": len(df), "columns": column_summary(df)}, "steps": results, "preview": None}
+    if tables:
+        answer["source"]["table"] = table_preview(df)
     if preview:
         last = step_list[-1] if step_list else None
-        before = tables.get((last.get("inputs") or [SOURCE])[0]) if last else None
-        after = tables.get(last["id"] if last else SOURCE)
+        before = produced.get((last.get("inputs") or [SOURCE])[0]) if last else None
+        after = produced.get(last["id"] if last else SOURCE)
         answer["preview"] = {
             "input": None if before is None else table_preview(before),
             "output": None if after is None else table_preview(after),

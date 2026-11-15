@@ -60,6 +60,8 @@ export type StepResult = {
   rowsChanged: number | null;
   /** The columns coming out of the step, when it worked. */
   columns?: ColumnSummary[];
+  /** Its first rows, when they were asked for (see `runPipeline`). */
+  table?: TablePreview;
 };
 
 /** The first rows of the table that flows between two nodes. */
@@ -68,7 +70,7 @@ export type TablePreview = { columns: ColumnSummary[]; rows: Record<string, Cell
 /** What goes in and out of one node, with the quality issues of what comes out. */
 export type NodePreview = { input: TablePreview | null; output: TablePreview | null; issues: Issue[] };
 
-export type PipelineRun = { source: { rows: number; columns: ColumnSummary[] }; steps: StepResult[]; preview: NodePreview | null };
+export type PipelineRun = { source: { rows: number; columns: ColumnSummary[]; table?: TablePreview }; steps: StepResult[]; preview: NodePreview | null };
 
 export type QualityReport = {
   options: Record<string, string>;

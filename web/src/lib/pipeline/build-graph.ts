@@ -1,5 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
-import type { ColumnSummary, PipelineRun, Step, StepParams } from "@/lib/engine/types";
+import type { ColumnSummary, PipelineRun, Step, StepParams, TablePreview } from "@/lib/engine/types";
 import { formatNumber } from "@/lib/format";
 import type { ModelReport } from "@/lib/ml/types";
 import { type Layout, parentOf, SOURCE } from "./steps";
@@ -18,8 +18,9 @@ export type PipelineNodeData = {
   /** The step whose output this node shows in its panel: itself for the file and the steps, the step it reads for the others. */
   at: string;
 } & (
-  | { kind: "source"; columns: ColumnSummary[] }
-  | { kind: "step"; type: string; params: StepParams; reads: string; columns?: ColumnSummary[] }
+  // `table`: the first rows the node produced, shown in its panel and in the panels of the nodes that read it.
+  | { kind: "source"; columns: ColumnSummary[]; table?: TablePreview }
+  | { kind: "step"; type: string; params: StepParams; reads: string; columns?: ColumnSummary[]; table?: TablePreview }
   | { kind: "dashboard"; href: string }
   | { kind: "model"; href: string; report: ModelReport }
   // Another dataset that a merge step reads: shown so the second link of the merge has a visible origin.
@@ -70,7 +71,7 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
   const reads = new Map<string, string>(); // node id -> the node it reads from
   const rowsOut = new Map<string, number>([[SOURCE, run.source.rows]]); // only for nodes that produced data
 
-  data.set(SOURCE, { kind: "source", at: SOURCE, title: input.fileName, subtitle: rowsText(run.source.rows), status: "ok", columns: run.source.columns });
+  data.set(SOURCE, { kind: "source", at: SOURCE, title: input.fileName, subtitle: rowsText(run.source.rows), status: "ok", columns: run.source.columns, table: run.source.table });
 
   input.steps.forEach((step, index) => {
     const result = run.steps[index];
@@ -85,6 +86,7 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
       params: step.params,
       reads: parentOf(step),
       columns: result.columns,
+      table: result.table,
       title: result.label ?? STEP_TYPES[step.type]?.label ?? step.type,
       subtitle: !ok ? "" : removed > 0 ? `${formatNumber(removed)} rows removed` : result.rowsChanged ? `${formatNumber(result.rowsChanged)} rows changed` : rowsText(result.rowsAfter!),
       status: result.status,

@@ -58,8 +58,8 @@ export async function profileFile(input: EngineInput): Promise<QualityReport> {
  * tree) and report how each step went. A failing step is part of the answer,
  * not an error. With `preview`, also describe what goes in and out of the last step.
  */
-export async function runPipeline(input: EngineInput, preview = false): Promise<PipelineRun> {
-  return (await callEngine("/pipeline", input, { preview: String(preview) })).json();
+export async function runPipeline(input: EngineInput, preview = false, tables = false): Promise<PipelineRun> {
+  return (await callEngine("/pipeline", input, { preview: String(preview), tables: String(tables) })).json();
 }
 
 /** Ask the engine for the prepared data as a CSV or Excel file. */
