@@ -56,7 +56,7 @@ export function registerDatasetTools(server: McpServer, baseUrl: string) {
         "sort_rows {column, descending?}; replace_values {column, find, replace}; change_type {column, to: number|date|text}; " +
         "compute_column {new_name, operator: add|subtract|multiply|divide|average|min|max|concat, columns (list of column names, in order), value? (a number, when one column), separator? (concat)}; " +
         "date_part {column, part: year|quarter|month|month_name|weekday|day|hour}; bin_numbers {column, bins}; " +
-        "sql_query {query} (a SELECT on the table named data); merge {dataset (id of another dataset), how: join|append, on?, right_on?, kind?: left|inner}. Prefer the `step` objects proposed by inspect_quality.",
+        "sql_query {query} (a SELECT on the table named data); merge {dataset (id of another dataset), how: join|append, on?, right_on?, kind?: left|inner|right|outer, relation?: one_to_one|one_to_many|many_to_one|many_to_many}. Prefer the `step` objects proposed by inspect_quality.",
       inputSchema: {
         datasetId: z.string(),
         type: z.enum(["drop_duplicates", "drop_column", "fill_missing", "handle_outliers", "rename_column", "filter_rows", "sort_rows", "replace_values", "change_type", "compute_column", "date_part", "bin_numbers", "sql_query", "merge"]),

@@ -238,12 +238,27 @@ export const STEP_TYPES: Record<string, StepType> = {
       { name: "on", label: "Key column in this data", kind: "column", showIf: (params) => params.how === "join" },
       { name: "right_on", label: "Key column in the other data", kind: "text", hint: "Leave empty if it has the same name.", showIf: (params) => params.how === "join" },
       {
+        name: "relation",
+        label: "How the rows relate",
+        kind: "choice",
+        options: [
+          { value: "many_to_one", label: "Many to one: several rows here share one row there" },
+          { value: "one_to_one", label: "One to one: each key once on each side" },
+          { value: "one_to_many", label: "One to many: one row here, several there" },
+          { value: "many_to_many", label: "Many to many: keys repeated on both sides" },
+        ],
+        hint: "Checked on the data: the step says so if the keys do not fit.",
+        showIf: (params) => params.how === "join",
+      },
+      {
         name: "kind",
         label: "Rows to keep",
         kind: "choice",
         options: [
           { value: "left", label: "All the rows of this data" },
           { value: "inner", label: "Only the rows found in both" },
+          { value: "right", label: "All the rows of the other data" },
+          { value: "outer", label: "All the rows of both" },
         ],
         showIf: (params) => params.how === "join",
       },

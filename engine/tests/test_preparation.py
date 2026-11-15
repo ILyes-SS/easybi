@@ -215,6 +215,19 @@ def test_merge_with_another_source():
         apply_steps(orders, [{"type": "merge", "params": {"dataset": "unknown"}}], sources)
     with pytest.raises(ValueError, match='has no column "client"'):
         run(how="join", on="client")
+    # Relationships between the rows, checked on the keys, and the other kinds of join.
+    assert run(how="join", on="client", right_on="code", relation="many_to_one")[1][0]["label"].endswith("(many to one)")
+    assert len(run(how="join", on="client", right_on="code", kind="outer")[0]) == 3
+    assert run(how="join", on="client", right_on="code", kind="right")[0]["client"].tolist() == ["a", "b"]
+    visits = pd.DataFrame({"code": ["a", "a", "b"], "day": [1, 2, 3]})
+    sources["d2@"] = (visits, "visits")
+    many = apply_steps(orders, [{"type": "merge", "params": {"dataset": "d2", "how": "join", "on": "client", "right_on": "code", "relation": "many_to_many"}}], sources)[0]
+    assert len(many) == 4  # "a" twice, "b" once, "z" without a match
+    with pytest.raises(ValueError, match='"code" is repeated in "visits", so the rows are not related one to one'):
+        apply_steps(orders, [{"type": "merge", "params": {"dataset": "d2", "how": "join", "on": "client", "right_on": "code", "relation": "one_to_one"}}], sources)
+    huge = pd.DataFrame({"k": [1] * 1500})
+    with pytest.raises(ValueError, match="more than 1,000,000 rows"):
+        apply_steps(huge, [{"type": "merge", "params": {"dataset": "h", "how": "join", "on": "k", "relation": "many_to_many"}}], {"h@": (huge, "huge")})
 
 
 def test_api_merges_a_second_file():

@@ -306,32 +306,54 @@ def sql_query(df: pd.DataFrame, query: str) -> tuple[pd.DataFrame, str]:
     return result, "SQL query"
 
 
+# How the rows of the two tables of a join relate: pandas checks it (`validate`), and says when the keys do not fit.
+RELATIONS = {"one_to_one": ("1:1", "one to one"), "one_to_many": ("1:m", "one to many"),
+             "many_to_one": ("m:1", "many to one"), "many_to_many": ("m:m", "many to many")}
+JOIN_KINDS = ("left", "inner", "right", "outer")
+MAX_JOIN_ROWS = 1_000_000  # even a many-to-many join stops here: beyond, the browser and the engine would choke
+
+
 def merge(df: pd.DataFrame, other: pd.DataFrame, other_name: str, how: str = "append", on: str | None = None,
-          right_on: str | None = None, kind: str = "left") -> tuple[pd.DataFrame, str]:
+          right_on: str | None = None, kind: str = "left", relation: str | None = None) -> tuple[pd.DataFrame, str]:
     """Combine the table with another one (`other`, see `run_step`).
 
     how="append": put the other table's rows under this one (same columns expected).
     how="join": add the other table's columns to the rows that share a key:
     `on` is the key column here, `right_on` the key column there (same name by default).
-    kind="left" keeps every row of this table, "inner" only the rows found in both.
+    kind="left" keeps every row of this table, "inner" only the rows found in both,
+    "right" every row of the other table, "outer" every row of both.
+    relation: see `RELATIONS`, e.g. "many_to_one" when many rows here share one row
+    there (orders and their customer). Without it (older steps), a join that copies
+    rows more than `MAX_JOIN_GROWTH` times is refused as a probable wrong key.
     """
     if how == "append":
         return pd.concat([df, other], ignore_index=True), f'Add the rows of "{other_name}"'
-    if how != "join" or kind not in ("left", "inner"):
+    if how != "join" or kind not in JOIN_KINDS or (relation is not None and relation not in RELATIONS):
         raise ValueError("This way of merging is not known.")
     right_on = right_on or on
     if not on or on not in df.columns:
         raise ValueError("Choose the column that identifies a row in this data.")
     if right_on not in other.columns:
         raise ValueError(f'"{other_name}" has no column "{right_on}". Type the name of its matching column.')
+    validate, relation_name = RELATIONS.get(relation, (None, None))
+    if validate == "m:m" or validate is None:
+        # A many-to-many join can blow up: count the rows it would make before making them.
+        counts = df[on].value_counts().to_frame("here").join(other[right_on].value_counts().rename("there"), how="inner")
+        if int((counts["here"] * counts["there"]).sum()) > MAX_JOIN_ROWS:
+            raise ValueError(f'Matching "{on}" with "{right_on}" would make more than {MAX_JOIN_ROWS:,} rows. Pick a column that identifies one row.')
     try:
         # Columns present on both sides keep their name here and get " (2)" for the other table.
-        result = df.merge(other, how=kind, left_on=on, right_on=right_on, suffixes=("", " (2)"))
+        result = df.merge(other, how=kind, left_on=on, right_on=right_on, suffixes=("", " (2)"), validate=validate)
+    except pd.errors.MergeError as error:  # a subclass of ValueError: the relation chosen does not fit the keys
+        side = f'"{on}" is repeated in this data' if "left" in str(error) else f'"{right_on}" is repeated in "{other_name}"'
+        raise ValueError(f'{side}, so the rows are not related {relation_name}. Choose "many to many", or another key.') from error
     except ValueError as error:  # e.g. numbers on one side and text on the other
         raise ValueError(f'"{on}" and "{right_on}" do not hold the same kind of values, so rows cannot be matched.') from error
-    if len(result) > MAX_JOIN_GROWTH * max(len(df), 1):
+    if validate is None and len(result) > MAX_JOIN_GROWTH * max(len(df), 1):
         raise ValueError(f'"{right_on}" is repeated many times in "{other_name}": each row would be copied dozens of times. Pick a column that identifies one row.')
-    return result, f'Add the columns of "{other_name}" where "{on}" matches'
+    if len(result) > MAX_JOIN_ROWS:
+        raise ValueError(f"This join makes more than {MAX_JOIN_ROWS:,} rows. Pick a column that identifies one row.")
+    return result, f'Add the columns of "{other_name}" where "{on}" matches' + (f" ({relation_name})" if relation_name else "")
 
 
 # The step types the app understands. To add one: write a function above and list it here.
