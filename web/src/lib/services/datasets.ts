@@ -1,3 +1,4 @@
+import { listReportFiles } from "@/lib/db/automation";
 import { createDataset, deleteDataset, findDataset, updateDataset } from "@/lib/db/datasets";
 import { listModelsOfDataset } from "@/lib/db/models";
 import { type EngineInput, type OtherSource, profileFile, runPipeline } from "@/lib/engine/client";
@@ -125,9 +126,10 @@ export async function moveToFolder(id: string, folder: string | null) {
 /** Delete a dataset, everything built on it, and their stored files. */
 export async function removeDataset(id: string) {
   const dataset = await requireDataset(id);
-  // The database deletes dashboards and models with the dataset; model files have to be removed here.
+  // The database deletes dashboards, models and saved reports with the dataset; their files have to be removed here.
   const models = await listModelsOfDataset(id);
+  const reports = await listReportFiles({ dashboard: { datasetId: id } });
   await deleteDataset(id);
-  await Promise.all(models.map((model) => deleteStoredFile(model.storageKey)));
+  await Promise.all([...models.map((model) => model.storageKey), ...reports].map(deleteStoredFile));
   await deleteStoredFile(dataset.storageKey);
 }

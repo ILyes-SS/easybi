@@ -37,3 +37,8 @@ export function listReports(dashboardId: string) {
 export function findReport(id: string) {
   return prisma.report.findUnique({ where: { id }, include: { dashboard: { select: { name: true } } } });
 }
+
+/** The stored files of the saved reports of one dashboard, or of every dashboard of one dataset (to delete them with it). */
+export async function listReportFiles(where: { dashboardId: string } | { dashboard: { datasetId: string } }): Promise<string[]> {
+  return (await prisma.report.findMany({ where, select: { storageKey: true } })).map((report) => report.storageKey);
+}

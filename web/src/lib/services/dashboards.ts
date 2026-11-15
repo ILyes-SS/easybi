@@ -1,3 +1,4 @@
+import { listReportFiles } from "@/lib/db/automation";
 import { createDashboard, deleteDashboard, findDashboard, updateDashboard } from "@/lib/db/dashboards";
 import { deleteDataset } from "@/lib/db/datasets";
 import { autoTitle, fromDrafts } from "@/lib/dashboard/defaults";
@@ -46,7 +47,10 @@ export async function saveDashboard(id: string, changes: { name?: string; widget
 /** Delete a dashboard. */
 export async function removeDashboard(id: string) {
   await requireDashboard(id);
+  // The database deletes the saved reports with the dashboard; their files have to be removed here.
+  const files = await listReportFiles({ dashboardId: id });
   await deleteDashboard(id);
+  await Promise.all(files.map(deleteStoredFile));
 }
 
 /**
