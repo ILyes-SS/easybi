@@ -21,13 +21,13 @@
 | 6 | Click the file node, then "Remove duplicates"; in the panel that opens, click the next recommended fix, and so on | "One click per problem. Each fix becomes a node. Its panel shows 1,215 rows in, 1,200 out, and what is still wrong." |
 | 7 | Open the arrow next to a fix | "The engine recommends one fix and offers alternatives: median, average, or remove the rows." |
 | 8 | Close the panel. Point at the green borders and the row counts on the links. Remove a step with its × | "Green means it ran. The original file is never modified: the data at any node is the file plus the steps before it, so removing a step loses nothing." |
-| 8b | Hover a node, "Add a step after", "Keep some rows": Région is Nord, "Save and run" | "A step I describe myself, not a suggested fix. It starts red because it has no settings yet, and says so." |
+| 8b | Hover a node, its "+", search "keep", "Keep some rows": Région is Nord, "Save and run" | "A step I describe myself, not a suggested fix. It starts red because it has no settings yet, and says so." |
 | 8c | Drag from the right dot of an earlier node to the left dot of the filter node; drag nodes apart | "Links are drawn by hand. This step now reads from another one: the pipeline has two branches. Positions are saved." |
 | 8d | Use the "+" on a link to insert "Rename a column", and rename a column that a later step uses | "Red, with the reason: the next step needs a column that no longer exists. What follows is grey, the other branch still works. Fix the name and it is green again." |
-| 8e | "Add after" > "SQL query": `SELECT "Région", SUM(Quantité) AS total FROM data GROUP BY 1` | "For people who know SQL, any reshaping in one step. It can only read: the engine refuses anything else." |
-| 8f | "Add after" > "Merge with other data", pick another dataset or a step of this pipeline; delete the second link with its × | "Two sources become one table: rows added underneath, or columns matched on a key. A merge step has two inputs." |
-| 8g | "Suggested fixes" at the bottom of the canvas | "The quality problems of the end of the pipeline, in one place. Each fix adds a step." |
-| 8h | "Add after" > "Prediction model" | "A model is a node too: data in, what it learned out. Four kinds of model were compared and the best one kept." |
+| 8e | "+" > "SQL query": `SELECT "Région", SUM(Quantité) AS total FROM data GROUP BY 1` | "For people who know SQL, any reshaping in one step. It can only read: the engine refuses anything else." |
+| 8f | "+" > "Merge with other data", pick another dataset or a step of this pipeline, "How the rows relate": many to many; hover the second link and delete it with its bin | "Two sources become one table: rows added underneath, or columns matched on a key, one-to-one up to many-to-many. A merge step has two inputs." |
+| 8g | "+" on the last node: "Suggested fixes" at the top of the sidebar; apply two | "The quality problems of the data at that node, in one place. Each fix adds a step and the next one goes after it." |
+| 8h | "+" > "Prediction model" | "A model is a node too: data in, what it learned out. Four kinds of model were compared and the best one kept." |
 | 9 | "Save as recipe", name it | "The whole pipeline is now reusable." |
 | 10 | Upload `sales.csv` again (as "next month"), "Apply a recipe" | "Same cleaning in one click. The median is recomputed on the new file." |
 | 11 | On `students.xlsx`, apply the sales recipe | "It is refused with an explanation, and nothing is changed." |
