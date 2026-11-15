@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BrainCircuit, Download, FileSearch, LoaderCircle, Save, Trash2 } from "lucide-react";
+import { ArrowRight, BrainCircuit, Download, FileSearch, LoaderCircle, Plus, Save, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { NewDashboardButton } from "@/components/dashboard/new-dashboard-button";
@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ColumnSummary, NodePreview, QualityReport, StepParams, TablePreview } from "@/lib/engine/types";
 import type { PipelineNode } from "@/lib/pipeline/build-graph";
-import { cleanParams, defaultParams, type Field, STEP_TYPES } from "@/lib/pipeline/step-types";
+import { cleanParams, type Field, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { useAction } from "@/lib/use-action";
 import { usePipeline } from "./pipeline-context";
 import { STATUS_META } from "./pipeline-node";
@@ -136,15 +136,15 @@ function FieldControl(props: {
       </select>
     );
   } else {
-    const offered = columns.filter((column) => !field.only || column.type === field.only).map((column) => column.name);
-    // A column chosen earlier may be gone (removed or renamed by a step before): keep it visible so the problem can be seen.
-    const gone = typeof value === "string" && value !== "" && !offered.includes(value);
-    control = (
-      <select className={`${controlClass} h-8`} value={String(value ?? "")} onChange={(event) => set(event.target.value)}>
-        <option value="" disabled={!field.optional}>
-          {field.optional ? "(none)" : "Choose a column…"}
+    const only = typeof field.only === "function" ? field.only(params) : field.only;
+    const offered = columns.filter((column) => !only || column.type === only).map((column) => column.name);
+    /** One list of columns. A column chosen earlier may be gone (removed or renamed by a step before): keep it visible so the problem can be seen. */
+    const columnSelect = (current: string, onPick: (name: string) => void, optional = field.optional) => (
+      <select className={`${controlClass} h-8`} value={current} onChange={(event) => onPick(event.target.value)}>
+        <option value="" disabled={!optional}>
+          {optional ? "(none)" : "Choose a column…"}
         </option>
-        {gone && <option value={String(value)}>{String(value)} (not in the incoming data)</option>}
+        {current !== "" && !offered.includes(current) && <option value={current}>{current} (not usable here)</option>}
         {offered.map((name) => (
           <option key={name} value={name} className={optionClass}>
             {name}
@@ -152,13 +152,39 @@ function FieldControl(props: {
         ))}
       </select>
     );
+    if (field.kind === "columns") {
+      // An ordered list: subtracting or dividing depends on the order.
+      const list = Array.isArray(value) && value.length > 0 ? value : [""];
+      control = (
+        <div className="grid gap-1.5">
+          {list.map((name, index) => (
+            <div key={index} className="flex gap-1.5">
+              {columnSelect(name, (picked) => set(list.map((other, at) => (at === index ? picked : other))), false)}
+              {list.length > 1 && (
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${name || "this column"}`} onClick={() => set(list.filter((_, at) => at !== index))}>
+                  <X />
+                </Button>
+              )}
+            </div>
+          ))}
+          <Button type="button" variant="ghost" size="xs" className="justify-self-start" onClick={() => set([...list, ""])}>
+            <Plus />
+            Add a column
+          </Button>
+        </div>
+      );
+    } else {
+      control = columnSelect(String(value ?? ""), set);
+    }
   }
+  // A label leads to one control; a list of several gets a plain group.
+  const Wrapper = field.kind === "columns" ? "div" : "label";
   return (
-    <label className="grid gap-1 text-sm">
+    <Wrapper className="grid gap-1 text-sm" role={field.kind === "columns" ? "group" : undefined} aria-label={field.kind === "columns" ? field.label : undefined}>
       <span className="text-muted-foreground">{field.label}</span>
       {control}
       {field.hint && <span className="text-xs text-muted-foreground">{field.hint}</span>}
-    </label>
+    </Wrapper>
   );
 }
 
@@ -178,7 +204,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
 
   // The form starts from the saved settings; "Save" is enabled once something differs.
   const type = data.kind === "step" ? STEP_TYPES[data.type] : undefined;
-  const saved = data.kind === "step" ? { ...defaultParams(data.type), ...data.params } : {};
+  const saved = data.kind === "step" ? savedParams(data.type, data.params) : {};
   const [params, setParams] = useState<StepParams>(saved);
   const changed = JSON.stringify(params) !== JSON.stringify(saved);
   const incoming = parent && "columns" in parent.data ? (parent.data.columns ?? []) : [];

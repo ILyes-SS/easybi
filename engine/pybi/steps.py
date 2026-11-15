@@ -174,32 +174,64 @@ def change_type(df: pd.DataFrame, column: str, to: str) -> tuple[pd.DataFrame, s
     return df.assign(**{column: parsed}), f'Read "{column}" as a {to}{note}'
 
 
-OPERATORS = {"add": "+", "subtract": "-", "multiply": "×", "divide": "÷"}
+OPERATORS = {"add": "+", "subtract": "-", "multiply": "×", "divide": "÷"}  # applied from left to right
+ROW_FUNCTIONS = {"average": "mean", "min": "min", "max": "max"}  # one value from all the columns of a row
 
 
-def compute_column(df: pd.DataFrame, new_name: str, left: str, operator: str, right: str | None = None, value: str | float | None = None) -> tuple[pd.DataFrame, str]:
-    """Feature engineering: a new column computed from a number column and another column or a fixed number.
+def compute_column(df: pd.DataFrame, new_name: str, operator: str, columns: list[str] | None = None, left: str | None = None,
+                   right: str | None = None, value: str | float | None = None, separator: str | None = None) -> tuple[pd.DataFrame, str]:
+    """Feature engineering: a new column computed from one or more columns.
 
-    Example: margin = revenue - cost, or price_with_tax = price × 1.2.
+    operator: "add", "subtract", "multiply", "divide" (in the order of `columns`,
+    or one column with the fixed number `value`), "average", "min", "max", or
+    "concat" (the columns as text, joined with `separator`).
+    Examples: margin = revenue - cost, price_with_tax = price × 1.2,
+    mean_grade = average of three grades, full_name = first + " " + last.
+
+    `left` and `right` are the first two columns, as saved by older versions.
     """
-    new_name = str(new_name).strip()
+    new_name = str(new_name or "").strip()
     if not new_name:
         raise ValueError("Type the name of the new column.")
-    if operator not in OPERATORS:
+    names = [name for name in (columns if columns is not None else [left, right]) if name]
+    if not names:
+        raise ValueError("Choose the columns to compute from.")
+    for name in names:
+        if name not in df.columns:
+            raise ValueError(f'This data has no column "{name}".')
+    listed = ", ".join(f'"{name}"' for name in names)
+
+    if operator == "concat":
+        # Empty cells count as empty text; a row with nothing at all stays empty.
+        text = df[names].astype("string")
+        joined = text.fillna("").agg(str(separator if separator is not None else " ").join, axis=1).astype("string")
+        return df.assign(**{new_name: joined.where(text.notna().any(axis=1))}), f'New column "{new_name}": {listed} joined'
+
+    if operator not in OPERATORS and operator not in ROW_FUNCTIONS:
         raise ValueError(f'"{operator}" is not a known operation.')
-    for name in (left, right):
-        if name and (name not in df.columns or not pd.api.types.is_numeric_dtype(df[name])):
-            raise ValueError(f'"{name}" is not a number column of this data.')
-    if right:
-        other, shown = df[right], f'"{right}"'
-    else:
+    for name in names:
+        if not pd.api.types.is_numeric_dtype(df[name]):
+            raise ValueError(f'"{name}" is not a number column, so it cannot be used in a calculation.')
+
+    if operator in ROW_FUNCTIONS:
+        result = getattr(df[names], ROW_FUNCTIONS[operator])(axis=1)  # empty cells are skipped
+        return df.assign(**{new_name: result}), f'New column "{new_name}" = {operator} of {listed}'
+
+    method = {"add": "add", "subtract": "sub", "multiply": "mul", "divide": "div"}[operator]
+    result, shown = df[names[0]], f'"{names[0]}"'
+    others: list = [df[name] for name in names[1:]]
+    if not others:
         try:
-            other, shown = float(value), str(value)
+            others = [float(value)]
         except (TypeError, ValueError) as error:
             raise ValueError("Choose a second column, or type a number.") from error
-    result = getattr(df[left], {"add": "add", "subtract": "sub", "multiply": "mul", "divide": "div"}[operator])(other)
+        shown += f" {OPERATORS[operator]} {value}"
+    else:
+        shown = f" {OPERATORS[operator]} ".join(f'"{name}"' for name in names)
+    for other in others:
+        result = getattr(result, method)(other)
     result = result.replace([np.inf, -np.inf], np.nan)  # dividing by zero has no answer: leave the cell empty
-    return df.assign(**{new_name: result}), f'New column "{new_name}" = "{left}" {OPERATORS[operator]} {shown}'
+    return df.assign(**{new_name: result}), f'New column "{new_name}" = {shown}'
 
 
 DATE_PARTS = {

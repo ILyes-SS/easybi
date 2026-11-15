@@ -12,11 +12,12 @@ export type Field = {
    * "column": a column of the incoming data. "choice": one of `options`.
    * "text": typed freely. "code": several lines of text (a SQL query).
    * "source": another table to merge with; it fills the `dataset` and `step` settings.
+   * "columns": an ordered list of columns of the incoming data.
    */
-  kind: "column" | "choice" | "text" | "code" | "source";
+  kind: "column" | "choice" | "text" | "code" | "source" | "columns";
   options?: { value: Value; label: string }[];
-  /** For "column": only offer columns of this type. */
-  only?: "number" | "date";
+  /** For "column" and "columns": only offer columns of this type (it may depend on the other settings). */
+  only?: "number" | "date" | ((params: StepParams) => "number" | "date" | undefined);
   /** For "column": the field may be left empty. */
   optional?: boolean;
   /** Shown under the field. */
@@ -28,6 +29,15 @@ export type Field = {
 export type StepType = { label: string; description: string; icon: LucideIcon; fields: Field[] };
 
 const column: Field = { name: "column", label: "Column", kind: "column" };
+
+/** The operations of "compute_column" that take the columns in order, or one column and a fixed number. */
+const ARITHMETIC = ["add", "subtract", "multiply", "divide"];
+
+/** The columns a "compute_column" step reads. Older steps named them `left` and `right`. */
+export function pickedColumns(params: StepParams): string[] {
+  if (Array.isArray(params.columns)) return params.columns;
+  return [params.left, params.right].filter((name): name is string => typeof name === "string" && name !== "");
+}
 
 /**
  * The step types offered in the interface, each with its icon and its form.
@@ -155,24 +165,28 @@ export const STEP_TYPES: Record<string, StepType> = {
   },
   compute_column: {
     label: "Compute a new column",
-    description: "A new column from a calculation, for example revenue minus cost.",
+    description: "A new column from other columns: revenue minus cost, the average of three grades, first and last name joined...",
     icon: Calculator,
     fields: [
       { name: "new_name", label: "Name of the new column", kind: "text" },
-      { name: "left", label: "Take", kind: "column", only: "number" },
       {
         name: "operator",
-        label: "And",
+        label: "Operation",
         kind: "choice",
         options: [
-          { value: "add", label: "add (+)" },
-          { value: "subtract", label: "subtract (−)" },
-          { value: "multiply", label: "multiply by (×)" },
-          { value: "divide", label: "divide by (÷)" },
+          { value: "add", label: "Add them (+)" },
+          { value: "subtract", label: "Subtract them, in order (−)" },
+          { value: "multiply", label: "Multiply them (×)" },
+          { value: "divide", label: "Divide them, in order (÷)" },
+          { value: "average", label: "Average" },
+          { value: "min", label: "Smallest value" },
+          { value: "max", label: "Largest value" },
+          { value: "concat", label: "Join them as text" },
         ],
       },
-      { name: "right", label: "Another column", kind: "column", only: "number", optional: true },
-      { name: "value", label: "Or a fixed number", kind: "text", showIf: (params) => !params.right },
+      { name: "columns", label: "Of the columns", kind: "columns", only: (params) => (params.operator === "concat" ? undefined : "number") },
+      { name: "value", label: "With a fixed number", kind: "text", hint: "Used when only one column is chosen.", showIf: (params) => ARITHMETIC.includes(String(params.operator)) && pickedColumns(params).length < 2 },
+      { name: "separator", label: "Put between them", kind: "text", hint: "Leave empty for a space.", showIf: (params) => params.operator === "concat" },
     ],
   },
   date_part: {
@@ -250,14 +264,27 @@ export function defaultParams(type: string): StepParams {
   return params;
 }
 
+/** The settings of a saved step as its form shows them: defaults first, and older settings in today's shape. */
+export function savedParams(type: string, params: StepParams): StepParams {
+  const full = { ...defaultParams(type), ...params };
+  if (type === "compute_column" && !Array.isArray(params.columns)) {
+    full.columns = pickedColumns(params);
+    delete full.left;
+    delete full.right;
+  }
+  return full;
+}
+
 /** Keep only the settings that are shown and filled in: that is what gets saved. */
 export function cleanParams(type: string, params: StepParams): StepParams {
   const kept: StepParams = {};
   for (const field of STEP_TYPES[type]?.fields ?? []) {
     // A "source" field is stored as two settings: which dataset, and which of its steps.
     for (const name of field.kind === "source" ? ["dataset", "step"] : [field.name]) {
-      const value = params[name];
-      if ((field.showIf?.(params) ?? true) && value !== undefined && value !== null && value !== "") kept[name] = value;
+      // A list keeps its filled entries only.
+      const value = Array.isArray(params[name]) ? (params[name] as string[]).filter(Boolean) : params[name];
+      const filled = value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+      if ((field.showIf?.(params) ?? true) && filled) kept[name] = value;
     }
   }
   return kept;

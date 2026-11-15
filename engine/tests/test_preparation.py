@@ -175,6 +175,14 @@ def test_formats_features_and_sql():
     assert run("compute_column", new_name="total", left="price", operator="multiply", right="qty")[0]["total"].tolist() == [20.0, 0.0, 30.0, 200.0]
     assert run("compute_column", new_name="ttc", left="price", operator="multiply", value="1.2")[0]["ttc"].tolist()[0] == 12.0
     assert run("compute_column", new_name="unit", left="price", operator="divide", right="qty")[0]["unit"].isna().sum() == 1  # ÷ 0 gives an empty cell
+    # Any number of columns, in order, and operations over a whole row.
+    assert run("compute_column", new_name="x", columns=["price", "qty", "qty"], operator="subtract")[0]["x"].tolist() == [6.0, 20.0, 28.0, 30.0]
+    assert run("compute_column", new_name="avg", columns=["price", "qty"], operator="average")[0]["avg"].tolist() == [6.0, 10.0, 15.5, 22.5]
+    assert run("compute_column", new_name="top", columns=["price", "qty"], operator="max")[0]["top"].tolist()[0] == 10.0
+    joined, log = run("compute_column", new_name="label", columns=["qty", "amount"], operator="concat", separator=" - ")
+    assert joined["label"].tolist() == ["2 - 1 234,50", "0 - 99", "1 - n/a", "5 - "] and '"qty", "amount" joined' in log[0]["label"]
+    with pytest.raises(ValueError, match="not a number column"):
+        run("compute_column", new_name="bad", columns=["price", "amount"], operator="add")
     assert run("date_part", column="when", part="month_name")[0]["when (month name)"].tolist()[:2] == ["January", "February"]
     assert run("bin_numbers", column="price", bins=2)[0]["price (group)"].nunique() == 2
 

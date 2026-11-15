@@ -24,7 +24,7 @@ export type ColumnProfile = {
  * `inputs` holds the id of the step it reads from (empty = the raw file):
  * that is what links the nodes of the pipeline (see src/lib/pipeline/steps.ts).
  */
-export type StepParams = Record<string, string | number | boolean | null>;
+export type StepParams = Record<string, string | number | boolean | null | string[]>;
 export type Step = { id: string; type: string; params: StepParams; inputs: string[] };
 
 /** What a step did when the engine ran it. */
