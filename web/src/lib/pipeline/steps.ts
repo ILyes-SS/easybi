@@ -47,8 +47,9 @@ export function pathTo(steps: Step[], at: string): Step[] | null {
  * The end of the pipeline: the last step that nothing else reads from (the
  * file itself when there are no steps). It is where things go when no step
  * is named: a step added by the assistant, a dashboard created from a template.
+ * Steps that are not connected to the file (added on their own) are never the end.
  */
 export function endOf(steps: Step[]): string {
   const parents = new Set(steps.map(parentOf));
-  return steps.findLast((step) => !parents.has(step.id))?.id ?? SOURCE;
+  return steps.findLast((step) => !parents.has(step.id) && pathTo(steps, step.id) !== null)?.id ?? SOURCE;
 }

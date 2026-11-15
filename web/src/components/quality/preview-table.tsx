@@ -32,7 +32,7 @@ export function PreviewTable({ columns: all, rows, total, className = "max-h-[30
                     {verticalHeaders ? (
                       // Read from bottom to top; long names are cut, the full name is in the tooltip.
                       <span className="inline-flex max-h-36 items-center gap-1.5 overflow-hidden [writing-mode:vertical-rl] rotate-180">
-                        <Icon className={`size-3.5 shrink-0 rotate-90 ${ROLE_META[column.role].color}`} />
+                        <Icon className={`size-3.5 shrink-0 rotate-180 ${ROLE_META[column.role].color}`} />
                         <span className="truncate">{column.name}</span>
                       </span>
                     ) : (

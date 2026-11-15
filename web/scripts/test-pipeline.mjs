@@ -13,4 +13,6 @@ assert.equal(pathTo(steps, "gone"), null);
 assert.equal(pathTo([step("x", "y"), step("y", "x")], "x"), null); // a loop never ends, so it is refused
 assert.equal(endOf(steps), "c");
 assert.equal(endOf([]), "source");
+assert.equal(endOf([...steps, step("alone", "none")]), "c"); // a step added on its own, not linked yet, is not the end
+assert.equal(endOf([step("alone", "none")]), "source");
 console.log("pipeline helpers: ok");

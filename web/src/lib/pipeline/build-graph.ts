@@ -50,9 +50,13 @@ export type PipelineInput = {
   datasets: { id: string; name: string }[];
 };
 
-// Nodes are 256px wide: the rest of a column is the room a link needs for its row count and its "+".
-export const COLUMN_WIDTH = 400;
-export const ROW_HEIGHT = 120;
+/** A node is a square of this size (px), with its name written under it. */
+export const NODE_SIZE = 64;
+// A column leaves room for the names under the nodes and for the row count on the links between them.
+export const COLUMN_WIDTH = 240;
+export const ROW_HEIGHT = 140;
+/** Two nodes closer than this (between their top-left corners) would cover each other or their names. */
+export const NODE_ROOM = { x: 190, y: 120 };
 
 const rowsText = (rows: number) => `${formatNumber(rows)} rows`;
 
@@ -153,7 +157,7 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
     }
     // Go down until the spot is free, so a new node never lands on another one.
     const others = [...Object.entries(input.layout), ...placed].filter(([other]) => other !== id && data.has(other)).map(([, point]) => point);
-    while (others.some((point) => Math.abs(point.x - position.x) < COLUMN_WIDTH - 60 && Math.abs(point.y - position.y) < ROW_HEIGHT - 30)) {
+    while (others.some((point) => Math.abs(point.x - position.x) < NODE_ROOM.x && Math.abs(point.y - position.y) < NODE_ROOM.y)) {
       position = { x: position.x, y: position.y + ROW_HEIGHT };
     }
     placed.set(id, position);

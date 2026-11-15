@@ -4,6 +4,13 @@ import { createContext, useContext } from "react";
 import type { StepParams } from "@/lib/engine/types";
 import type { FlowEdge } from "@/lib/pipeline/build-graph";
 
+/**
+ * Where a new node goes. `after`: the node it reads from ("none" = on its own,
+ * linked by hand afterwards). `before`: the node after it, when it is inserted
+ * on a link. `position`: where to draw it, for a node on its own.
+ */
+export type Place = { after: string; before?: string; position?: { x: number; y: number } };
+
 /** What nodes and links can ask the canvas to do. The canvas owns the server calls, so there is one place for them. */
 export type PipelineActions = {
   datasetId: string;
@@ -13,12 +20,13 @@ export type PipelineActions = {
   pending: boolean;
   /** Open the panel of a node. */
   open: (nodeId: string) => void;
+  /** Open the sidebar that adds a node at a place. */
+  openAdder: (place: Place) => void;
   /**
-   * Add a step that reads from the node `after`. With `before`, the step is
-   * inserted on the link between the two. Its panel opens once it exists,
-   * unless `quiet`. Resolves to the new step's id, or null if it failed.
+   * Add a step at `place`. Its panel opens once it exists, unless `quiet`.
+   * Resolves to the new step's id, or null if it failed.
    */
-  addStep: (type: string, after: string, before?: string, params?: StepParams, quiet?: boolean) => Promise<string | null>;
+  addStep: (type: string, place: Place, params?: StepParams, quiet?: boolean) => Promise<string | null>;
   removeStep: (stepId: string) => void;
   /** Delete a link: the node it led to waits, unlinked, until another link is drawn. */
   removeLink: (edge: FlowEdge) => void;

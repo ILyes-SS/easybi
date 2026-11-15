@@ -38,7 +38,8 @@ export async function saveSteps(dataset: Dataset, steps: Step[], strict = false)
 
 /**
  * Add a preparation step to a dataset.
- * @param where.after  id of the node it reads from ("source" = the file). Default: the end of the pipeline.
+ * @param where.after  id of the node it reads from ("source" = the file, "none" = nothing yet: it waits,
+ *                     unlinked, until a link is drawn). Default: the end of the pipeline.
  * @param where.before id of a node that read from `after` and must now read from the new step
  *                     (insert in the middle of a link). A step id, or "dashboard:<id>".
  * @param where.strict refuse the step if it cannot run (see `saveSteps`).
@@ -48,7 +49,7 @@ export async function addStep(datasetId: string, type: string, params: StepParam
   const dataset = await requireDataset(datasetId);
   const steps = dataset.steps as Step[];
   const after = where.after ?? endOf(steps);
-  if (!pathTo(steps, after)) throw new UserError("The step to continue from no longer exists.");
+  if (after !== UNLINKED && !pathTo(steps, after)) throw new UserError("The step to continue from no longer exists.");
   const step: Step = { id: randomUUID(), type, params, inputs: after === SOURCE ? [] : [after] };
 
   // The new step goes right after the one it reads from, so the list stays in running order.

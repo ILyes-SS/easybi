@@ -1,25 +1,26 @@
 "use client";
 
-import { Background, type Connection, Controls, MiniMap, Panel, ReactFlow, useNodesState } from "@xyflow/react";
+import { Background, type Connection, Controls, MiniMap, Panel, ReactFlow, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { TrainForm } from "@/components/ml/train-form";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { StepParams } from "@/lib/engine/types";
-import { COLUMN_WIDTH, type FlowEdge, type PipelineNode, ROW_HEIGHT } from "@/lib/pipeline/build-graph";
+import { COLUMN_WIDTH, type FlowEdge, NODE_ROOM, NODE_SIZE, type PipelineNode, ROW_HEIGHT } from "@/lib/pipeline/build-graph";
 import { defaultParams, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { type Layout, UNLINKED } from "@/lib/pipeline/steps";
 import { useAction } from "@/lib/use-action";
 import { FlowEdgeView } from "./flow-edge";
 import { forgetLoaded } from "./load";
 import { NodePanel } from "./node-panel";
-import { type PipelineActions, PipelineContext } from "./pipeline-context";
+import { type PipelineActions, PipelineContext, type Place, usePipeline } from "./pipeline-context";
 import { PipelineNodeView } from "./pipeline-node";
-import { SuggestedFixes } from "./suggested-fixes";
+import { AddNodeSidebar } from "./add-node-sidebar";
 
 // Declared outside the component: React Flow wants the same objects on every render.
 const nodeTypes = { pipeline: PipelineNodeView };
@@ -55,6 +56,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
   const { run, pending } = useAction();
   const [openId, setOpenId] = useState<string | null>(null);
   const [trainAt, setTrainAt] = useState<string | null>(null);
+  const [adder, setAdder] = useState<Place | null>(null); // where the "Add a node" sidebar adds, when it is open
 
   // The canvas keeps its own copy of the nodes so they can be dragged, and its
   // own guess of the links while a change is on its way (`guess`). Both are
@@ -85,13 +87,16 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     data: { rows: null, insertable: false, removable: false, port },
   });
 
-  async function addStep(type: string, after: string, before?: string, params?: StepParams, quiet?: boolean) {
-    const from = nodes.find((node) => node.id === after)!.position;
-    let position = { x: from.x + COLUMN_WIDTH, y: from.y };
+  async function addStep(type: string, place: Place, params?: StepParams, quiet?: boolean) {
+    const { after, before } = place;
+    const alone = after === UNLINKED;
+    // The node it reads from. Just after a fix, it may still be the placeholder: the canvas has not received it yet.
+    const from = nodes.find((node) => node.id === after)?.position ?? nodes.find((node) => node.id === GHOST)?.position;
+    let position = alone || !from ? (place.position ?? { x: 0, y: 0 }) : { x: from.x + COLUMN_WIDTH, y: from.y };
     // Every node's place is saved with the new step. Places that were only computed so far
     // (never dragged) would otherwise shift when the pipeline changes shape, and land on the new node.
     const moved: Layout = Object.fromEntries(nodes.filter((node) => node.id !== GHOST).map((node) => [node.id, node.position]));
-    if (before) {
+    if (before && !alone) {
       // Inserting on a link: the new node takes the place of the node after it,
       // and that node moves one column right with everything that follows it.
       position = nodes.find((node) => node.id === before)!.position;
@@ -104,7 +109,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
       for (const node of nodes) if (pushed.has(node.id)) moved[node.id] = { x: node.position.x + COLUMN_WIDTH, y: node.position.y };
     } else {
       // Adding after a node: go down until the spot is free.
-      const taken = (spot: { x: number; y: number }) => nodes.some((node) => Math.abs(node.position.x - spot.x) < COLUMN_WIDTH - 60 && Math.abs(node.position.y - spot.y) < ROW_HEIGHT - 30);
+      const taken = (spot: { x: number; y: number }) => nodes.some((node) => Math.abs(node.position.x - spot.x) < NODE_ROOM.x && Math.abs(node.position.y - spot.y) < NODE_ROOM.y);
       while (taken(position)) position = { x: position.x, y: position.y + ROW_HEIGHT };
     }
     // Optimistic: a grey placeholder node, already linked, while the server creates the real one.
@@ -113,9 +118,9 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
       data: { kind: "step", at: GHOST, type, params: {}, reads: after, title: STEP_TYPES[type]?.label ?? type, subtitle: "Adding…", status: "skipped" },
     };
     setNodes([...nodes.map((node) => (moved[node.id] ? { ...node, position: moved[node.id] } : node)), ghost]);
-    setGuess([...edges.filter((edge) => !(before && edge.source === after && edge.target === before)), guessedLink(after, GHOST), ...(before ? [guessedLink(GHOST, before)] : [])]);
+    if (!alone) setGuess([...edges.filter((edge) => !(before && edge.source === after && edge.target === before)), guessedLink(after, GHOST), ...(before ? [guessedLink(GHOST, before)] : [])]);
 
-    const response = await send(stepsUrl, "POST", { type, params: params ?? defaultParams(type), after, before, position, moved });
+    const response = await send(stepsUrl, "POST", { type, params: params ?? defaultParams(type), after, before: alone ? undefined : before, position, moved });
     if (!response) return null;
     const { id } = await response.json();
     if (!quiet) setOpenId(id); // its panel opens as soon as the node arrives
@@ -147,6 +152,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     datasets: props.datasets,
     pending,
     open: setOpenId,
+    openAdder: setAdder,
     addStep,
     removeStep,
     removeLink: (edge) => link(UNLINKED, edge.target, edge.data?.port),
@@ -170,11 +176,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
   const openNode = nodes.find((node) => node.id === openId) ?? null;
   const parentId = edges.find((edge) => edge.target === openId && !edge.data?.port)?.source;
   const trainNode = nodes.find((node) => node.id === trainAt);
-  // The ends of the branches: the file or the steps that no other step reads. Fixes are suggested there.
   const stepIds = new Set(nodes.filter((node) => node.data.kind === "step").map((node) => node.id));
-  const ends = nodes
-    .filter((node) => (node.data.kind === "step" || node.data.kind === "source") && node.id !== GHOST && !edges.some((edge) => edge.source === node.id && stepIds.has(edge.target) && !edge.data?.port))
-    .map((node) => ({ id: node.id, title: node.data.title }));
 
   return (
     <PipelineContext value={actions}>
@@ -201,12 +203,13 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
             Running the pipeline…
           </Panel>
         )}
-        <Panel position="bottom-center">
-          <SuggestedFixes ends={ends} />
+        <Panel position="top-left">
+          <AddNodeButton />
         </Panel>
         <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: 0.15 }} />
         <MiniMap position="bottom-right" pannable zoomable className="max-sm:hidden" nodeColor={(node: PipelineNode) => MINIMAP_COLORS[node.data.status]} />
       </ReactFlow>
+      <AddNodeSidebar place={adder} title={nodes.find((node) => node.id === adder?.after)?.data.title ?? ""} onClose={() => setAdder(null)} />
       <NodePanel node={openNode} parent={nodes.find((node) => node.id === parentId) ?? null} steps={nodes.filter((node) => stepIds.has(node.id) && node.id !== GHOST)} onClose={() => setOpenId(null)} />
 
       {/* Training a model from the canvas: the same form as the Predictions page; the model then appears as a node. */}
@@ -231,5 +234,27 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
         </DialogContent>
       </Dialog>
     </PipelineContext>
+  );
+}
+
+/** "Add a node": a step on its own, in the middle of the screen, to be linked by hand. Inside the canvas, to know where its middle is. */
+function AddNodeButton() {
+  const { openAdder, pending } = usePipeline();
+  const { screenToFlowPosition } = useReactFlow();
+  return (
+    <Button
+      variant="outline"
+      disabled={pending}
+      className="bg-card shadow-sm"
+      onClick={(event) => {
+        const canvas = (event.currentTarget.closest(".react-flow") as HTMLElement).getBoundingClientRect();
+        // The node's top-left corner, so that the node itself is centred.
+        const middle = screenToFlowPosition({ x: canvas.left + canvas.width / 2, y: canvas.top + canvas.height / 2 });
+        openAdder({ after: UNLINKED, position: { x: Math.round(middle.x - NODE_SIZE / 2), y: Math.round(middle.y - NODE_SIZE / 2) } });
+      }}
+    >
+      <Plus />
+      Add a node
+    </Button>
   );
 }
