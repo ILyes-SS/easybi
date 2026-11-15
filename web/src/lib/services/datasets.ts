@@ -7,7 +7,7 @@ import { UserError } from "@/lib/errors";
 import { endOf, mergeKey, pathTo, SOURCE } from "@/lib/pipeline/steps";
 import { deleteStoredFile, readStoredFile, saveFile } from "@/lib/storage";
 
-export const ALLOWED_EXTENSIONS = ["csv", "tsv", "txt", "xlsx", "xls", "json"];
+export const ALLOWED_EXTENSIONS = ["csv", "tsv", "txt", "xlsx", "xls", "json", "sql"];
 // ponytail: the file is re-sent to the engine on every analysis, so keep it
 // small. Raise this once the engine caches files or reads from shared storage.
 const MAX_SIZE_BYTES = 50 * 1024 * 1024;
@@ -20,7 +20,7 @@ const MAX_SIZE_BYTES = 50 * 1024 * 1024;
 export async function importDataset(file: File) {
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (!ALLOWED_EXTENSIONS.includes(extension)) {
-    throw new UserError("This file type is not supported. Please use a CSV, Excel or JSON file.");
+    throw new UserError("This file type is not supported. Please use a CSV, Excel, JSON or SQL file.");
   }
   if (file.size > MAX_SIZE_BYTES) throw new UserError("This file is larger than the 50 MB limit.");
   if (file.size === 0) throw new UserError("This file is empty.");

@@ -52,7 +52,7 @@ export function UploadDropzone() {
     >
       <input
         type="file"
-        accept=".csv,.tsv,.txt,.xlsx,.xls,.json"
+        accept=".csv,.tsv,.txt,.xlsx,.xls,.json,.sql"
         className="sr-only"
         disabled={busy}
         onChange={(event) => {
@@ -74,7 +74,7 @@ export function UploadDropzone() {
           <p className="font-medium">
             Drop a file here, or <span className="text-primary underline underline-offset-4">browse</span>
           </p>
-          <p className="text-sm text-muted-foreground">CSV, Excel or JSON, up to 50 MB. Formats are detected for you.</p>
+          <p className="text-sm text-muted-foreground">CSV, Excel, JSON or a SQL dump, up to 50 MB. Formats are detected for you.</p>
         </>
       )}
     </label>

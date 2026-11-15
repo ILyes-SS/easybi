@@ -22,7 +22,7 @@ export async function replaceFile(datasetId: string, content: Uint8Array<ArrayBu
   const dataset = await requireDataset(datasetId);
   try {
     const extension = fileName.split(".").pop()?.toLowerCase() ?? "";
-    if (!ALLOWED_EXTENSIONS.includes(extension)) throw new UserError("This file type is not supported. Please use a CSV, Excel or JSON file.");
+    if (!ALLOWED_EXTENSIONS.includes(extension)) throw new UserError("This file type is not supported. Please use a CSV, Excel, JSON or SQL file.");
     // The engine reads the new file before anything is replaced: an unreadable file changes nothing.
     const report = await profileFile({ content, fileName });
     const storageKey = await saveFile(content, extension);

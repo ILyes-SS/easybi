@@ -9,7 +9,7 @@ file, the steps that clean it, and the dashboards and models built on it. Click
 a node to see what goes in, its settings and what comes out; nodes turn green
 when they ran and red, with the reason, when they failed.
 
-It covers the whole path: import a CSV, Excel or JSON file, read its quality
+It covers the whole path: import a CSV, Excel, JSON or SQL dump file, read its quality
 report, fix issues in one click or with your own steps (rename, filter, sort,
 replace, fix a format, compute a column, SQL), branch the pipeline, merge it
 with another dataset, save it as a reusable recipe, build or auto-generate

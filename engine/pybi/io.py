@@ -1,4 +1,4 @@
-"""Reading user files (CSV, Excel, JSON) into a clean pandas DataFrame.
+"""Reading user files (CSV, Excel, JSON, SQL dumps) into a clean pandas DataFrame.
 
 The goal is that a non-programmer can drop any reasonable export and get
 correct column types without choosing separators, encodings or formats.
@@ -8,6 +8,8 @@ import csv
 import io
 import json
 import re
+import sqlite3
+import time
 
 import pandas as pd
 
@@ -51,8 +53,10 @@ def read_table(data: bytes, filename: str, options: dict | None = None) -> tuple
             df = _read_json(data)
         elif extension in ("csv", "tsv", "txt"):
             df = _read_csv(data, options)
+        elif extension == "sql":
+            df = _read_sql(data, options)
         else:
-            raise ValueError(f"Files of type .{extension} are not supported. Use CSV, Excel or JSON.")
+            raise ValueError(f"Files of type .{extension} are not supported. Use CSV, Excel, JSON or SQL.")
     except ValueError:
         raise
     except Exception as error:  # pandas raises many different error types
@@ -108,6 +112,67 @@ def _read_json(data: bytes) -> pd.DataFrame:
             raise ValueError("This JSON file must contain one list of records.")
         content = lists[0]
     return pd.json_normalize(content)  # flattens nested objects into "a.b" columns
+
+
+SQL_SECONDS = 10  # loading a dump that takes longer than this is stopped
+
+# What a SQL dump may do while it is loaded: create tables and fill them. Everything
+# else (ATTACH DATABASE, which would write files on the server, PRAGMA...) is refused.
+SQL_DUMP_ALLOWED = {
+    sqlite3.SQLITE_CREATE_TABLE, sqlite3.SQLITE_CREATE_INDEX, sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE,
+    sqlite3.SQLITE_DELETE, sqlite3.SQLITE_READ, sqlite3.SQLITE_SELECT, sqlite3.SQLITE_FUNCTION,
+    sqlite3.SQLITE_TRANSACTION, sqlite3.SQLITE_SAVEPOINT, sqlite3.SQLITE_DROP_TABLE, sqlite3.SQLITE_ALTER_TABLE,
+}
+SQL_LEADING_COMMENTS = re.compile(r"^(\s+|--[^\n]*\n?|/\*.*?\*/)*", re.S)
+
+
+def _read_sql(data: bytes, options: dict) -> pd.DataFrame:
+    """Read a SQL dump (CREATE TABLE + INSERT statements) and return one of its tables.
+
+    The dump is loaded into a throwaway in-memory SQLite database, statement by
+    statement: statements SQLite does not understand (SET, LOCK TABLES...) are
+    skipped. The biggest table is used, unless `options["table"]` names one;
+    the choice is recorded so a new version of the file reads the same table.
+    """
+    # ponytail: SQLite reads the common dumps (SQLite, PostgreSQL --inserts, simple MySQL).
+    # A MySQL "CREATE TABLE ... ENGINE=InnoDB" is retried without its table options;
+    # anything more exotic needs a real converter (e.g. the sqlglot package).
+    text = data.decode("utf-8-sig", errors="replace")
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.set_authorizer(lambda action, *_: sqlite3.SQLITE_OK if action in SQL_DUMP_ALLOWED else sqlite3.SQLITE_DENY)
+        deadline = time.monotonic() + SQL_SECONDS
+        connection.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
+        statement = ""
+        # Cut at every ";", and run once the text so far is a whole statement (a ";" inside quotes is not the end).
+        for piece in text.split(";"):
+            statement += piece + ";"
+            if not sqlite3.complete_statement(statement):
+                continue
+            try:
+                connection.execute(statement)
+            except sqlite3.Error as error:
+                if "interrupted" in str(error):
+                    raise ValueError("This SQL file takes too long to load.") from error
+                # MySQL table options after the closing parenthesis: drop them and try again.
+                if SQL_LEADING_COMMENTS.sub("", statement).upper().startswith("CREATE TABLE"):
+                    try:
+                        connection.execute(statement[: statement.rfind(")") + 1])
+                    except sqlite3.Error:
+                        pass
+            statement = ""
+        connection.set_authorizer(None)
+        tables = [name for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+        sizes = {name: connection.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0] for name in tables}
+        if not any(sizes.values()):
+            raise ValueError("This SQL file has no table with rows. It must contain CREATE TABLE and INSERT statements.")
+        table = options.get("table") if options.get("table") in sizes else max(sizes, key=sizes.get)
+        options["table"] = table
+        df = pd.read_sql_query(f'SELECT * FROM "{table}"', connection)
+    finally:
+        connection.close()
+    # Values come back as SQLite stored them; text columns get the same detection as a CSV.
+    return df.apply(lambda column: column.astype("string") if column.dtype == object else column)
 
 
 def convert_column(column: pd.Series, dayfirst: bool = False) -> pd.Series:

@@ -89,7 +89,7 @@ export function DashboardActions(props: { id: string; filters: Filter[]; onSugge
       <input
         ref={fileInput}
         type="file"
-        accept=".csv,.tsv,.txt,.xlsx,.xls,.json"
+        accept=".csv,.tsv,.txt,.xlsx,.xls,.json,.sql"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];

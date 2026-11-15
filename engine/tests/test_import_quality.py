@@ -93,3 +93,36 @@ def test_api_profile_endpoint():
     assert response.status_code == 200
     assert response.json()["options"] == {"encoding": "cp1252", "separator": ";"}
     assert client.post("/profile", files={"file": ("x.png", b"x")}).status_code == 422
+
+
+def test_sql_dumps():
+    dump = b"""-- MySQL dump
+SET NAMES utf8mb4;
+CREATE TABLE `small` (`id` int);
+INSERT INTO `small` VALUES (1);
+-- Table structure for orders
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `orders` (
+  `id` int NOT NULL,
+  `city` varchar(20),
+  `amount` decimal(10,2),
+  `day` date
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO `orders` VALUES (1,'Paris',12.50,'2024-01-31'),(2,'Lyon;Nord',NULL,'2024-02-01');
+"""
+    df, options = read_table(dump, "shop.sql")
+    assert options["table"] == "orders"  # the biggest table, remembered for the next version of the file
+    assert df["city"].tolist() == ["Paris", "Lyon;Nord"]
+    assert df["amount"].iloc[0] == 12.5 and pd.isna(df["amount"].iloc[1])
+    assert pd.api.types.is_datetime64_any_dtype(df["day"])
+    assert read_table(dump, "shop.sql", {"table": "small"})[0]["id"].tolist() == [1]
+    with pytest.raises(ValueError, match="no table with rows"):
+        read_table(b"CREATE TABLE t (a int);", "empty.sql")
+
+
+def test_sql_dump_cannot_touch_files(tmp_path):
+    target = tmp_path / "written.db"
+    dump = f"ATTACH DATABASE '{target}' AS x; CREATE TABLE x.t (a int);\nCREATE TABLE t (a int);\nINSERT INTO t VALUES (1);".encode()
+    df, _ = read_table(dump, "evil.sql")
+    assert df["a"].tolist() == [1]
+    assert not target.exists()

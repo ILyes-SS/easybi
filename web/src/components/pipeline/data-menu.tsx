@@ -89,7 +89,7 @@ export function DataMenu({ datasetId, watchFile }: { datasetId: string; watchFil
       <input
         ref={fileInput}
         type="file"
-        accept=".csv,.tsv,.txt,.xlsx,.xls,.json"
+        accept=".csv,.tsv,.txt,.xlsx,.xls,.json,.sql"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];

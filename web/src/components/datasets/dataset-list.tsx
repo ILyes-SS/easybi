@@ -1,4 +1,4 @@
-import { Braces, FileSpreadsheet, FileText, Folder, Inbox } from "lucide-react";
+import { Braces, Database, FileSpreadsheet, FileText, Folder, Inbox } from "lucide-react";
 import Link from "next/link";
 import { DeleteButton } from "@/components/delete-button";
 import { StateMessage } from "@/components/state-message";
@@ -10,6 +10,7 @@ import { FolderMenu } from "./folder-menu";
 /** Icon matching the file type. */
 function fileIcon(fileName: string) {
   if (fileName.endsWith(".json")) return Braces;
+  if (fileName.endsWith(".sql")) return Database;
   return /\.xlsx?$/.test(fileName) ? FileSpreadsheet : FileText;
 }
 
