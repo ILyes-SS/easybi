@@ -130,8 +130,6 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
 
   // Positions: where the user left the node, otherwise one column to the right
   // of what it reads from, below its siblings.
-  // ponytail: this fallback does not look for free space, so branches added
-  // outside the canvas (by the assistant) can overlap until they are dragged.
   const children = new Map<string, string[]>();
   for (const [id, parent] of reads) children.set(parent, [...(children.get(parent) ?? []), id]);
   const placed = new Map<string, { x: number; y: number }>();
@@ -150,6 +148,11 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
     else if (parent !== undefined) {
       const from = place(parent);
       position = { x: from.x + COLUMN_WIDTH, y: from.y + children.get(parent)!.indexOf(id) * ROW_HEIGHT };
+    }
+    // Go down until the spot is free, so a new node never lands on another one.
+    const others = [...Object.entries(input.layout), ...placed].filter(([other]) => other !== id && data.has(other)).map(([, point]) => point);
+    while (others.some((point) => Math.abs(point.x - position.x) < COLUMN_WIDTH - 60 && Math.abs(point.y - position.y) < ROW_HEIGHT - 30)) {
+      position = { x: position.x, y: position.y + ROW_HEIGHT };
     }
     placed.set(id, position);
     return position;

@@ -86,7 +86,9 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
   async function addStep(type: string, after: string, before?: string, params?: StepParams, quiet?: boolean) {
     const from = nodes.find((node) => node.id === after)!.position;
     let position = { x: from.x + COLUMN_WIDTH, y: from.y };
-    const moved: Layout = {};
+    // Every node's place is saved with the new step. Places that were only computed so far
+    // (never dragged) would otherwise shift when the pipeline changes shape, and land on the new node.
+    const moved: Layout = Object.fromEntries(nodes.filter((node) => node.id !== GHOST).map((node) => [node.id, node.position]));
     if (before) {
       // Inserting on a link: the new node takes the place of the node after it,
       // and that node moves one column right with everything that follows it.

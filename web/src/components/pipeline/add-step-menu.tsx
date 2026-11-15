@@ -6,13 +6,14 @@ import { STEP_TYPES } from "@/lib/pipeline/step-types";
 /**
  * The menu behind every "+" of the canvas: pick the kind of step to add.
  * @param trigger the button that opens it.
- * @param extra more menu entries, shown after the step types.
+ * @param extra more menu entries, shown before the step types.
  */
 export function AddStepMenu({ trigger, onPick, extra }: { trigger: React.ReactElement; onPick: (type: string) => void; extra?: React.ReactNode }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent align="start" className="max-h-[70vh] w-72">
+      <DropdownMenuContent align="start" className="w-72">
+        {extra}
         <DropdownMenuGroup>
           <DropdownMenuLabel>Add a step</DropdownMenuLabel>
           {Object.entries(STEP_TYPES).map(([type, { label, description, icon: Icon }]) => (
@@ -25,7 +26,6 @@ export function AddStepMenu({ trigger, onPick, extra }: { trigger: React.ReactEl
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-        {extra}
       </DropdownMenuContent>
     </DropdownMenu>
   );

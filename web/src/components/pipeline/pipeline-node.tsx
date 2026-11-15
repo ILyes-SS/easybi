@@ -94,7 +94,6 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
             onPick={(type) => addStep(type, id)}
             extra={
               <>
-                <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Build on this data</DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => addDashboard(id)} className="gap-2.5">
@@ -106,6 +105,7 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
                     Prediction model
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
+                <DropdownMenuSeparator />
               </>
             }
             trigger={
