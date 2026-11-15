@@ -132,6 +132,19 @@ def test_pipeline_branches_and_reports_failures():
     assert set(tables) == {"source", "dedupe", "rename", "after"}  # nothing is produced by a step that did not succeed
 
 
+def test_pipeline_counts_changed_rows():
+    """A step that keeps the rows says how many it changed. Sorting or removing rows changes none."""
+    df = pd.DataFrame({"a": [3.0, None, 1.0, None], "b": ["x", "y", "y", "z"]})
+    steps = [
+        {"id": "fill", "type": "fill_missing", "params": {"column": "a", "method": "constant", "value": "0"}, "inputs": []},
+        {"id": "sort", "type": "sort_rows", "params": {"column": "a"}, "inputs": ["fill"]},
+        {"id": "keep", "type": "filter_rows", "params": {"column": "b", "operator": "equals", "value": "y"}, "inputs": ["sort"]},
+        {"id": "sql", "type": "sql_query", "params": {"query": "SELECT * FROM data"}, "inputs": ["keep"]},
+    ]
+    _, results = run_pipeline(df, steps)
+    assert [result["rowsChanged"] for result in results] == [2, 0, 0, 0]
+
+
 def test_api_pipeline_preview():
     client = TestClient(app)
     content = (DATASETS / "sales.csv").read_bytes()

@@ -323,8 +323,10 @@ STEP_TYPES = {
 SOURCE = "source"  # the id that stands for the raw file in a pipeline
 
 
-def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = None) -> tuple[pd.DataFrame, str]:
+def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = None) -> tuple[pd.DataFrame, str, int]:
     """Run one step. `name` ("Step 2", "This step") starts the error messages.
+
+    Returns (new table, label, number of rows whose values it changed: see `count_changed`).
 
     `sources` holds the other tables a "merge" step can read:
     {"<dataset id>@<step id>": (table, display name)}.
@@ -345,10 +347,28 @@ def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = Non
             raise ValueError("Choose the data to merge with.")
         params["other"], params["other_name"] = sources[key]
     try:
-        df, label = function(df, **params)
+        result, label = function(df, **params)
     except TypeError as error:  # wrong or missing parameter names
         raise ValueError(f"{name} is missing some of its settings. Open it and fill them in.") from error
-    return df.reset_index(drop=True), label
+    # The result's index still says which row of `df` each row came from, until it is reset here.
+    # merge and sql_query build new rows: comparing them with the old ones would mean nothing.
+    changed = 0 if function in (merge, sql_query) else count_changed(df, result)
+    return result.reset_index(drop=True), label, changed
+
+
+def count_changed(before: pd.DataFrame, after: pd.DataFrame) -> int:
+    """How many rows kept by a step had a value changed by it (a filled gap, a replaced value...).
+
+    Rows are matched on their index and only the columns present before and
+    after are compared, so sorting, removing rows or adding a column changes nothing.
+    """
+    shared = [name for name in after.columns if name in before.columns]
+    if not shared or not after.index.isin(before.index).all():
+        return 0
+    old = before.loc[after.index, shared].astype(object)
+    new = after[shared].astype(object)
+    differ = (old != new) & ~(old.isna() & new.isna())  # two empty cells are equal
+    return int(differ.any(axis=1).sum())
 
 
 def apply_steps(df: pd.DataFrame, steps: list[dict], sources: dict | None = None) -> tuple[pd.DataFrame, list[dict]]:
@@ -363,7 +383,7 @@ def apply_steps(df: pd.DataFrame, steps: list[dict], sources: dict | None = None
     log = []
     for number, step in enumerate(steps, start=1):
         rows_before = len(df)
-        df, label = run_step(df, step, f"Step {number}", sources)
+        df, label, _ = run_step(df, step, f"Step {number}", sources)
         log.append({"id": step.get("id"), "label": label, "rowsBefore": rows_before, "rowsAfter": len(df)})
     return df, log
 
@@ -378,7 +398,7 @@ def run_pipeline(df: pd.DataFrame, steps: list[dict], sources: dict | None = Non
     - tables: {step id: the table it produced}, plus the raw file under `SOURCE`.
       Steps that did not succeed are absent.
     - results: one entry per step, in the same order as `steps`:
-      {id, status, label, error, rowsBefore, rowsAfter} where status is "ok",
+      {id, status, label, error, rowsBefore, rowsAfter, rowsChanged} where status is "ok",
       "error" (this step failed, see `error`) or "skipped" (it could not run).
     """
     # ponytail: every intermediate table is kept in memory until the end.
@@ -387,7 +407,7 @@ def run_pipeline(df: pd.DataFrame, steps: list[dict], sources: dict | None = Non
     results: dict[str, dict] = {}
 
     def record(step: dict, status: str, **details) -> None:
-        results[step["id"]] = {"id": step["id"], "status": status, "label": None, "error": None, "rowsBefore": None, "rowsAfter": None, **details}
+        results[step["id"]] = {"id": step["id"], "status": status, "label": None, "error": None, "rowsBefore": None, "rowsAfter": None, "rowsChanged": None, **details}
 
     waiting = list(steps)
     while waiting:
@@ -397,8 +417,8 @@ def run_pipeline(df: pd.DataFrame, steps: list[dict], sources: dict | None = Non
             if parent in tables:
                 before = tables[parent]
                 try:
-                    tables[step["id"]], label = run_step(before, step, "This step", sources)
-                    record(step, "ok", label=label, rowsBefore=len(before), rowsAfter=len(tables[step["id"]]))
+                    tables[step["id"]], label, changed = run_step(before, step, "This step", sources)
+                    record(step, "ok", label=label, rowsBefore=len(before), rowsAfter=len(tables[step["id"]]), rowsChanged=changed)
                 except ValueError as error:
                     record(step, "error", error=str(error), rowsBefore=len(before))
             elif parent in results:  # the step it reads from failed or was skipped

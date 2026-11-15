@@ -86,7 +86,7 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
       reads: parentOf(step),
       columns: result.columns,
       title: result.label ?? STEP_TYPES[step.type]?.label ?? step.type,
-      subtitle: !ok ? "" : removed > 0 ? `${formatNumber(removed)} rows removed` : rowsText(result.rowsAfter!),
+      subtitle: !ok ? "" : removed > 0 ? `${formatNumber(removed)} rows removed` : result.rowsChanged ? `${formatNumber(result.rowsChanged)} rows changed` : rowsText(result.rowsAfter!),
       status: result.status,
       error: result.error ?? undefined,
     });

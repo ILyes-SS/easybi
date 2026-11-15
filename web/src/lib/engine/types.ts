@@ -56,6 +56,8 @@ export type StepResult = {
   error: string | null;
   rowsBefore: number | null;
   rowsAfter: number | null;
+  /** How many of the rows it kept had a value changed (a filled gap, a replaced value...). */
+  rowsChanged: number | null;
   /** The columns coming out of the step, when it worked. */
   columns?: ColumnSummary[];
 };
