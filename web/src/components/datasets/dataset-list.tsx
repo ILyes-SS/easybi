@@ -20,7 +20,7 @@ export async function DatasetList() {
   if (datasets.length === 0) {
     return (
       <StateMessage icon={Inbox} title="No datasets yet">
-        Import your first file above to see its quality report.
+        Import your first file above to open its pipeline.
       </StateMessage>
     );
   }

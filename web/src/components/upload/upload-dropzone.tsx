@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-/** Drag-and-drop (or click) area that uploads one file and opens its report. */
+/** Drag-and-drop (or click) area that uploads one file and opens its pipeline. */
 export function UploadDropzone() {
   const router = useRouter();
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null); // name of the file being imported
-  // True while the report page is loading, so the spinner stays until we actually leave.
+  // True while the pipeline page is loading, so the spinner stays until we actually leave.
   const [opening, startOpening] = useTransition();
   const busy = uploading !== null || opening;
 
@@ -66,7 +66,7 @@ export function UploadDropzone() {
       </span>
       {busy ? (
         <>
-          <p className="font-medium">{uploading ? `Reading ${uploading}…` : "Opening the report…"}</p>
+          <p className="font-medium">{uploading ? `Reading ${uploading}…` : "Opening its pipeline…"}</p>
           <p className="text-sm text-muted-foreground">Detecting columns and checking data quality.</p>
         </>
       ) : (
