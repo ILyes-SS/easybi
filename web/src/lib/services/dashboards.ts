@@ -33,14 +33,14 @@ export async function newDashboard(datasetId: string, stepId?: string) {
   return createDashboard(dataset.id, `${dataset.name} dashboard`, at);
 }
 
-/** Rename a dashboard and/or replace its widgets. */
-export async function saveDashboard(id: string, changes: { name?: string; widgets?: Widget[] }) {
+/** Rename a dashboard, replace its widgets, remember the filters currently applied to it, and/or set how often it is saved as a report. */
+export async function saveDashboard(id: string, changes: { name?: string; widgets?: Widget[]; filters?: Filter[]; reportEvery?: string | null }) {
   await requireDashboard(id);
   if (changes.name !== undefined && !changes.name.trim()) throw new UserError("A dashboard needs a name.");
   if (changes.widgets && changes.widgets.length > MAX_WIDGETS) {
     throw new UserError(`A dashboard can hold at most ${MAX_WIDGETS} charts and indicators.`);
   }
-  await updateDashboard(id, { name: changes.name?.trim(), widgets: changes.widgets });
+  await updateDashboard(id, { name: changes.name?.trim(), widgets: changes.widgets, filters: changes.filters, reportEvery: changes.reportEvery });
 }
 
 /** Delete a dashboard. */

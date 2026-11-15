@@ -20,7 +20,8 @@ export function WidgetBody(props: { widget: Widget; data: WidgetData | undefined
     );
   }
   if (widget.kind === "kpi") return <KpiValue widget={widget} data={data as KpiData} />;
-  if ((data as ChartData).series.length === 0) return <p className="text-sm text-muted-foreground">No data to show.</p>;
+  const chart = data as ChartData;
+  if (!chart.series?.length && !chart.boxes?.length) return <p className="text-sm text-muted-foreground">No data to show.</p>;
   return <Chart widget={widget} data={data as ChartData} onPick={props.onPick} />;
 }
 

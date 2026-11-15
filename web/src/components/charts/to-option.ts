@@ -14,7 +14,9 @@ export function toOption(widget: ChartWidget, data: ChartData, theme: "light" | 
   const palette = SERIES_COLORS[theme];
   const ink = CHART_INK[theme];
   const labels = data.x ?? [];
-  const multiple = data.series.length > 1;
+  const allSeries = data.series ?? [];
+  // A stacked bar and a heatmap always show several groups, even when the data happens to hold one.
+  const multiple = allSeries.length > 1 && widget.chart !== "heatmap";
   const axisStyle = {
     axisLine: { lineStyle: { color: ink.line } },
     axisTick: { show: false },
@@ -39,10 +41,84 @@ export function toOption(widget: ChartWidget, data: ChartData, theme: "light" | 
     },
   };
 
-  if (widget.chart === "pie") {
-    const values = (data.series[0]?.data ?? []) as (number | null)[];
+  if (widget.chart === "boxplot") {
+    return {
+      ...base,
+      tooltip: {
+        ...base.tooltip,
+        trigger: "item",
+        valueFormatter: undefined,
+        // ECharts puts the label's position first, then the five numbers.
+        formatter: (point) => {
+          const { name, value } = point as unknown as { name: string; value: number[] };
+          const [low, q1, median, q3, high] = value.slice(1).map(formatNumber);
+          return `<b>${name}</b><br>Highest: ${high}<br>Three quarters are below: ${q3}<br>Middle value: ${median}<br>A quarter is below: ${q1}<br>Lowest: ${low}`;
+        },
+      },
+      xAxis: { type: "category", data: labels, ...axisStyle, splitLine: { show: false }, axisLabel: { color: ink.text, hideOverlap: true } },
+      yAxis: { ...valueAxis, scale: true },
+      series: [{ type: "boxplot", data: data.boxes ?? [], itemStyle: { color: `${palette[widget.color % palette.length]}33`, borderWidth: 2 } }],
+    };
+  }
+
+  if (widget.chart === "heatmap") {
+    // One cell per (x label, group). Darker = bigger: a single hue, so it also reads in grey.
+    const cells = allSeries.flatMap((series, row) => (series.data as (number | null)[]).map((value, column) => [column, row, value ?? "-"]));
+    const numbers = cells.map((cell) => cell[2]).filter((value) => typeof value === "number");
+    const hue = palette[widget.color % palette.length];
+    return {
+      ...base,
+      legend: undefined,
+      grid: { ...base.grid, top: 12, bottom: 48 },
+      tooltip: {
+        ...base.tooltip,
+        trigger: "item",
+        formatter: (point) => {
+          const [column, row, value] = (point as unknown as { value: [number, number, number | string] }).value;
+          return `${labels[column]} · ${allSeries[row].name}<br><b>${typeof value === "number" ? formatNumber(value) : "no data"}</b>`;
+        },
+      },
+      xAxis: { type: "category", data: labels, ...axisStyle, splitLine: { show: false }, axisLabel: { color: ink.text, hideOverlap: true } },
+      yAxis: { type: "category", data: allSeries.map((series) => series.name), ...axisStyle, splitLine: { show: false } },
+      visualMap: {
+        min: Math.min(...numbers, 0), max: Math.max(...numbers, 1), orient: "horizontal", left: "center", bottom: 0, itemHeight: 120, itemWidth: 12,
+        // The scale under the chart: lightest = smallest value, darkest = biggest.
+        text: [compact.format(Math.max(...numbers, 1)), compact.format(Math.min(...numbers, 0))],
+        inRange: { color: [ink.surface, hue] }, textStyle: { color: ink.text },
+      },
+      series: [{ type: "heatmap", data: cells, itemStyle: { borderColor: ink.surface, borderWidth: 2 } }],
+    };
+  }
+
+  if (widget.chart === "pie" || widget.chart === "treemap" || widget.chart === "funnel") {
+    const values = (allSeries[0]?.data ?? []) as (number | null)[];
     const slices = labels.map((name, index) => ({ name, value: values[index] ?? 0 }));
     const rest = slices.slice(MAX_SLICES).reduce((total, slice) => total + slice.value, 0);
+    if (widget.chart === "treemap") {
+      // Rectangles sized by value: unlike a pie, it stays readable with many categories, so none is folded into "Other".
+      return {
+        ...base,
+        color: palette,
+        legend: undefined,
+        tooltip: { ...base.tooltip, trigger: "item" },
+        series: [{
+          type: "treemap", data: slices, roam: false, nodeClick: false, breadcrumb: { show: false }, left: 0, right: 0, top: 0, bottom: 0,
+          itemStyle: { borderColor: ink.surface, borderWidth: 2, gapWidth: 2 }, label: { formatter: (item) => `${item.name}\n${compact.format(Number(item.value))}`, color: "#fff" },
+        }],
+      };
+    }
+    if (widget.chart === "funnel") {
+      return {
+        ...base,
+        color: palette,
+        legend: undefined,
+        tooltip: { ...base.tooltip, trigger: "item" },
+        series: [{
+          type: "funnel", data: slices.slice(0, MAX_SLICES), sort: "descending", left: "10%", right: "10%", top: 8, bottom: 8, gap: 2, minSize: "25%", // the smallest stage stays wide enough to hold its label
+          itemStyle: { borderColor: ink.surface, borderWidth: 2 }, label: { position: "inside", formatter: (item) => `${item.name}: ${compact.format(Number(item.value))}`, color: "#fff" },
+        }],
+      };
+    }
     return {
       ...base,
       color: palette,
@@ -71,21 +147,24 @@ export function toOption(widget: ChartWidget, data: ChartData, theme: "light" | 
       yAxis: { ...valueAxis, name: widget.y ?? "", nameTextStyle: { color: ink.text, align: "left" }, scale: true },
       grid: { ...base.grid, top: multiple ? 48 : 28, bottom: 24 },
       dataZoom: [{ type: "inside" }], // zoom with the mouse wheel
-      series: data.series.map((series) => ({ type: "scatter", name: series.name, data: series.data, symbolSize: 8, itemStyle: { opacity: 0.75 } })),
+      series: allSeries.map((series) => ({ type: "scatter", name: series.name, data: series.data, symbolSize: 8, itemStyle: { opacity: 0.75 } })),
     };
   }
 
-  // Bar, line, area and histogram share a category axis.
+  // Bars, lines, areas and histograms share a category axis.
   const zoomable = labels.length > 30;
-  const isBar = widget.chart === "bar" || widget.chart === "histogram";
+  const sideways = widget.chart === "hbar";
+  const isBar = ["bar", "hbar", "stacked", "histogram"].includes(widget.chart);
+  const categoryAxis = { type: "category" as const, data: labels, ...axisStyle, splitLine: { show: false }, axisLabel: { color: ink.text, hideOverlap: true } };
   return {
     ...base,
     grid: { ...base.grid, bottom: zoomable ? 40 : 4 },
-    xAxis: { type: "category", data: labels, ...axisStyle, splitLine: { show: false }, axisLabel: { color: ink.text, hideOverlap: true } },
-    yAxis: valueAxis,
+    // A horizontal bar chart is the same chart with its axes swapped; `inverse` keeps the biggest bar on top.
+    xAxis: sideways ? valueAxis : categoryAxis,
+    yAxis: sideways ? { ...categoryAxis, inverse: true } : valueAxis,
     // Long axes can be zoomed: mouse wheel inside the chart, or the slider under it.
-    dataZoom: zoomable ? [{ type: "inside" }, { type: "slider", height: 18, bottom: 8, borderColor: ink.line, textStyle: { color: ink.text } }] : undefined,
-    series: data.series.map((series) =>
+    dataZoom: zoomable && !sideways ? [{ type: "inside" }, { type: "slider", height: 18, bottom: 8, borderColor: ink.line, textStyle: { color: ink.text } }] : undefined,
+    series: allSeries.map((series) =>
       isBar
         ? {
             type: "bar" as const,
@@ -93,7 +172,9 @@ export function toOption(widget: ChartWidget, data: ChartData, theme: "light" | 
             data: series.data,
             barMaxWidth: 32,
             barCategoryGap: widget.chart === "histogram" ? "6%" : "30%",
-            itemStyle: { borderRadius: [4, 4, 0, 0] },
+            stack: widget.chart === "stacked" ? "total" : undefined, // same stack name = piled on top of each other
+            // Rounded at the end that points away from the axis; stacked pieces stay square so they fit together.
+            itemStyle: { borderRadius: widget.chart === "stacked" ? 0 : sideways ? [0, 4, 4, 0] : [4, 4, 0, 0], borderColor: ink.surface, borderWidth: widget.chart === "stacked" ? 1 : 0 },
           }
         : {
             type: "line" as const,

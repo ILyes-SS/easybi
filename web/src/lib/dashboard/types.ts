@@ -2,7 +2,7 @@
 // of revenue by region"); the engine turns it into numbers (engine/pybi/charts.py).
 
 export type Aggregation = "sum" | "mean" | "median" | "min" | "max" | "count";
-export type ChartType = "bar" | "line" | "area" | "pie" | "scatter" | "histogram";
+export type ChartType = "bar" | "hbar" | "stacked" | "line" | "area" | "pie" | "treemap" | "funnel" | "heatmap" | "boxplot" | "scatter" | "histogram";
 export type DateUnit = "auto" | "day" | "week" | "month" | "quarter" | "year";
 
 /** Position and size of a widget on the dashboard's 12-column grid, in grid cells. */
@@ -42,11 +42,15 @@ export type Widget = ChartWidget | KpiWidget;
 /** A dashboard-wide filter: keep listed values, or keep a range. */
 export type Filter = { column: string; values: string[] } | { column: string; min?: string | number; max?: string | number };
 
-/** Numbers of a chart. Scatter series hold [x, y] pairs; the others one value per x label. */
+/**
+ * Numbers of a chart. Scatter series hold [x, y] pairs; the others one value per x label.
+ * A box plot has no series: `boxes` holds [lowest, first quarter, median, third quarter, highest] per x label.
+ */
 export type ChartData = {
   x?: string[];
   xIsDate?: boolean;
-  series: { name: string; data: (number | null)[] | [number, number][] }[];
+  series?: { name: string; data: (number | null)[] | [number, number][] }[];
+  boxes?: number[][];
 };
 export type KpiData = { value: number | null };
 /** What the engine returns for one widget; `error` explains why it could not be computed. */

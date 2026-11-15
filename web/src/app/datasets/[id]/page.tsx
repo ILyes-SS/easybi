@@ -2,6 +2,7 @@ import { ArrowLeft, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DataMenu } from "@/components/pipeline/data-menu";
 import { PipelineCanvas } from "@/components/pipeline/pipeline-canvas";
 import { ApplyRecipeMenu, SaveRecipeButton } from "@/components/prepare/recipe-actions";
 import { StateMessage } from "@/components/state-message";
@@ -67,6 +68,7 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
           Click a node to see its data and settings. Hover it to add a step, a dashboard or a model. Drag from a right dot to a left dot to link two nodes.
         </p>
         <div className="ml-auto flex flex-wrap gap-2">
+          <DataMenu datasetId={id} watchFile={dataset.watchFile} />
           {recipes.length > 0 && (
             <ApplyRecipeMenu
               datasetId={id}

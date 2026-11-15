@@ -6,7 +6,7 @@ import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { StateMessage } from "@/components/state-message";
 import { Skeleton } from "@/components/ui/skeleton";
 import { withLayouts } from "@/lib/dashboard/layout";
-import type { Widget } from "@/lib/dashboard/types";
+import type { Filter, Widget } from "@/lib/dashboard/types";
 import { findDashboard } from "@/lib/db/dashboards";
 import { UserError } from "@/lib/errors";
 import { computeDashboard } from "@/lib/services/dashboards";
@@ -26,11 +26,12 @@ async function Dashboard({ params }: { params: Promise<{ id: string }> }) {
   const dashboard = await findDashboard(id);
   if (!dashboard) notFound();
   const widgets = withLayouts(dashboard.widgets as Widget[]);
+  const filters = dashboard.filters as Filter[]; // the filters left on last time
 
   let data, columns;
   try {
     // The columns offered in the chart builder are those of the step this dashboard reads.
-    [data, columns] = await Promise.all([computeDashboard(id, widgets, []), columnsAt(dashboard.dataset, dashboard.stepId)]);
+    [data, columns] = await Promise.all([computeDashboard(id, widgets, filters), columnsAt(dashboard.dataset, dashboard.stepId)]);
   } catch (error) {
     if (!(error instanceof UserError)) throw error;
     return (
@@ -56,6 +57,7 @@ async function Dashboard({ params }: { params: Promise<{ id: string }> }) {
         initialName={dashboard.name}
         initialWidgets={widgets}
         initialData={data}
+        initialFilters={filters}
         columns={columns}
       />
     </div>

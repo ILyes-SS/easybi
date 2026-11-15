@@ -1,5 +1,7 @@
 # Uploaded files and saved models (user data, never committed)
 storage/
+# Files dropped here are picked up by watched datasets (user data too)
+inbox/
 # Python
 .venv/
 __pycache__/

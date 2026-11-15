@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 // ponytail: files live on the local disk. To deploy as a SaaS, reimplement
@@ -32,4 +32,20 @@ export function readStoredFile(key: string): Promise<Buffer> {
 /** Delete a stored file (no error if it is already gone). */
 export function deleteStoredFile(key: string): Promise<void> {
   return rm(filePath(key), { force: true });
+}
+
+// The inbox: a folder where new versions of files are dropped (by hand, by a
+// script, by a shared drive). A dataset can watch one of its files; see
+// src/lib/services/automation.ts.
+const INBOX_DIR = path.resolve(/*turbopackIgnore: true*/ process.env.INBOX_DIR ?? "../inbox");
+
+/** The names of the files waiting in the inbox (an empty list if the folder does not exist yet). */
+export async function listInbox(): Promise<string[]> {
+  await mkdir(INBOX_DIR, { recursive: true });
+  return (await readdir(INBOX_DIR, { withFileTypes: true })).filter((entry) => entry.isFile()).map((entry) => entry.name);
+}
+
+/** Read a file of the inbox, or null if it is not there. `basename` keeps the name inside the inbox folder. */
+export async function readInboxFile(name: string): Promise<Buffer | null> {
+  return readFile(path.join(/*turbopackIgnore: true*/ INBOX_DIR, path.basename(name))).catch(() => null);
 }

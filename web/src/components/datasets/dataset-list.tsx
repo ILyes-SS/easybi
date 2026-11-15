@@ -1,10 +1,11 @@
-import { Braces, FileSpreadsheet, FileText, Inbox } from "lucide-react";
+import { Braces, FileSpreadsheet, FileText, Folder, Inbox } from "lucide-react";
 import Link from "next/link";
 import { DeleteButton } from "@/components/delete-button";
 import { StateMessage } from "@/components/state-message";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listDatasets } from "@/lib/db/datasets";
 import { formatBytes, formatNumber } from "@/lib/format";
+import { FolderMenu } from "./folder-menu";
 
 /** Icon matching the file type. */
 function fileIcon(fileName: string) {
@@ -12,7 +13,7 @@ function fileIcon(fileName: string) {
   return /\.xlsx?$/.test(fileName) ? FileSpreadsheet : FileText;
 }
 
-/** Grid of imported datasets (loaded on the server). */
+/** Imported datasets (loaded on the server): those without a folder first, then one section per folder. */
 export async function DatasetList() {
   const datasets = await listDatasets();
   if (datasets.length === 0) {
@@ -22,9 +23,23 @@ export async function DatasetList() {
       </StateMessage>
     );
   }
+  const folders = [...new Set(datasets.flatMap((dataset) => (dataset.folder ? [dataset.folder] : [])))].sort();
   return (
+    <div className="space-y-6">
+      {[null, ...folders].map((folder) => {
+        const inside = datasets.filter((dataset) => dataset.folder === folder);
+        if (inside.length === 0) return null;
+        return (
+          <section key={folder ?? ""} className="space-y-3">
+            {folder && (
+              <h3 className="flex items-center gap-2 font-medium">
+                <Folder className="size-4 text-primary" />
+                {folder}
+                <span className="text-sm font-normal text-muted-foreground">{inside.length}</span>
+              </h3>
+            )}
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {datasets.map((dataset) => {
+      {inside.map((dataset) => {
         const Icon = fileIcon(dataset.fileName);
         const columnCount = (dataset.columns as unknown[]).length;
         return (
@@ -42,7 +57,8 @@ export async function DatasetList() {
                   {formatNumber(dataset.rowCount)} rows · {columnCount} columns
                 </p>
               </div>
-              <div className="relative z-1">
+              <div className="relative z-1 flex">
+                <FolderMenu datasetId={dataset.id} name={dataset.name} folder={dataset.folder} folders={folders} />
                 <DeleteButton url={`/api/datasets/${dataset.id}`} name={dataset.name} />
               </div>
             </div>
@@ -54,6 +70,10 @@ export async function DatasetList() {
         );
       })}
     </ul>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 

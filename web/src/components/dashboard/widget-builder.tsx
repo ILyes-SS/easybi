@@ -1,20 +1,26 @@
 "use client";
 
-import { ChartArea, ChartColumn, ChartLine, ChartPie, ChartScatter, ChartColumnBig, type LucideIcon } from "lucide-react";
+import { ChartArea, ChartBar, ChartBarStacked, ChartCandlestick, ChartColumn, ChartColumnBig, ChartLine, ChartPie, ChartScatter, Filter, Grid3x3, LayoutPanelTop, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { autoTitle, categories, GROUPABLE, measures, withChartType, xChoices } from "@/lib/dashboard/defaults";
+import { autoTitle, categories, GROUPABLE, measures, NEEDS_GROUP, withChartType, xChoices } from "@/lib/dashboard/defaults";
 import { COLOR_NAMES, SERIES_COLORS } from "@/lib/dashboard/palette";
 import { AGGREGATION_LABELS, type Aggregation, type ChartType, type ColumnInfo, type DateUnit, type Widget, type WidgetData } from "@/lib/dashboard/types";
 import { WidgetBody } from "./widget-card";
 
 const CHART_TYPES: { type: ChartType; label: string; icon: LucideIcon; hint: string }[] = [
   { type: "bar", label: "Bar", icon: ChartColumn, hint: "Compare categories" },
+  { type: "hbar", label: "Horizontal bar", icon: ChartBar, hint: "Compare categories with long names" },
+  { type: "stacked", label: "Stacked bar", icon: ChartBarStacked, hint: "Totals, and what they are made of" },
   { type: "line", label: "Line", icon: ChartLine, hint: "Follow a trend over time" },
   { type: "area", label: "Area", icon: ChartArea, hint: "A trend, with volume" },
   { type: "pie", label: "Pie", icon: ChartPie, hint: "Shares of a whole" },
+  { type: "treemap", label: "Treemap", icon: LayoutPanelTop, hint: "Shares of a whole, with many categories" },
+  { type: "funnel", label: "Funnel", icon: Filter, hint: "Categories from biggest to smallest" },
+  { type: "heatmap", label: "Heatmap", icon: Grid3x3, hint: "A value for every pair of two categories" },
+  { type: "boxplot", label: "Box plot", icon: ChartCandlestick, hint: "How a number is spread in each category" },
   { type: "scatter", label: "Scatter", icon: ChartScatter, hint: "Relation between two numbers" },
   { type: "histogram", label: "Histogram", icon: ChartColumnBig, hint: "How one number is spread" },
 ];
@@ -98,7 +104,7 @@ export function WidgetBuilder(props: {
   } else {
     const chart = draft;
     const xColumn = columns.find((column) => column.name === chart.x);
-    const isPlain = chart.chart !== "scatter" && chart.chart !== "histogram"; // charts that aggregate a value per label
+    const isPlain = !["scatter", "histogram", "boxplot"].includes(chart.chart); // charts that aggregate a value per label
     fields = (
       <>
         <div className="grid grid-cols-3 gap-2">
@@ -146,7 +152,7 @@ export function WidgetBuilder(props: {
           <Choice
             label="Split by colour"
             value={chart.groupBy ?? ""}
-            options={[["", "No split"], ...columnOptions(categories(columns).filter((column) => column.name !== chart.x))]}
+            options={[...(NEEDS_GROUP.includes(chart.chart) ? [] : [["", "No split"] as [string, string]]), ...columnOptions(categories(columns).filter((column) => column.name !== chart.x))]}
             onChange={(groupBy) => setDraft({ ...chart, groupBy: groupBy || null })}
           />
         )}

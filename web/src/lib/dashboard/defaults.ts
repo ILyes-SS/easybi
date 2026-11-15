@@ -27,7 +27,10 @@ export function categories(columns: ColumnInfo[]): ColumnInfo[] {
 }
 
 /** Chart types where an optional "group by" makes sense. */
-export const GROUPABLE: ChartType[] = ["bar", "line", "area", "scatter"];
+export const GROUPABLE: ChartType[] = ["bar", "hbar", "stacked", "line", "area", "heatmap", "scatter"];
+
+/** Chart types that need a "group by": they are about two columns at once. */
+export const NEEDS_GROUP: ChartType[] = ["stacked", "heatmap"];
 
 /** The title a widget gets when the user has not typed one, e.g. "Sum of revenue by region". */
 export function autoTitle(widget: Widget | WidgetDraft): string {
@@ -36,6 +39,7 @@ export function autoTitle(widget: Widget | WidgetDraft): string {
   }
   if (widget.chart === "histogram") return `Distribution of ${widget.x}`;
   if (widget.chart === "scatter") return `${widget.y} vs ${widget.x}`;
+  if (widget.chart === "boxplot") return `Spread of ${widget.y} by ${widget.x}`;
   const what = widget.agg === "count" ? "Number of rows" : `${AGGREGATION_LABELS[widget.agg]} of ${widget.y}`;
   return `${what} by ${widget.x}${widget.groupBy ? ` and ${widget.groupBy}` : ""}`;
 }
@@ -88,11 +92,13 @@ export function withChartType(widget: ChartWidget, chart: ChartType, columns: Co
   const date = columns.find((column) => column.type === "date");
   const category = categories(columns)[0];
   if (isTrend(chart) && !isTrend(widget.chart) && date && !xIsDate) next.x = date.name;
-  if ((chart === "bar" || chart === "pie") && isTrend(widget.chart) && xIsDate && category) next.x = category.name;
+  if (!isTrend(chart) && chart !== "scatter" && chart !== "histogram" && isTrend(widget.chart) && xIsDate && category) next.x = category.name;
   if (next.groupBy === next.x) next.groupBy = null; // a chart cannot be split by its own axis
   if (!GROUPABLE.includes(chart)) next.groupBy = null;
-  if (chart === "scatter") {
-    next.agg = "sum"; // unused by a scatter plot, but "count" would hide the y column
+  // A stacked bar or a heatmap without a second column would be empty: take the first category that is free.
+  if (NEEDS_GROUP.includes(chart) && !next.groupBy) next.groupBy = categories(columns).find((column) => column.name !== next.x)?.name ?? null;
+  if (chart === "scatter" || chart === "boxplot") {
+    next.agg = "sum"; // unused by these charts, but "count" would hide the y column
     next.y = widget.y && widget.y !== next.x ? widget.y : (measures(columns).find((column) => column.name !== next.x)?.name ?? null);
   }
   return next;

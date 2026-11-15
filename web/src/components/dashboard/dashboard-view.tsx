@@ -33,12 +33,14 @@ export function DashboardView(props: {
   initialName: string;
   initialWidgets: Widget[];
   initialData: DashboardData;
+  /** The filters saved with the dashboard: it opens as it was left. */
+  initialFilters: Filter[];
   columns: ColumnInfo[];
 }) {
   const { id, columns } = props;
   const url = `/api/dashboards/${id}`;
   const [widgets, setWidgets] = useState(props.initialWidgets);
-  const [filters, setFilters] = useState<Filter[]>([]);
+  const [filters, setFilters] = useState<Filter[]>(props.initialFilters);
   const [data, setData] = useState(props.initialData);
   // The widget open in the builder, and whether it is a new one.
   const [editing, setEditing] = useState<{ widget: Widget; isNew: boolean } | null>(null);
@@ -72,6 +74,8 @@ export function DashboardView(props: {
   function changeFilters(next: Filter[]) {
     setFilters(next);
     compute(widgets, next);
+    // Remembered with the dashboard, so a reload (or a scheduled report) shows the same view.
+    api(url, "PATCH", { filters: next }).catch(() => toast.error("The filters could not be saved"));
   }
 
   function saveFromBuilder(widget: Widget) {

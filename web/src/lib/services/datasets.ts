@@ -1,4 +1,4 @@
-import { createDataset, deleteDataset, findDataset } from "@/lib/db/datasets";
+import { createDataset, deleteDataset, findDataset, updateDataset } from "@/lib/db/datasets";
 import { listModelsOfDataset } from "@/lib/db/models";
 import { type EngineInput, type OtherSource, profileFile, runPipeline } from "@/lib/engine/client";
 import type { ColumnSummary, QualityReport, Step } from "@/lib/engine/types";
@@ -6,7 +6,7 @@ import { UserError } from "@/lib/errors";
 import { endOf, mergeKey, pathTo, SOURCE } from "@/lib/pipeline/steps";
 import { deleteStoredFile, readStoredFile, saveFile } from "@/lib/storage";
 
-const ALLOWED_EXTENSIONS = ["csv", "tsv", "txt", "xlsx", "xls", "json"];
+export const ALLOWED_EXTENSIONS = ["csv", "tsv", "txt", "xlsx", "xls", "json"];
 // ponytail: the file is re-sent to the engine on every analysis, so keep it
 // small. Raise this once the engine caches files or reads from shared storage.
 const MAX_SIZE_BYTES = 50 * 1024 * 1024;
@@ -114,6 +114,12 @@ export async function columnsAt(dataset: Awaited<ReturnType<typeof requireDatase
   if (!last) return run.source.columns;
   if (!last.columns) throw new UserError(`A preparation step failed, so there is no data here. Open the pipeline to fix it. (${last.error})`);
   return last.columns;
+}
+
+/** File a dataset under a folder of the home page (null or an empty name: back to the top level). */
+export async function moveToFolder(id: string, folder: string | null) {
+  await requireDataset(id);
+  await updateDataset(id, { folder: folder?.trim().slice(0, 60) || null });
 }
 
 /** Delete a dataset, everything built on it, and their stored files. */
