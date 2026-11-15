@@ -10,6 +10,11 @@ export type ModelReport = {
   /** "regression" predicts a quantity, "classification" one of a few labels. */
   task: "regression" | "classification";
   target: string;
+  /** The kind of model kept (absent on models trained before several kinds were offered: a random forest). */
+  algorithm?: string;
+  algorithmName?: string;
+  /** How each kind of model did when they were compared. `score`: share of right answers, or average error. */
+  candidates?: { key: string; name: string; score: number }[];
   trainRows: number;
   testRows: number;
   /** Most important first. */

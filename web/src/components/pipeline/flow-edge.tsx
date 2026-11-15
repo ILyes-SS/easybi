@@ -1,7 +1,7 @@
 "use client";
 
 import { BaseEdge, EdgeLabelRenderer, type EdgeProps, getBezierPath } from "@xyflow/react";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import type { FlowEdge } from "@/lib/pipeline/build-graph";
 import { formatNumber } from "@/lib/format";
 import { AddStepMenu } from "./add-step-menu";
@@ -10,10 +10,11 @@ import { usePipeline } from "./pipeline-context";
 /**
  * A link between two nodes. Green with a row count when data flowed through
  * it, grey and dashed when the node before it produced nothing. Its "+"
- * inserts a step in the middle of the link.
+ * inserts a step in the middle of the link and its "×" deletes the link.
  */
-export function FlowEdgeView({ source, target, data, markerEnd, ...geometry }: EdgeProps<FlowEdge>) {
-  const { addStep, pending } = usePipeline();
+export function FlowEdgeView({ id, source, target, data, markerEnd, ...geometry }: EdgeProps<FlowEdge>) {
+  const { addStep, removeLink, pending } = usePipeline();
+  const smallButton = "grid size-5 place-items-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50";
   const [path, labelX, labelY] = getBezierPath(geometry);
   const flowed = data?.rows != null;
 
@@ -33,7 +34,7 @@ export function FlowEdgeView({ source, target, data, markerEnd, ...geometry }: E
           <span className={flowed ? "font-medium text-emerald-700 tabular-nums dark:text-emerald-400" : "text-muted-foreground"}>
             {flowed ? `${formatNumber(data.rows!)} rows` : "no data"}
           </span>
-          {data?.insertable ? (
+          {data?.insertable && (
             <AddStepMenu
               onPick={(type) => addStep(type, source, target)}
               trigger={
@@ -42,15 +43,19 @@ export function FlowEdgeView({ source, target, data, markerEnd, ...geometry }: E
                   disabled={pending}
                   aria-label="Insert a step here"
                   title="Insert a step here"
-                  className="grid size-5 place-items-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                  className={smallButton}
                 >
                   <Plus className="size-3.5" />
                 </button>
               }
             />
-          ) : (
-            <span className="w-1.5" />
           )}
+          {data?.removable && (
+            <button type="button" disabled={pending} aria-label="Delete this link" title="Delete this link" className={smallButton} onClick={() => removeLink({ id, source, target, data })}>
+              <X className="size-3.5" />
+            </button>
+          )}
+          {!data?.insertable && !data?.removable && <span className="w-1.5" />}
         </div>
       </EdgeLabelRenderer>
     </>

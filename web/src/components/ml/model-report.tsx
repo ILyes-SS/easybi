@@ -119,6 +119,25 @@ export function ModelReportView({ report }: { report: ModelReport }) {
           ))}
         </ul>
       </section>
+      {report.candidates && report.candidates.length > 0 && (
+        <section className="rounded-xl border bg-card p-4">
+          <h2 className="mb-1 font-semibold">Kinds of model compared</h2>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Each was tried on the learning rows only. {report.task === "regression" ? "Smaller error is better." : "More right answers is better."}
+          </p>
+          <ul className="grid gap-1.5 text-sm">
+            {report.candidates.map((candidate) => (
+              <li key={candidate.key} className={`flex justify-between gap-3 rounded-lg border px-3 py-1.5 ${candidate.key === report.algorithm ? "border-primary bg-primary/5 font-medium" : ""}`}>
+                <span>
+                  {candidate.name}
+                  {candidate.key === report.algorithm && " (kept)"}
+                </span>
+                <span className="tabular-nums">{report.task === "regression" ? `off by ${formatNumber(candidate.score)}` : `${percent(candidate.score)} right`}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-xl border bg-card p-4">
           <h2 className="mb-3 font-semibold">Is it better than guessing?</h2>

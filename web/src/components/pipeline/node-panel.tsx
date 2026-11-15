@@ -4,13 +4,15 @@ import { ArrowRight, BrainCircuit, Download, FileSearch, LoaderCircle, Save, Tra
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { NewDashboardButton } from "@/components/dashboard/new-dashboard-button";
-import { IssueList } from "@/components/quality/issue-list";
+import { ModelReportView } from "@/components/ml/model-report";
+import { ColumnCard } from "@/components/quality/column-card";
 import { PreviewTable } from "@/components/quality/preview-table";
+import { SummaryCards } from "@/components/quality/summary-cards";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ColumnSummary, NodePreview, StepParams, TablePreview } from "@/lib/engine/types";
+import type { ColumnSummary, NodePreview, QualityReport, StepParams, TablePreview } from "@/lib/engine/types";
 import type { PipelineNode } from "@/lib/pipeline/build-graph";
 import { cleanParams, defaultParams, type Field, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { useAction } from "@/lib/use-action";
@@ -20,24 +22,26 @@ import { STATUS_META } from "./pipeline-node";
 /**
  * The panel that opens when a node is clicked, laid out like n8n's:
  * what comes in on the left, the node's settings in the middle, what goes
- * out on the right.
+ * out on the right. The file node has nothing coming in: its quality report
+ * takes the left and the middle instead.
  * @param parent the node this one reads from (its columns fill the form's lists).
+ * @param steps the steps of the pipeline, offered as the second table of a merge step.
  */
-export function NodePanel({ node, parent, onClose }: { node: PipelineNode | null; parent: PipelineNode | null; onClose: () => void }) {
+export function NodePanel({ node, parent, steps, onClose }: { node: PipelineNode | null; parent: PipelineNode | null; steps: PipelineNode[]; onClose: () => void }) {
   return (
     <Dialog open={node !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(96vw,92rem)]">
         {/* A new key when the node or its saved settings change: the body starts again and loads fresh data. */}
-        {node && <PanelBody key={node.id + JSON.stringify(node.data)} node={node} parent={parent} onClose={onClose} />}
+        {node && <PanelBody key={node.id + JSON.stringify(node.data)} node={node} parent={parent} steps={steps} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-/** One of the three columns of the panel. */
+/** One of the columns of the panel. */
 function Section({ title, hint, children, className = "" }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`flex min-w-0 flex-col gap-3 p-4 lg:min-h-0 ${className}`}>
+    <section className={`flex min-w-0 flex-col gap-3 p-4 lg:min-h-0 lg:overflow-y-auto ${className}`}>
       <div>
         <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
@@ -54,39 +58,95 @@ function Data({ table, loading, empty, className }: { table: TablePreview | null
   return <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} className={className} />;
 }
 
+/** Load something from the server once, when the component appears. Returns [data, error]. */
+function useLoaded<T>(url: string | null): [T | null, string | null] {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    let closed = false; // the panel may be closed before the answer arrives
+    fetch(url)
+      .then(async (response) => {
+        const body = await response.json();
+        if (closed) return;
+        if (response.ok) setData(body);
+        else setError(body.error);
+      })
+      .catch(() => !closed && setError("The data could not be loaded."));
+    return () => {
+      closed = true;
+    };
+  }, [url]);
+  return [data, error];
+}
+
 const controlClass =
-  "h-8 w-full rounded-lg border border-input bg-transparent px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30";
+  "w-full rounded-lg border border-input bg-transparent px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30";
+const optionClass = "bg-popover text-popover-foreground";
 
 /** One setting of a step, drawn from its description in `STEP_TYPES`. */
-function FieldControl(props: { field: Field; value: StepParams[string] | undefined; columns: ColumnSummary[]; onChange: (value: StepParams[string]) => void }) {
-  const { field, value, columns, onChange } = props;
+function FieldControl(props: {
+  field: Field;
+  params: StepParams;
+  columns: ColumnSummary[];
+  /** The tables a merge step can read: [dataset id, step id, label]. */
+  sources: [string, string, string][];
+  onChange: (changes: StepParams) => void;
+}) {
+  const { field, params, columns, sources, onChange } = props;
+  const value = params[field.name];
+  const set = (next: StepParams[string]) => onChange({ [field.name]: next });
   let control;
   if (field.kind === "text") {
-    control = <Input value={String(value ?? "")} onChange={(event) => onChange(event.target.value)} />;
+    control = <Input value={String(value ?? "")} onChange={(event) => set(event.target.value)} />;
+  } else if (field.kind === "code") {
+    control = <textarea rows={8} spellCheck={false} value={String(value ?? "")} onChange={(event) => set(event.target.value)} className={`${controlClass} py-1.5 font-mono text-xs`} />;
   } else if (field.kind === "choice") {
     // <select> only carries text, so the option's position is used to get the real value (a number, true/false) back.
     const options = field.options!;
     control = (
-      <select className={controlClass} value={options.findIndex((option) => option.value === value)} onChange={(event) => onChange(options[Number(event.target.value)].value)}>
+      <select className={`${controlClass} h-8`} value={options.findIndex((option) => option.value === value)} onChange={(event) => set(options[Number(event.target.value)].value)}>
         {options.map((option, index) => (
-          <option key={index} value={index} className="bg-popover text-popover-foreground">
+          <option key={index} value={index} className={optionClass}>
             {option.label}
           </option>
         ))}
       </select>
     );
+  } else if (field.kind === "source") {
+    // One choice here fills two settings: which dataset, and which of its steps ("" = the end of its pipeline).
+    const chosen = sources.findIndex(([dataset, step]) => dataset === params.dataset && step === (params.step ?? ""));
+    control = (
+      <select
+        className={`${controlClass} h-8`}
+        value={chosen}
+        onChange={(event) => {
+          const [dataset, step] = sources[Number(event.target.value)];
+          onChange({ dataset, step });
+        }}
+      >
+        <option value={-1} disabled>
+          Choose the other data…
+        </option>
+        {sources.map(([dataset, step, label], index) => (
+          <option key={`${dataset}@${step}`} value={index} className={optionClass}>
+            {label}
+          </option>
+        ))}
+      </select>
+    );
   } else {
-    const offered = columns.filter((column) => !field.numbersOnly || column.type === "number").map((column) => column.name);
+    const offered = columns.filter((column) => !field.only || column.type === field.only).map((column) => column.name);
     // A column chosen earlier may be gone (removed or renamed by a step before): keep it visible so the problem can be seen.
     const gone = typeof value === "string" && value !== "" && !offered.includes(value);
     control = (
-      <select className={controlClass} value={String(value ?? "")} onChange={(event) => onChange(event.target.value)}>
-        <option value="" disabled>
-          Choose a column…
+      <select className={`${controlClass} h-8`} value={String(value ?? "")} onChange={(event) => set(event.target.value)}>
+        <option value="" disabled={!field.optional}>
+          {field.optional ? "(none)" : "Choose a column…"}
         </option>
         {gone && <option value={String(value)}>{String(value)} (not in the incoming data)</option>}
         {offered.map((name) => (
-          <option key={name} value={name} className="bg-popover text-popover-foreground">
+          <option key={name} value={name} className={optionClass}>
             {name}
           </option>
         ))}
@@ -97,35 +157,24 @@ function FieldControl(props: { field: Field; value: StepParams[string] | undefin
     <label className="grid gap-1 text-sm">
       <span className="text-muted-foreground">{field.label}</span>
       {control}
+      {field.hint && <span className="text-xs text-muted-foreground">{field.hint}</span>}
     </label>
   );
 }
 
-function PanelBody({ node, parent, onClose }: { node: PipelineNode; parent: PipelineNode | null; onClose: () => void }) {
-  const { datasetId, addStep, removeStep } = usePipeline();
+function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; parent: PipelineNode | null; steps: PipelineNode[]; onClose: () => void }) {
+  const { datasetId, datasets, removeStep } = usePipeline();
   const { run, pending } = useAction();
   const { data } = node;
   const status = STATUS_META[data.status];
   const StatusIcon = status.icon;
+  const stepQuery = `step=${encodeURIComponent(data.at)}`;
 
   // What flows in and out, asked from the server each time the panel opens.
-  const [preview, setPreview] = useState<NodePreview | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  useEffect(() => {
-    let closed = false; // the panel may be closed before the answer arrives
-    fetch(`/api/datasets/${datasetId}/preview?step=${encodeURIComponent(data.at)}`)
-      .then(async (response) => {
-        const body = await response.json();
-        if (closed) return;
-        if (response.ok) setPreview(body);
-        else setLoadError(body.error);
-      })
-      .catch(() => !closed && setLoadError("The data could not be loaded."));
-    return () => {
-      closed = true;
-    };
-  }, [datasetId, data.at]);
+  const [preview, loadError] = useLoaded<NodePreview>(`/api/datasets/${datasetId}/preview?${stepQuery}`);
   const loading = !preview && !loadError;
+  // The file node also shows the quality report of the file.
+  const [report, reportError] = useLoaded<QualityReport>(data.kind === "source" ? `/api/datasets/${datasetId}/report?${stepQuery}` : null);
 
   // The form starts from the saved settings; "Save" is enabled once something differs.
   const type = data.kind === "step" ? STEP_TYPES[data.type] : undefined;
@@ -133,10 +182,15 @@ function PanelBody({ node, parent, onClose }: { node: PipelineNode; parent: Pipe
   const [params, setParams] = useState<StepParams>(saved);
   const changed = JSON.stringify(params) !== JSON.stringify(saved);
   const incoming = parent && "columns" in parent.data ? (parent.data.columns ?? []) : [];
+  // A merge step can read another dataset, or another step of this pipeline (not itself).
+  const sources: [string, string, string][] = [
+    ...datasets.filter((dataset) => dataset.id !== datasetId).map((dataset): [string, string, string] => [dataset.id, "", `Dataset: ${dataset.name}`]),
+    ...steps.filter((step) => step.id !== node.id).map((step): [string, string, string] => [datasetId, step.id, `This pipeline: ${step.data.title}`]),
+  ];
 
   const producesData = data.kind === "source" || data.kind === "step";
-  const stepQuery = `step=${encodeURIComponent(data.at)}`;
   const linkButton = buttonVariants({ variant: "outline", size: "sm" });
+  const layout = data.kind === "source" ? "lg:grid-cols-[2fr_1fr]" : producesData || data.kind === "model" ? "lg:grid-cols-[1fr_20rem_1fr]" : "lg:grid-cols-[1fr_20rem]";
 
   return (
     <>
@@ -150,104 +204,134 @@ function PanelBody({ node, parent, onClose }: { node: PipelineNode; parent: Pipe
         </div>
       </header>
 
-      {/* Three columns side by side on a wide screen, each scrolling on its own; stacked in one scrolling page on a small one. */}
-      <div className={`grid min-h-0 flex-1 content-start divide-y overflow-y-auto lg:content-stretch lg:divide-x lg:divide-y-0 lg:overflow-hidden ${producesData ? "lg:grid-cols-[1fr_20rem_1fr]" : "lg:grid-cols-[1fr_20rem]"}`}>
-        {/* Left: what comes in. For a dashboard or a model, that is the output of the step it reads. */}
-        <Section title="Input" hint={parent ? `Coming from: ${parent.data.title}` : "Nothing comes in: this is where the data starts."} className="lg:overflow-y-auto">
-          {data.kind === "source" ? (
-            <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Your file is read as it is. It is never modified: every step works on a copy.</p>
-          ) : (
-            <Data table={data.kind === "step" ? preview?.input : preview?.output} loading={loading} empty={loadError ?? "No data arrives here: the step before did not run."} className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1" />
-          )}
-        </Section>
-
-        {/* Middle: the node's own settings. */}
-        <Section title="Settings" className="bg-muted/30 lg:overflow-y-auto">
-          {data.kind === "source" && <p className="text-sm">The starting point of the pipeline. Add steps after it to clean or reshape the data.</p>}
-          {data.kind === "dashboard" && (
-            <p className="text-sm">This dashboard draws its charts from the data shown on the left. To feed it from another step, drag a link from that step to this node on the canvas.</p>
-          )}
-          {data.kind === "model" && (
-            <p className="text-sm">This model learned from the data shown on the left. To learn from other data, train a new model from another step.</p>
-          )}
-          {(data.kind === "dashboard" || data.kind === "model") && (
-            <Link href={data.href} className={buttonVariants({ size: "sm" })}>
-              Open {data.kind === "dashboard" ? "the dashboard" : "the model"}
-              <ArrowRight />
-            </Link>
-          )}
-          {data.kind === "step" && (
-            <form
-              className="grid gap-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                run(`/api/datasets/${datasetId}/steps`, "PATCH", { stepId: node.id, params: cleanParams(data.type, params) });
-              }}
-            >
-              <p className="text-sm text-muted-foreground">{type?.description ?? "This kind of step has no settings here."}</p>
-              {type?.fields
-                .filter((field) => field.showIf?.(params) ?? true)
-                .map((field) => (
-                  <FieldControl key={field.name} field={field} value={params[field.name]} columns={incoming} onChange={(value) => setParams({ ...params, [field.name]: value })} />
-                ))}
-              {type?.fields.length === 0 && <p className="text-sm">Nothing to set: this step works on the whole table.</p>}
-              <div className="flex flex-wrap gap-2 pt-1">
-                {type && type.fields.length > 0 && (
-                  <Button type="submit" size="sm" disabled={pending || !changed}>
-                    {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
-                    Save and run
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={pending}
-                  onClick={() => {
-                    removeStep(node.id);
-                    onClose();
-                  }}
-                >
-                  <Trash2 />
-                  Remove step
-                </Button>
-              </div>
-            </form>
-          )}
-        </Section>
-
-        {/* Right: what goes out, its quality issues, and what can be built on it. */}
-        {producesData && (
-          <Section title="Output" hint="What the next nodes receive." className="lg:overflow-y-auto">
-            <Data table={preview?.output} loading={loading} empty={loadError ?? data.error ?? "This step produced no data."} className="h-80 shrink-0" />
-            {preview?.output && (
+      {/* Columns side by side on a wide screen, each scrolling on its own; stacked in one scrolling page on a small one. */}
+      <div className={`grid min-h-0 flex-1 content-start divide-y overflow-y-auto lg:content-stretch lg:divide-x lg:divide-y-0 lg:overflow-hidden ${layout}`}>
+        {data.kind === "source" ? (
+          // The file: nothing comes in and there is nothing to set, so the room goes to its quality report.
+          <Section title="Quality report" hint="What the app understood of your file. The file itself is never modified: every step works on a copy.">
+            {reportError && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{reportError}</p>}
+            {!report && !reportError && <Skeleton className="h-96 rounded-xl" />}
+            {report && (
               <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <NewDashboardButton datasetId={datasetId} stepId={data.at} />
-                  <Link href={`/datasets/${datasetId}/predict?${stepQuery}`} className={linkButton}>
-                    <BrainCircuit />
-                    Predict or forecast
-                  </Link>
-                  <Link href={`/datasets/${datasetId}/report?${stepQuery}`} className={linkButton}>
-                    <FileSearch />
-                    Quality report
-                  </Link>
-                  {/* Plain download links: the browser handles the file. */}
-                  <a href={`/api/datasets/${datasetId}/export?format=csv&${stepQuery}`} download className={linkButton}>
-                    <Download />
-                    CSV
-                  </a>
-                  <a href={`/api/datasets/${datasetId}/export?format=xlsx&${stepQuery}`} download className={linkButton}>
-                    <Download />
-                    Excel
-                  </a>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Things to look at in this data</h4>
-                  {/* A fix becomes a new step right after this node. */}
-                  <IssueList datasetId={datasetId} issues={preview.issues} onApply={(fix) => addStep(fix.step.type, node.id, undefined, fix.step.params)} />
+                <SummaryCards report={report} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {report.columns.map((column) => (
+                    <ColumnCard key={column.name} column={column} rows={report.rows} />
+                  ))}
                 </div>
               </>
+            )}
+          </Section>
+        ) : (
+          // What comes in. For a dashboard or a model, that is the output of the step it reads.
+          <Section title="Input" hint={parent ? `Coming from: ${parent.data.title}` : "Not linked: nothing comes in."}>
+            <Data
+              table={data.kind === "step" ? preview?.input : preview?.output}
+              loading={loading}
+              empty={loadError ?? "No data arrives here: the step before did not run, or the link is missing."}
+              className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1"
+            />
+          </Section>
+        )}
+
+        {/* Middle: the node's own settings. */}
+        {data.kind !== "source" && (
+          <Section title="Settings" className="bg-muted/30">
+            {data.kind === "dashboard" && (
+              <p className="text-sm">This dashboard draws its charts from the data shown on the left. To feed it from another step, drag a link from that step to this node on the canvas.</p>
+            )}
+            {data.kind === "model" && (
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                <dt className="text-muted-foreground">Predicts</dt>
+                <dd>{data.report.target}</dd>
+                <dt className="text-muted-foreground">Kind of model</dt>
+                <dd>{data.report.algorithmName ?? "Random forest"}</dd>
+                <dt className="text-muted-foreground">Learns from</dt>
+                <dd>{data.report.features.map((feature) => feature.name).join(", ")}</dd>
+                <dt className="text-muted-foreground">Rows</dt>
+                <dd>
+                  {data.report.trainRows} to learn, {data.report.testRows} to check
+                </dd>
+              </dl>
+            )}
+            {data.kind === "model" && <p className="text-sm text-muted-foreground">A model keeps what it learned. To change its settings or its data, train a new one from a step.</p>}
+            {(data.kind === "dashboard" || data.kind === "model") && (
+              <Link href={data.href} className={buttonVariants({ size: "sm" })}>
+                {data.kind === "dashboard" ? "Open the dashboard" : "Open it: full report and what-if"}
+                <ArrowRight />
+              </Link>
+            )}
+            {data.kind === "step" && (
+              <form
+                className="grid gap-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  run(`/api/datasets/${datasetId}/steps`, "PATCH", { stepId: node.id, params: cleanParams(data.type, params) });
+                }}
+              >
+                <p className="text-sm text-muted-foreground">{type?.description ?? "This kind of step has no settings here."}</p>
+                {type?.fields
+                  .filter((field) => field.showIf?.(params) ?? true)
+                  .map((field) => (
+                    <FieldControl key={field.name} field={field} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />
+                  ))}
+                {type?.fields.length === 0 && <p className="text-sm">Nothing to set: this step works on the whole table.</p>}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {type && type.fields.length > 0 && (
+                    <Button type="submit" size="sm" disabled={pending || !changed}>
+                      {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
+                      Save and run
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => {
+                      removeStep(node.id);
+                      onClose();
+                    }}
+                  >
+                    <Trash2 />
+                    Remove step
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Section>
+        )}
+
+        {/* Right: what the node produces. A table for the file and the steps, its results for a model. */}
+        {data.kind === "model" && (
+          <Section title="Output" hint="What the model learned, checked on rows it had never seen.">
+            <ModelReportView report={data.report} />
+          </Section>
+        )}
+        {producesData && (
+          <Section title="Output" hint="What the next nodes receive.">
+            <Data table={preview?.output} loading={loading} empty={loadError ?? data.error ?? "This step produced no data."} className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1" />
+            {preview?.output && (
+              <div className="flex flex-wrap items-center gap-2">
+                <NewDashboardButton datasetId={datasetId} stepId={data.at} />
+                <Link href={`/datasets/${datasetId}/predict?${stepQuery}`} className={linkButton}>
+                  <BrainCircuit />
+                  Predict or forecast
+                </Link>
+                <Link href={`/datasets/${datasetId}/report?${stepQuery}`} className={linkButton}>
+                  <FileSearch />
+                  Quality report
+                </Link>
+                {/* Plain download links: the browser handles the file. */}
+                <a href={`/api/datasets/${datasetId}/export?format=csv&${stepQuery}`} download className={linkButton}>
+                  <Download />
+                  CSV
+                </a>
+                <a href={`/api/datasets/${datasetId}/export?format=xlsx&${stepQuery}`} download className={linkButton}>
+                  <Download />
+                  Excel
+                </a>
+              </div>
             )}
           </Section>
         )}

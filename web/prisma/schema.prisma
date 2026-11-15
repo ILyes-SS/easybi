@@ -22,10 +22,25 @@ model Dataset {
   importOptions Json // separator, encoding... detected at import, reused on every read
   steps         Json     @default("[]") // preparation steps applied to this file; each names the step it reads from (see engine/pybi/steps.py)
   layout        Json     @default("{}") // where each node sits on the pipeline canvas: { nodeId: { x, y } }
+  folder        String? // name of the folder it is filed under on the home page (none = top level)
+  watchFile     String? // name of a file in the inbox folder: when that file changes, it replaces this dataset's data
+  fileHash      String? // fingerprint of the watched file as last imported, to notice a change
   ownerId       String? // empty for now; will hold the user once accounts exist
   createdAt     DateTime @default(now())
   dashboards    Dashboard[]
   models        MlModel[]
+  refreshes     RefreshRun[]
+}
+
+/// One line of a dataset's history: its file was replaced and its pipeline ran again.
+model RefreshRun {
+  id        String   @id @default(cuid())
+  dataset   Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  datasetId String
+  status    String // "updated" or "failed"
+  rowCount  Int? // rows in the new file
+  message   String // what happened, in plain language
+  createdAt DateTime @default(now())
 }
 
 /// A named, reusable list of preparation steps, saved from a dataset.
@@ -47,6 +62,9 @@ model Dashboard {
   datasetId String
   stepId    String   @default("source") // the step whose output it reads; "source" is the raw file
   widgets   Json     @default("[]") // [Widget], see src/lib/dashboard/types.ts
+  filters   Json     @default("[]") // [Filter]: the filters currently applied, kept so a reload shows the same view
+  reportEvery String? // "day", "week" or "month": save a report of this dashboard that often (none = never)
+  reports   Report[]
   ownerId   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -66,4 +84,13 @@ model MlModel {
   storageKey String // the trained model file (see src/lib/storage.ts)
   ownerId    String?
   createdAt  DateTime @default(now())
+}
+
+/// A saved copy of a dashboard at one moment (a standalone HTML file in storage), made by the report schedule.
+model Report {
+  id          String    @id @default(cuid())
+  dashboard   Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  dashboardId String
+  storageKey  String
+  createdAt   DateTime  @default(now())
 }

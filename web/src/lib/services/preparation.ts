@@ -5,7 +5,7 @@ import { createRecipe, findRecipe } from "@/lib/db/recipes";
 import { exportFile } from "@/lib/engine/client";
 import type { Step, StepParams } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
-import { endOf, type Layout, parentOf, pathTo, SOURCE } from "@/lib/pipeline/steps";
+import { endOf, type Layout, parentOf, pathTo, SOURCE, UNLINKED } from "@/lib/pipeline/steps";
 import { engineInput, requireDataset, runDataset } from "./datasets";
 
 type Dataset = Awaited<ReturnType<typeof requireDataset>>;
@@ -73,12 +73,29 @@ export async function updateStep(datasetId: string, stepId: string, params: Step
  * Draw a link: make the node `to` read from the node `from` (a step, or
  * "source" for the file). A node reads from one place only, so this replaces
  * its previous link. `to` is a step id or "dashboard:<id>".
+ *
+ * `from` = "none" deletes the link instead: the node waits, unlinked.
+ * `port` = "other" is the second input of a merge step: the table it merges with.
  */
-export async function connect(datasetId: string, from: string, to: string) {
+export async function connect(datasetId: string, from: string, to: string, port?: string) {
   const dataset = await requireDataset(datasetId);
   const steps = dataset.steps as Step[];
-  const upstream = pathTo(steps, from);
+  const upstream = from === UNLINKED ? [] : pathTo(steps, from);
   if (!upstream) throw new UserError("The step to read from no longer exists.");
+
+  if (port === "other") {
+    const merge = steps.find((step) => step.id === to && step.type === "merge");
+    if (!merge) throw new UserError("Only a merge step has a second input.");
+    if (upstream.some((step) => step.id === to)) throw new UserError("A step cannot read from a step that comes after it.");
+    // The second table is named in the step's settings (see `mergeKey`); a deleted link clears them.
+    const params: StepParams = { ...merge.params, dataset: datasetId, step: from };
+    if (from === UNLINKED) {
+      delete params.dataset;
+      delete params.step;
+    }
+    await saveSteps(dataset, steps.map((step) => (step.id === to ? { ...step, params } : step)));
+    return;
+  }
 
   if (to.startsWith(DASHBOARD)) {
     const dashboard = await findDashboard(to.slice(DASHBOARD.length));

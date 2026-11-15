@@ -18,11 +18,12 @@ export async function requireModel(id: string) {
  * Train a model that predicts one column of a dataset and save it.
  * @param features columns to learn from; null lets the engine use every suitable column.
  * @param stepId the step whose output it learns from. Default: the end of the pipeline.
+ * @param algorithm the kind of model (see ALGORITHMS in engine/pybi/ml.py), or "auto" to compare them and keep the best.
  */
-export async function trainAndSaveModel(datasetId: string, target: string, features: string[] | null, stepId?: string) {
+export async function trainAndSaveModel(datasetId: string, target: string, features: string[] | null, stepId?: string, algorithm = "auto") {
   const dataset = await requireDataset(datasetId);
   const at = stepId ?? endOf(dataset.steps as Step[]);
-  const { report, modelFile } = await trainModel(await engineInput(dataset, at), target, features);
+  const { report, modelFile } = await trainModel(await engineInput(dataset, at), target, features, algorithm);
   const storageKey = await saveFile(modelFile, "joblib");
   return createModel({ name: `Predict ${target}`, datasetId, stepId: at, target, task: report.task, report, storageKey });
 }

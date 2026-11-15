@@ -2,38 +2,49 @@
 
 import { Background, type Connection, Controls, MiniMap, Panel, ReactFlow, useNodesState } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useTheme } from "next-themes";
 import { LoaderCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { TrainForm } from "@/components/ml/train-form";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { StepParams } from "@/lib/engine/types";
 import { COLUMN_WIDTH, type FlowEdge, type PipelineNode, ROW_HEIGHT } from "@/lib/pipeline/build-graph";
-import { defaultParams } from "@/lib/pipeline/step-types";
-import type { Layout } from "@/lib/pipeline/steps";
+import { defaultParams, STEP_TYPES } from "@/lib/pipeline/step-types";
+import { type Layout, UNLINKED } from "@/lib/pipeline/steps";
 import { useAction } from "@/lib/use-action";
 import { FlowEdgeView } from "./flow-edge";
 import { NodePanel } from "./node-panel";
 import { type PipelineActions, PipelineContext } from "./pipeline-context";
 import { PipelineNodeView } from "./pipeline-node";
+import { SuggestedFixes } from "./suggested-fixes";
 
 // Declared outside the component: React Flow wants the same objects on every render.
 const nodeTypes = { pipeline: PipelineNodeView };
 const edgeTypes = { flow: FlowEdgeView };
 const noSubscription = () => () => {}; // nothing to listen to: "live" changes only once, when the page becomes interactive
 const MINIMAP_COLORS = { ok: "#10b981", error: "#ef4444", skipped: "#a1a1aa" };
+/** The id of the node shown while a new step is being created on the server. */
+const GHOST = "being-added";
 
 /**
  * The pipeline of a dataset as a canvas of connected nodes, in the spirit of n8n.
  *
  * - click a node: its panel opens (input, settings, output)
  * - drag from a node's right dot to another node's left dot: that node now reads from it
- * - "+" under a node or on a link: add a step there
+ * - "+" under a node or on a link: add a step there; "×" on a link: delete it
  * - drag a node: its new place is remembered
  *
  * The server owns the pipeline. Every change is sent to it, the engine runs
  * the pipeline again, and the page comes back with fresh `nodes` and `edges`.
+ * Meanwhile the canvas already shows the expected result (optimistic UI): the
+ * link is drawn, the node is gone... If the server refuses, the canvas goes
+ * back to what the server last sent.
  */
-export function PipelineCanvas({ datasetId, nodes: fresh, edges }: { datasetId: string; nodes: PipelineNode[]; edges: FlowEdge[] }) {
+export function PipelineCanvas(props: { datasetId: string; datasets: { id: string; name: string }[]; nodes: PipelineNode[]; edges: FlowEdge[] }) {
+  const { datasetId, nodes: fresh } = props;
+  const router = useRouter();
   // The server does not know the theme and draws the canvas light. The first
   // render in the browser must match it (React keeps the server's HTML), so the
   // real theme is only applied once the page is live.
@@ -42,19 +53,37 @@ export function PipelineCanvas({ datasetId, nodes: fresh, edges }: { datasetId: 
   const colorMode = live && resolvedTheme === "dark" ? "dark" : "light";
   const { run, pending } = useAction();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [trainAt, setTrainAt] = useState<string | null>(null);
 
-  // The canvas keeps its own copy of the nodes so they can be dragged, and
-  // takes the server's again whenever new ones arrive.
+  // The canvas keeps its own copy of the nodes so they can be dragged, and its
+  // own guess of the links while a change is on its way (`guess`). Both are
+  // dropped for the server's version whenever a new one arrives.
   const [nodes, setNodes, onNodesChange] = useNodesState(fresh);
+  const [guess, setGuess] = useState<FlowEdge[] | null>(null);
   const [shown, setShown] = useState(fresh);
   if (shown !== fresh) {
     setShown(fresh);
     setNodes(fresh);
+    setGuess(null);
   }
+  const edges = guess ?? props.edges;
 
+  /** Send a change to the server; if it is refused, forget the optimistic picture. */
+  async function send(url: string, method: "POST" | "DELETE", body?: object) {
+    const response = await run(url, method, body);
+    if (!response) {
+      setNodes(fresh);
+      setGuess(null);
+    }
+    return response;
+  }
   const stepsUrl = `/api/datasets/${datasetId}/steps`;
+  const guessedLink = (source: string, target: string, port?: "other"): FlowEdge => ({
+    id: `guess:${source}->${target}:${port ?? ""}`, source, target, targetHandle: port, type: "flow", animated: true,
+    data: { rows: null, insertable: false, removable: false, port },
+  });
 
-  async function addStep(type: string, after: string, before?: string, params?: StepParams) {
+  async function addStep(type: string, after: string, before?: string, params?: StepParams, quiet?: boolean) {
     const from = nodes.find((node) => node.id === after)!.position;
     let position = { x: from.x + COLUMN_WIDTH, y: from.y };
     const moved: Layout = {};
@@ -74,22 +103,52 @@ export function PipelineCanvas({ datasetId, nodes: fresh, edges }: { datasetId: 
       const taken = (spot: { x: number; y: number }) => nodes.some((node) => Math.abs(node.position.x - spot.x) < COLUMN_WIDTH - 60 && Math.abs(node.position.y - spot.y) < ROW_HEIGHT - 30);
       while (taken(position)) position = { x: position.x, y: position.y + ROW_HEIGHT };
     }
-    const response = await run(stepsUrl, "POST", { type, params: params ?? defaultParams(type), after, before, position, moved });
-    if (response) setOpenId((await response.json()).id); // its panel opens as soon as the node arrives
+    // Optimistic: a grey placeholder node, already linked, while the server creates the real one.
+    const ghost: PipelineNode = {
+      id: GHOST, type: "pipeline", position, draggable: false,
+      data: { kind: "step", at: GHOST, type, params: {}, reads: after, title: STEP_TYPES[type]?.label ?? type, subtitle: "Adding…", status: "skipped" },
+    };
+    setNodes([...nodes.map((node) => (moved[node.id] ? { ...node, position: moved[node.id] } : node)), ghost]);
+    setGuess([...edges.filter((edge) => !(before && edge.source === after && edge.target === before)), guessedLink(after, GHOST), ...(before ? [guessedLink(GHOST, before)] : [])]);
+
+    const response = await send(stepsUrl, "POST", { type, params: params ?? defaultParams(type), after, before, position, moved });
+    if (!response) return null;
+    const { id } = await response.json();
+    if (!quiet) setOpenId(id); // its panel opens as soon as the node arrives
+    return id as string;
+  }
+
+  function removeStep(stepId: string) {
+    setNodes(nodes.filter((node) => node.id !== stepId));
+    setGuess(edges.filter((edge) => edge.source !== stepId && edge.target !== stepId));
+    void send(`${stepsUrl}?stepId=${stepId}`, "DELETE");
+  }
+
+  /** A link was drawn by hand (or deleted, with source "none"): the target node now reads from the source node. */
+  function link(source: string, target: string, port?: "other") {
+    if (source === target) return;
+    // A node has one link per input: the new one replaces the old one.
+    const others = edges.filter((edge) => !(edge.target === target && edge.data?.port === port));
+    setGuess(source === UNLINKED ? others : [...others, guessedLink(source, target, port)]);
+    void send(`/api/datasets/${datasetId}/connections`, "POST", { from: source, to: target, port });
+  }
+
+  async function addDashboard(nodeId: string) {
+    const response = await send("/api/dashboards", "POST", { datasetId, stepId: nodeId });
+    if (response) setOpenId(`dashboard:${(await response.json()).id}`);
   }
 
   const actions: PipelineActions = {
     datasetId,
+    datasets: props.datasets,
     pending,
     open: setOpenId,
     addStep,
-    removeStep: (stepId) => void run(`${stepsUrl}?stepId=${stepId}`, "DELETE"),
+    removeStep,
+    removeLink: (edge) => link(UNLINKED, edge.target, edge.data?.port),
+    addDashboard,
+    trainModel: setTrainAt,
   };
-
-  /** A link was drawn by hand: the target node now reads from the source node. */
-  function connect({ source, target }: Connection) {
-    if (source !== target) run(`/api/datasets/${datasetId}/connections`, "POST", { from: source, to: target });
-  }
 
   /** Remember where nodes were dropped. Nothing has to be recomputed, so the page is not reloaded. */
   async function savePositions(moved: PipelineNode[]) {
@@ -98,8 +157,20 @@ export function PipelineCanvas({ datasetId, nodes: fresh, edges }: { datasetId: 
     if (!response?.ok) toast.error("The new positions could not be saved");
   }
 
+  function clicked(node: PipelineNode) {
+    if (node.id === GHOST) return;
+    if (node.data.kind === "external") router.push(node.data.href); // another dataset: open its own pipeline
+    else setOpenId(node.id);
+  }
+
   const openNode = nodes.find((node) => node.id === openId) ?? null;
-  const parentId = edges.find((edge) => edge.target === openId)?.source;
+  const parentId = edges.find((edge) => edge.target === openId && !edge.data?.port)?.source;
+  const trainNode = nodes.find((node) => node.id === trainAt);
+  // The ends of the branches: the file or the steps that no other step reads. Fixes are suggested there.
+  const stepIds = new Set(nodes.filter((node) => node.data.kind === "step").map((node) => node.id));
+  const ends = nodes
+    .filter((node) => (node.data.kind === "step" || node.data.kind === "source") && node.id !== GHOST && !edges.some((edge) => edge.source === node.id && stepIds.has(edge.target) && !edge.data?.port))
+    .map((node) => ({ id: node.id, title: node.data.title }));
 
   return (
     <PipelineContext value={actions}>
@@ -113,10 +184,10 @@ export function PipelineCanvas({ datasetId, nodes: fresh, edges }: { datasetId: 
         fitView
         fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
         minZoom={0.2}
-        onNodeClick={(_, node) => setOpenId(node.id)}
-        onConnect={connect}
+        onNodeClick={(_, node) => clicked(node)}
+        onConnect={({ source, target, targetHandle }: Connection) => link(source, target, targetHandle === "other" ? "other" : undefined)}
         onNodeDragStop={(_event, _node, dragged) => savePositions(dragged)}
-        deleteKeyCode={null} // steps are removed with their own button, which asks the server
+        deleteKeyCode={null} // steps and links are removed with their own buttons, which ask the server
         edgesFocusable={false}
       >
         <Background gap={20} />
@@ -126,10 +197,35 @@ export function PipelineCanvas({ datasetId, nodes: fresh, edges }: { datasetId: 
             Running the pipeline…
           </Panel>
         )}
+        <Panel position="bottom-center">
+          <SuggestedFixes ends={ends} />
+        </Panel>
         <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: 0.15 }} />
         <MiniMap position="bottom-right" pannable zoomable className="max-sm:hidden" nodeColor={(node: PipelineNode) => MINIMAP_COLORS[node.data.status]} />
       </ReactFlow>
-      <NodePanel node={openNode} parent={nodes.find((node) => node.id === parentId) ?? null} onClose={() => setOpenId(null)} />
+      <NodePanel node={openNode} parent={nodes.find((node) => node.id === parentId) ?? null} steps={nodes.filter((node) => stepIds.has(node.id) && node.id !== GHOST)} onClose={() => setOpenId(null)} />
+
+      {/* Training a model from the canvas: the same form as the Predictions page; the model then appears as a node. */}
+      <Dialog open={trainNode !== undefined} onOpenChange={(open) => !open && setTrainAt(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Train a prediction model</DialogTitle>
+            <DialogDescription>It learns from the data coming out of &quot;{trainNode?.data.title}&quot;.</DialogDescription>
+          </DialogHeader>
+          {trainNode && "columns" in trainNode.data && (
+            <TrainForm
+              datasetId={datasetId}
+              stepId={trainNode.id}
+              columns={trainNode.data.columns ?? []}
+              onTrained={(modelId) => {
+                setTrainAt(null);
+                setOpenId(`model:${modelId}`);
+                router.refresh();
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </PipelineContext>
   );
 }

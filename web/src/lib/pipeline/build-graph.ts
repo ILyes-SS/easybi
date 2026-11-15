@@ -1,6 +1,7 @@
 import type { Edge, Node } from "@xyflow/react";
 import type { ColumnSummary, PipelineRun, Step, StepParams } from "@/lib/engine/types";
 import { formatNumber } from "@/lib/format";
+import type { ModelReport } from "@/lib/ml/types";
 import { type Layout, parentOf, SOURCE } from "./steps";
 import { STEP_TYPES } from "./step-types";
 
@@ -19,12 +20,19 @@ export type PipelineNodeData = {
 } & (
   | { kind: "source"; columns: ColumnSummary[] }
   | { kind: "step"; type: string; params: StepParams; reads: string; columns?: ColumnSummary[] }
-  | { kind: "dashboard" | "model"; href: string }
+  | { kind: "dashboard"; href: string }
+  | { kind: "model"; href: string; report: ModelReport }
+  // Another dataset that a merge step reads: shown so the second link of the merge has a visible origin.
+  | { kind: "external"; href: string }
 );
 export type PipelineNode = Node<PipelineNodeData>;
 
-/** What a link shows: how many rows flow through it, and whether a step can be inserted on it. */
-export type FlowEdgeData = { rows: number | null; insertable: boolean };
+/**
+ * What a link shows: how many rows flow through it, whether a step can be
+ * inserted on it and whether it can be deleted. `port` = "other" marks the
+ * second input of a merge step.
+ */
+export type FlowEdgeData = { rows: number | null; insertable: boolean; removable: boolean; port?: "other" };
 export type FlowEdge = Edge<FlowEdgeData>;
 
 export type PipelineInput = {
@@ -35,7 +43,10 @@ export type PipelineInput = {
   /** Saved node positions. */
   layout: Layout;
   dashboards: { id: string; name: string; stepId: string }[];
-  models: { id: string; name: string; stepId: string }[];
+  models: { id: string; name: string; stepId: string; report: unknown }[];
+  /** This dataset's id and the names of all datasets, to draw what merge steps read. */
+  datasetId: string;
+  datasets: { id: string; name: string }[];
 };
 
 // Nodes are 256px wide: the rest of a column is the room a link needs for its row count and its "+".
@@ -84,14 +95,14 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
   // Dashboards and models hang from the step they read. They are fine as long as that step produced data.
   const readers = [
     ...input.dashboards.map((dashboard) => ({ ...dashboard, kind: "dashboard" as const, href: `/dashboards/${dashboard.id}`, subtitle: "Dashboard" })),
-    ...input.models.map((model) => ({ ...model, kind: "model" as const, href: `/models/${model.id}`, subtitle: "Prediction model" })),
+    ...input.models.map((model) => ({ ...model, kind: "model" as const, href: `/models/${model.id}`, subtitle: `Model · ${(model.report as ModelReport).algorithmName ?? "Random forest"}` })),
   ];
   for (const reader of readers) {
     const id = `${reader.kind}:${reader.id}`;
     const connected = data.has(reader.stepId);
     if (connected) reads.set(id, reader.stepId);
     data.set(id, {
-      kind: reader.kind,
+      ...(reader.kind === "model" ? { kind: "model", report: reader.report as ModelReport } : { kind: "dashboard" }),
       at: reader.stepId,
       href: reader.href,
       title: reader.name,
@@ -99,6 +110,22 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
       status: rowsOut.has(reader.stepId) ? "ok" : "skipped",
       error: rowsOut.has(reader.stepId) ? undefined : connected ? "The step it reads from did not run." : "Not connected: drag a link from a step to this node.",
     });
+  }
+
+  // The second input of merge steps: another step of this pipeline, or another dataset (drawn as a small node of its own).
+  const seconds: FlowEdge[] = [];
+  for (const step of input.steps) {
+    const { dataset, step: from } = step.params;
+    if (step.type !== "merge" || typeof dataset !== "string") continue;
+    let origin = typeof from === "string" ? from : "";
+    if (dataset !== input.datasetId) {
+      const other = input.datasets.find((candidate) => candidate.id === dataset);
+      if (!other) continue;
+      origin = `external:${step.id}`;
+      data.set(origin, { kind: "external", at: SOURCE, href: `/datasets/${other.id}`, title: other.name, subtitle: "Another dataset", status: "ok" });
+    }
+    if (!data.has(origin)) continue;
+    seconds.push({ id: `${origin}->${step.id}:other`, source: origin, target: step.id, targetHandle: "other", type: "flow", data: { rows: rowsOut.get(origin) ?? null, insertable: false, removable: true, port: "other" } });
   }
 
   // Positions: where the user left the node, otherwise one column to the right
@@ -115,7 +142,11 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
     const parent = reads.get(id);
     placed.set(id, { x: 0, y: 0 }); // set before looking at the parent, so a loop in the data cannot recurse forever
     let position = { x: 0, y: 0 };
-    if (id !== SOURCE && (parent === undefined || !data.has(parent))) position = { x: 0, y: ++unconnected * ROW_HEIGHT + 60 };
+    const feeds = id.startsWith("external:") ? seconds.find((edge) => edge.source === id)?.target : undefined;
+    if (feeds) {
+      const merge = place(feeds); // another dataset sits below-left of the merge step it feeds
+      position = { x: merge.x - COLUMN_WIDTH, y: merge.y + ROW_HEIGHT };
+    } else if (id !== SOURCE && (parent === undefined || !data.has(parent))) position = { x: 0, y: ++unconnected * ROW_HEIGHT + 60 };
     else if (parent !== undefined) {
       const from = place(parent);
       position = { x: from.x + COLUMN_WIDTH, y: from.y + children.get(parent)!.indexOf(id) * ROW_HEIGHT };
@@ -132,7 +163,8 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
       source: parent,
       target: id,
       type: "flow",
-      data: { rows: rowsOut.get(parent) ?? null, insertable: data.get(id)!.kind !== "model" },
+      // A model keeps the data it was trained on, so its link is fixed.
+      data: { rows: rowsOut.get(parent) ?? null, insertable: data.get(id)!.kind !== "model", removable: data.get(id)!.kind !== "model" },
     }));
-  return { nodes, edges };
+  return { nodes, edges: [...edges, ...seconds] };
 }

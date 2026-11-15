@@ -7,7 +7,7 @@ import { ApplyRecipeMenu, SaveRecipeButton } from "@/components/prepare/recipe-a
 import { StateMessage } from "@/components/state-message";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listDashboardsOfDataset } from "@/lib/db/dashboards";
-import { findDataset } from "@/lib/db/datasets";
+import { findDataset, listDatasets } from "@/lib/db/datasets";
 import { listModelsOfDataset } from "@/lib/db/models";
 import { listRecipes } from "@/lib/db/recipes";
 import type { Step } from "@/lib/engine/types";
@@ -52,8 +52,9 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
       </div>
     );
   }
-  const [dashboards, models, recipes] = await Promise.all([listDashboardsOfDataset(id), listModelsOfDataset(id), listRecipes()]);
-  const graph = buildGraph({ fileName: dataset.fileName, steps, run, layout: dataset.layout as Layout, dashboards, models });
+  const [dashboards, models, recipes, all] = await Promise.all([listDashboardsOfDataset(id), listModelsOfDataset(id), listRecipes(), listDatasets()]);
+  const datasets = all.map(({ id, name }) => ({ id, name }));
+  const graph = buildGraph({ fileName: dataset.fileName, steps, run, layout: dataset.layout as Layout, dashboards, models, datasetId: id, datasets });
 
   return (
     <>
@@ -63,7 +64,7 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
         </Link>
         <h1 className="truncate font-semibold">{dataset.name}</h1>
         <p className="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground lg:block">
-          Click a node to see its data and settings. Use a + to add a step. Drag from one node&apos;s right dot to another&apos;s left dot to connect them.
+          Click a node to see its data and settings. Hover it to add a step, a dashboard or a model. Drag from a right dot to a left dot to link two nodes.
         </p>
         <div className="ml-auto flex flex-wrap gap-2">
           {recipes.length > 0 && (
@@ -77,7 +78,7 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </header>
       <div className="min-h-0 flex-1">
-        <PipelineCanvas datasetId={id} nodes={graph.nodes} edges={graph.edges} />
+        <PipelineCanvas datasetId={id} datasets={datasets} nodes={graph.nodes} edges={graph.edges} />
       </div>
     </>
   );

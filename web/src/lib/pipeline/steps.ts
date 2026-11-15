@@ -7,6 +7,18 @@ import type { Step } from "@/lib/engine/types";
 /** The id that stands for the raw file (same value as in engine/pybi/steps.py). */
 export const SOURCE = "source";
 
+/** What a step reads from once its link has been deleted: nothing. It does not run until it is linked again. */
+export const UNLINKED = "none";
+
+/**
+ * The name under which a "merge" step asks for its second table: the data of
+ * `dataset` as it comes out of `step` (empty = the end of that dataset's
+ * pipeline). The engine builds the same text from the step's settings.
+ */
+export function mergeKey(params: { dataset?: unknown; step?: unknown }): string {
+  return `${params.dataset ?? ""}@${params.step ?? ""}`;
+}
+
 /** Where each node sits on the canvas. */
 export type Layout = Record<string, { x: number; y: number }>;
 

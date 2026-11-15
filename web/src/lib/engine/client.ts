@@ -14,8 +14,15 @@ export async function isEngineOnline(): Promise<boolean> {
   }
 }
 
-/** Everything the engine needs to rebuild a prepared table: the file and how to read and clean it. */
-export type EngineInput = { content: Uint8Array<ArrayBuffer>; fileName: string; options?: object; steps?: Step[] };
+/** Another table that a "merge" step combines with: its file, how to read and clean it, and the key the step names it by. */
+export type OtherSource = { key: string; name: string; content: Uint8Array<ArrayBuffer>; fileName: string; options: object; steps: Step[] };
+
+/**
+ * Everything the engine needs to rebuild a prepared table: the file and how
+ * to read and clean it, plus the other tables its merge steps read (`others`,
+ * in dependency order).
+ */
+export type EngineInput = { content: Uint8Array<ArrayBuffer>; fileName: string; options?: object; steps?: Step[]; others?: OtherSource[] };
 
 /**
  * Send a file and its recipe to one of the engine's routes.
@@ -26,6 +33,8 @@ async function callEngine(path: string, input: EngineInput, extraFields: Record<
   form.append("file", new Blob([input.content]), input.fileName);
   form.append("options", JSON.stringify(input.options ?? {}));
   form.append("steps", JSON.stringify(input.steps ?? []));
+  for (const other of input.others ?? []) form.append("others", new Blob([other.content]), other.fileName);
+  form.append("others_meta", JSON.stringify((input.others ?? []).map(({ key, name, options, steps }) => ({ key, name, options, steps }))));
   for (const [name, value] of Object.entries(extraFields)) form.append(name, value);
 
   let response: Response;
@@ -69,9 +78,9 @@ export async function suggestWidgets(input: EngineInput): Promise<WidgetDraft[]>
   return (await (await callEngine("/suggest", input)).json()).widgets;
 }
 
-/** Ask the engine to train a model predicting `target`. Returns its report and the model file to store. */
-export async function trainModel(input: EngineInput, target: string, features: string[] | null) {
-  const response = await callEngine("/ml/train", input, { target, features: JSON.stringify(features) });
+/** Ask the engine to train a model predicting `target` (`algorithm`: one kind of model, or "auto" for the best of all). Returns its report and the model file to store. */
+export async function trainModel(input: EngineInput, target: string, features: string[] | null, algorithm = "auto") {
+  const response = await callEngine("/ml/train", input, { target, features: JSON.stringify(features), algorithm });
   const { model, ...report } = await response.json();
   // The engine keeps nothing: it sends the trained model back as base64 text.
   return { report: report as ModelReport, modelFile: new Uint8Array(Buffer.from(model, "base64")) };

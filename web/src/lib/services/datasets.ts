@@ -1,9 +1,9 @@
 import { createDataset, deleteDataset, findDataset } from "@/lib/db/datasets";
 import { listModelsOfDataset } from "@/lib/db/models";
-import { type EngineInput, profileFile, runPipeline } from "@/lib/engine/client";
+import { type EngineInput, type OtherSource, profileFile, runPipeline } from "@/lib/engine/client";
 import type { ColumnSummary, QualityReport, Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
-import { endOf, pathTo, SOURCE } from "@/lib/pipeline/steps";
+import { endOf, mergeKey, pathTo, SOURCE } from "@/lib/pipeline/steps";
 import { deleteStoredFile, readStoredFile, saveFile } from "@/lib/storage";
 
 const ALLOWED_EXTENSIONS = ["csv", "tsv", "txt", "xlsx", "xls", "json"];
@@ -50,6 +50,26 @@ export async function requireDataset(id: string) {
 }
 
 /**
+ * Collect the other tables that the "merge" steps among `steps` read, into
+ * `found`. A merged table can itself contain merges: those are collected
+ * first, so the engine can prepare the tables in the order of the list.
+ * @param within the merges being resolved right now, to notice a table that needs itself.
+ */
+async function gatherOthers(steps: Step[], found: OtherSource[] = [], within: string[] = []): Promise<OtherSource[]> {
+  for (const step of steps) {
+    const key = mergeKey(step.params);
+    if (step.type !== "merge" || typeof step.params.dataset !== "string" || found.some((other) => other.key === key)) continue;
+    if (within.includes(key)) throw new UserError("A merge step reads data that itself depends on this merge. Link it to a step that comes before.");
+    const dataset = await findDataset(step.params.dataset);
+    const path = dataset && pathTo(dataset.steps as Step[], typeof step.params.step === "string" && step.params.step ? step.params.step : endOf(dataset.steps as Step[]));
+    if (!dataset || !path) continue; // gone: the engine reports "Choose the data to merge with" on that step
+    await gatherOthers(path, found, [...within, key]);
+    found.push({ key, name: dataset.name, content: new Uint8Array(await readStoredFile(dataset.storageKey)), fileName: dataset.fileName, options: dataset.importOptions as object, steps: path });
+  }
+  return found;
+}
+
+/**
  * Gather what the engine needs to rebuild a dataset's table as it comes out
  * of one step.
  * @param at id of that step ("source" for the raw file). By default, the end of the pipeline.
@@ -63,6 +83,7 @@ export async function engineInput(dataset: Awaited<ReturnType<typeof requireData
     fileName: dataset.fileName,
     options: dataset.importOptions as object,
     steps,
+    others: await gatherOthers(steps),
   };
 }
 
@@ -76,7 +97,7 @@ export async function getDatasetReport(id: string, at?: string) {
 
 /** Run a dataset's whole pipeline (or `steps` in its place), branches included, and report how each step went. */
 export async function runDataset(dataset: Awaited<ReturnType<typeof requireDataset>>, steps = dataset.steps as Step[]) {
-  return runPipeline({ ...(await engineInput(dataset, SOURCE)), steps });
+  return runPipeline({ ...(await engineInput(dataset, SOURCE)), steps, others: await gatherOthers(steps) });
 }
 
 /** What goes in and out of one node of a dataset's pipeline, and how its step went (null for the file). */

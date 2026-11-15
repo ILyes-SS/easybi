@@ -7,18 +7,29 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { ColumnInfo } from "@/lib/dashboard/types";
 
+// Same keys as ALGORITHMS in engine/pybi/ml.py.
+const ALGORITHMS = [
+  ["auto", "Let the app compare them and keep the best"],
+  ["forest", "Random forest (many trees that vote)"],
+  ["boosting", "Gradient boosting (trees correcting each other)"],
+  ["linear", "Linear model (the simplest to explain)"],
+  ["tree", "Decision tree (one tree of yes/no questions)"],
+];
+
 /**
  * The prediction wizard. The user only chooses what to predict; the engine
  * decides the kind of model. The columns to learn from can be adjusted, which
  * matters when one of them is the answer in disguise.
  * @param stepId the step of the pipeline whose output the model learns from.
+ * @param onTrained called with the new model's id instead of opening its page (used by the pipeline canvas).
  */
-export function TrainForm({ datasetId, stepId, columns }: { datasetId: string; stepId: string; columns: ColumnInfo[] }) {
+export function TrainForm({ datasetId, stepId, columns, onTrained }: { datasetId: string; stepId: string; columns: ColumnInfo[]; onTrained?: (modelId: string) => void }) {
   const router = useRouter();
   // Only measures and categories can be predicted or learned from (the engine applies the same rule).
   const usable = columns.filter((column) => column.role === "measure" || column.role === "category");
   const [target, setTarget] = useState(usable[0]?.name ?? "");
   const [excluded, setExcluded] = useState<string[]>([]);
+  const [algorithm, setAlgorithm] = useState("auto");
   const [calling, setCalling] = useState(false);
   // True while the model page is loading, so the button stays busy until we actually leave.
   const [opening, startOpening] = useTransition();
@@ -32,11 +43,12 @@ export function TrainForm({ datasetId, stepId, columns }: { datasetId: string; s
       const response = await fetch("/api/models", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ datasetId, stepId, target, features }),
+        body: JSON.stringify({ datasetId, stepId, target, features, algorithm }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
-      startOpening(() => router.push(`/models/${body.id}`));
+      if (onTrained) onTrained(body.id);
+      else startOpening(() => router.push(`/models/${body.id}`));
     } catch (error) {
       toast.error("We could not train a model", { description: (error as Error).message });
     } finally {
@@ -87,6 +99,21 @@ export function TrainForm({ datasetId, stepId, columns }: { datasetId: string; s
           ))}
         </div>
       </fieldset>
+
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">Kind of model</span>
+        <select
+          value={algorithm}
+          onChange={(event) => setAlgorithm(event.target.value)}
+          className="h-9 max-w-sm rounded-lg border border-input bg-transparent px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+        >
+          {ALGORITHMS.map(([key, label]) => (
+            <option key={key} value={key} className="bg-popover text-popover-foreground">
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <div className="flex items-center gap-3">
         <Button disabled={training || candidates.length === excluded.length} onClick={train}>

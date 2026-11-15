@@ -1,4 +1,4 @@
-import { Activity, ArrowDownUp, Columns3, CopyMinus, Funnel, type LucideIcon, PaintBucket, PencilLine, Replace } from "lucide-react";
+import { Activity, ArrowDownUp, Calculator, CalendarClock, Columns3, CopyMinus, Database, Funnel, Group, type LucideIcon, Merge, PaintBucket, PencilLine, Replace, Type } from "lucide-react";
 import type { StepParams } from "@/lib/engine/types";
 
 type Value = StepParams[string];
@@ -8,11 +8,19 @@ export type Field = {
   /** Parameter name, as the engine function expects it (engine/pybi/steps.py). */
   name: string;
   label: string;
-  /** "column": a column of the incoming data. "choice": one of `options`. "text": typed freely. */
-  kind: "column" | "choice" | "text";
+  /**
+   * "column": a column of the incoming data. "choice": one of `options`.
+   * "text": typed freely. "code": several lines of text (a SQL query).
+   * "source": another table to merge with; it fills the `dataset` and `step` settings.
+   */
+  kind: "column" | "choice" | "text" | "code" | "source";
   options?: { value: Value; label: string }[];
-  /** For "column": only offer number columns. */
-  numbersOnly?: boolean;
+  /** For "column": only offer columns of this type. */
+  only?: "number" | "date";
+  /** For "column": the field may be left empty. */
+  optional?: boolean;
+  /** Shown under the field. */
+  hint?: string;
   /** Hide the field when it does not apply to the other settings. */
   showIf?: (params: StepParams) => boolean;
 };
@@ -53,7 +61,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     description: "Deal with numbers far above or below the rest.",
     icon: Activity,
     fields: [
-      { ...column, numbersOnly: true },
+      { ...column, only: "number" },
       {
         name: "method",
         label: "What to do",
@@ -127,6 +135,112 @@ export const STEP_TYPES: Record<string, StepType> = {
     ],
   },
   drop_column: { label: "Remove a column", description: "Delete a column you do not need.", icon: Columns3, fields: [column] },
+  change_type: {
+    label: "Fix a column's format",
+    description: "Read a column as numbers, dates or text when the import got it wrong.",
+    icon: Type,
+    fields: [
+      column,
+      {
+        name: "to",
+        label: "Read it as",
+        kind: "choice",
+        options: [
+          { value: "number", label: "Numbers" },
+          { value: "date", label: "Dates" },
+          { value: "text", label: "Text" },
+        ],
+      },
+    ],
+  },
+  compute_column: {
+    label: "Compute a new column",
+    description: "A new column from a calculation, for example revenue minus cost.",
+    icon: Calculator,
+    fields: [
+      { name: "new_name", label: "Name of the new column", kind: "text" },
+      { name: "left", label: "Take", kind: "column", only: "number" },
+      {
+        name: "operator",
+        label: "And",
+        kind: "choice",
+        options: [
+          { value: "add", label: "add (+)" },
+          { value: "subtract", label: "subtract (−)" },
+          { value: "multiply", label: "multiply by (×)" },
+          { value: "divide", label: "divide by (÷)" },
+        ],
+      },
+      { name: "right", label: "Another column", kind: "column", only: "number", optional: true },
+      { name: "value", label: "Or a fixed number", kind: "text", showIf: (params) => !params.right },
+    ],
+  },
+  date_part: {
+    label: "Extract part of a date",
+    description: "A new column with the year, the month or the weekday of a date.",
+    icon: CalendarClock,
+    fields: [
+      { ...column, only: "date" },
+      {
+        name: "part",
+        label: "Keep its",
+        kind: "choice",
+        options: [
+          { value: "year", label: "Year" },
+          { value: "quarter", label: "Quarter" },
+          { value: "month", label: "Month (number)" },
+          { value: "month_name", label: "Month (name)" },
+          { value: "weekday", label: "Day of the week" },
+          { value: "day", label: "Day of the month" },
+          { value: "hour", label: "Hour" },
+        ],
+      },
+    ],
+  },
+  bin_numbers: {
+    label: "Group numbers into ranges",
+    description: "A new category column: low, medium, high... with the same number of rows in each.",
+    icon: Group,
+    fields: [
+      { ...column, only: "number" },
+      { name: "bins", label: "Number of groups", kind: "choice", options: [2, 3, 4, 5, 10].map((value) => ({ value, label: String(value) })) },
+    ],
+  },
+  merge: {
+    label: "Merge with other data",
+    description: "Combine this table with another dataset, or with another branch of this pipeline.",
+    icon: Merge,
+    fields: [
+      { name: "source", label: "Merge with", kind: "source", hint: "Or drag a link from a step to the lower dot of this node." },
+      {
+        name: "how",
+        label: "How",
+        kind: "choice",
+        options: [
+          { value: "join", label: "Add its columns (match rows on a key)" },
+          { value: "append", label: "Add its rows underneath" },
+        ],
+      },
+      { name: "on", label: "Key column in this data", kind: "column", showIf: (params) => params.how === "join" },
+      { name: "right_on", label: "Key column in the other data", kind: "text", hint: "Leave empty if it has the same name.", showIf: (params) => params.how === "join" },
+      {
+        name: "kind",
+        label: "Rows to keep",
+        kind: "choice",
+        options: [
+          { value: "left", label: "All the rows of this data" },
+          { value: "inner", label: "Only the rows found in both" },
+        ],
+        showIf: (params) => params.how === "join",
+      },
+    ],
+  },
+  sql_query: {
+    label: "SQL query",
+    description: "Reshape the data with a SELECT. The incoming table is called data.",
+    icon: Database,
+    fields: [{ name: "query", label: "Query", kind: "code", hint: 'Example: SELECT "Région", SUM(Quantité) AS total FROM data GROUP BY 1' }],
+  },
 };
 
 /** The settings a step starts with: the first option of each choice. The rest is filled in by the user. */
@@ -140,8 +254,11 @@ export function defaultParams(type: string): StepParams {
 export function cleanParams(type: string, params: StepParams): StepParams {
   const kept: StepParams = {};
   for (const field of STEP_TYPES[type]?.fields ?? []) {
-    const value = params[field.name];
-    if ((field.showIf?.(params) ?? true) && value !== undefined && value !== null && value !== "") kept[field.name] = value;
+    // A "source" field is stored as two settings: which dataset, and which of its steps.
+    for (const name of field.kind === "source" ? ["dataset", "step"] : [field.name]) {
+      const value = params[name];
+      if ((field.showIf?.(params) ?? true) && value !== undefined && value !== null && value !== "") kept[name] = value;
+    }
   }
   return kept;
 }

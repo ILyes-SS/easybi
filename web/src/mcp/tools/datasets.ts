@@ -53,10 +53,13 @@ export function registerDatasetTools(server: McpServer, baseUrl: string) {
         "Types: drop_duplicates {}; drop_column {column}; fill_missing {column, method: median|mean|mode|constant|drop_rows, value?}; " +
         "handle_outliers {column, method: cap|remove, factor: 1.5|3}; rename_column {column, new_name}; " +
         "filter_rows {column, operator: equals|not_equals|greater|less|contains|is_empty|is_not_empty, value?} (keeps the matching rows); " +
-        "sort_rows {column, descending?}; replace_values {column, find, replace}. Prefer the `step` objects proposed by inspect_quality.",
+        "sort_rows {column, descending?}; replace_values {column, find, replace}; change_type {column, to: number|date|text}; " +
+        "compute_column {new_name, left, operator: add|subtract|multiply|divide, right? (a column) or value? (a number)}; " +
+        "date_part {column, part: year|quarter|month|month_name|weekday|day|hour}; bin_numbers {column, bins}; " +
+        "sql_query {query} (a SELECT on the table named data); merge {dataset (id of another dataset), how: join|append, on?, right_on?, kind?: left|inner}. Prefer the `step` objects proposed by inspect_quality.",
       inputSchema: {
         datasetId: z.string(),
-        type: z.enum(["drop_duplicates", "drop_column", "fill_missing", "handle_outliers", "rename_column", "filter_rows", "sort_rows", "replace_values"]),
+        type: z.enum(["drop_duplicates", "drop_column", "fill_missing", "handle_outliers", "rename_column", "filter_rows", "sort_rows", "replace_values", "change_type", "compute_column", "date_part", "bin_numbers", "sql_query", "merge"]),
         params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
       },
     },

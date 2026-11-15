@@ -1,7 +1,8 @@
 "use client";
 
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { BrainCircuit, CircleAlert, CircleCheck, CircleSlash, FileSpreadsheet, LayoutDashboard, LoaderCircle, type LucideIcon, Plus, Settings2, X } from "lucide-react";
+import { BrainCircuit, CircleAlert, CircleCheck, CircleSlash, FileSpreadsheet, FolderInput, LayoutDashboard, LoaderCircle, type LucideIcon, Plus, Settings2, X } from "lucide-react";
+import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import type { NodeStatus, PipelineNode } from "@/lib/pipeline/build-graph";
 import { STEP_TYPES } from "@/lib/pipeline/step-types";
@@ -20,6 +21,7 @@ const KIND_META = {
   source: { icon: FileSpreadsheet, tint: "bg-foreground/10 text-foreground" },
   dashboard: { icon: LayoutDashboard, tint: "bg-violet-500/15 text-violet-600 dark:text-violet-400" },
   model: { icon: BrainCircuit, tint: "bg-sky-500/15 text-sky-600 dark:text-sky-400" },
+  external: { icon: FolderInput, tint: "bg-foreground/10 text-foreground" },
 };
 
 // React Flow drags a node when it is grabbed anywhere; "nodrag" marks the parts that must stay clickable.
@@ -29,19 +31,25 @@ const stop = (event: React.MouseEvent) => event.stopPropagation();
 
 /** A node of the pipeline canvas. Clicking it opens its panel (handled by the canvas). */
 export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
-  const { addStep, removeStep, pending } = usePipeline();
+  const { addStep, removeStep, addDashboard, trainModel, pending } = usePipeline();
   const status = STATUS_META[data.status];
   const StatusIcon = status.icon;
   const Icon = data.kind === "step" ? (STEP_TYPES[data.type]?.icon ?? Settings2) : KIND_META[data.kind].icon;
   const tint = data.kind === "step" ? "bg-primary/10 text-primary" : KIND_META[data.kind].tint;
   // The file and the steps produce data, so other nodes can read from them.
   const producesData = data.kind === "source" || data.kind === "step";
+  const isMerge = data.kind === "step" && data.type === "merge";
 
   return (
     <div className={`group relative w-64 cursor-pointer rounded-xl border-2 bg-card p-3 text-sm shadow-sm transition-shadow hover:shadow-md ${status.card}`}>
       {/* The dots where links attach: left = what comes in, right = what goes out. A model keeps the data it was trained on. */}
-      {data.kind !== "source" && <Handle type="target" position={Position.Left} isConnectable={data.kind !== "model"} className="!size-3" />}
-      {producesData && <Handle type="source" position={Position.Right} className="!size-3" />}
+      {data.kind !== "source" && data.kind !== "external" && (
+        <Handle type="target" position={Position.Left} isConnectable={data.kind !== "model"} className="!size-3" style={isMerge ? { top: "30%" } : undefined} />
+      )}
+      {/* A merge step has a second input, lower down: the table it merges with. */}
+      {isMerge && <Handle id="other" type="target" position={Position.Left} className="!size-3 !bg-violet-500" style={{ top: "70%" }} title="The data to merge with" />}
+      {/* Another dataset only feeds its merge step: its link is set in that step's settings, not drawn. */}
+      {(producesData || data.kind === "external") && <Handle type="source" position={Position.Right} isConnectable={producesData} className="!size-3" />}
 
       <div className="flex items-start gap-2.5">
         <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${tint}`}>
@@ -84,10 +92,26 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
         <div className={`${clickable} absolute top-full left-1/2 -translate-x-1/2 pt-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100`} onClick={stop}>
           <AddStepMenu
             onPick={(type) => addStep(type, id)}
+            extra={
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Build on this data</DropdownMenuLabel>
+                  <DropdownMenuItem onClick={() => addDashboard(id)} className="gap-2.5">
+                    <LayoutDashboard className="size-4 text-violet-600 dark:text-violet-400" />
+                    Dashboard
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => trainModel(id)} className="gap-2.5">
+                    <BrainCircuit className="size-4 text-sky-600 dark:text-sky-400" />
+                    Prediction model
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </>
+            }
             trigger={
               <Button variant="outline" size="xs" disabled={pending} className="rounded-full bg-card shadow-sm">
                 <Plus />
-                Add a step after
+                Add after
               </Button>
             }
           />
