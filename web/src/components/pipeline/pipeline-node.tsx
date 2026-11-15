@@ -68,7 +68,10 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
 
       {/* The name under the square: cut to two lines, whole while the mouse is on the node. */}
       <div className="pointer-events-none absolute top-full left-1/2 mt-1.5 w-40 -translate-x-1/2 text-center">
-        <p className="mx-auto line-clamp-2 w-fit max-w-full rounded bg-background/80 px-1 text-xs leading-tight font-medium group-hover:relative group-hover:z-10 group-hover:line-clamp-none">{data.title}</p>
+        {/* The name takes the mouse too (the rest of the label lets clicks through to the canvas). */}
+        <p title={data.title} className="pointer-events-auto mx-auto line-clamp-2 w-fit max-w-full rounded bg-background/80 px-1 text-xs leading-tight font-medium group-hover:relative group-hover:z-10 group-hover:line-clamp-none">
+          {data.title}
+        </p>
         <p className={`line-clamp-2 text-[11px] leading-tight ${data.error ? status.text : "text-muted-foreground"}`}>{data.error ?? data.subtitle}</p>
       </div>
 

@@ -634,3 +634,52 @@ table and pivot widgets).
 
 - *To complete (restart `./dev.sh`; try a SQL step, a merge with a second file, a watched file in `inbox/`, and a scheduled report on my own data).*
 
+
+## Entry 12 — Canvas like n8n, add-a-node sidebar, SQL files, richer compute and merge
+
+### Prompt
+
+> implement all changes mentioned in @changes-todo.pdf , make no mistakes
+
+The PDF asked for: choosing a file leads to the canvas, with a button to the other view; the file node accepts SQL files (not writing SQL); node content loads too slowly, make it optimistic; the node panel's buttons at its top; a bigger view of the input and output tables, and vertical headers in the small one; no "Suggested fixes" button: adding a node opens a sidebar with a search bar, the suggested fixes and every step (dashboard and predictions included); a node can be added on its own; nodes drawn like n8n (the file node rounded on the left, icon only, the name under it, in full on hover); a link shows its add and delete buttons only on hover, hiding its row count; a step that changes rows says how many; "compute a new column" over more than two columns, with average, concatenate...; tables connected one to one up to many to many.
+
+### Generated output
+
+| Asked | What was built | Where |
+|---|---|---|
+| File → canvas, button to the other view | Upload already opened the canvas; the canvas header has a "Quality report" button; wording on the upload area fixed | `web/src/app/datasets/[id]/page.tsx`, `upload-dropzone.tsx` |
+| SQL files | `.sql` dumps (CREATE TABLE + INSERT) are imported: loaded in an in-memory SQLite that may only create and fill tables, the biggest table is used and remembered | `_read_sql` in `engine/pybi/io.py` |
+| Faster node content | The page's single run of the pipeline now returns the first rows of every node; panels open with no request. The file's quality report starts loading when its node is hovered and is kept until the pipeline changes | `/pipeline` in `engine/api/main.py`, `load.ts`, `node-panel.tsx` |
+| Buttons at the top | New dashboard, Predict, Quality report, CSV, Excel in the panel header | `node-panel.tsx` |
+| Bigger view, vertical headers | "Bigger view" on the input and output; column names written upwards in the panel | `node-panel.tsx`, `preview-table.tsx` |
+| Sidebar to add a node | Search, suggested fixes of the data at that place (applying one keeps the sidebar open for the next), every step, dashboard and prediction model; replaces the menu and the "Suggested fixes" button | `add-node-sidebar.tsx` |
+| A node on its own | "Add a node" on the canvas: a step in the middle of the screen, linked by hand afterwards | `pipeline-canvas.tsx`, `addStep` in `preparation.ts` |
+| n8n look | Square nodes with their icon and status, the file node rounded on the left, the name under the node (whole on hover), a "+" after the output dot; links show their rows, and their + and bin on hover | `pipeline-node.tsx`, `flow-edge.tsx` |
+| Rows changed | Steps that keep every row say how many they changed ("35 rows changed") | `count_changed` in `engine/pybi/steps.py` |
+| Compute over many columns | Any number of columns, in order: add, subtract, multiply, divide, average, smallest, largest, join as text | `compute_column` |
+| Many to many | "How the rows relate" (one to one, one to many, many to one, many to many) checked by pandas; rows of the other table or of both can be kept | `merge` |
+
+No new library, no migration.
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| An uploaded SQL file could write files on the server (`ATTACH DATABASE`) | Thought of while writing it | Allow-list of SQLite operations; tested |
+| Cutting a SQL file line by line would lose a second statement on the same line | Reading its own code | Cut at every ";" and check that the text is a whole statement |
+| The node name could not be hovered, so a long name never showed in full | Browser test | The name takes the mouse; the rest of the label still lets clicks through |
+| Column icons in the upright headers were sideways | Screenshot | Turned the other way |
+| "Replace a value" in a text column also fills its empty cells | The new "rows changed" count showed 3 instead of 1 | Reported, not changed (it was not asked) |
+
+### How the AI verified the results
+
+- `uv run pytest`: 53 passed. `node scripts/test-pipeline.mjs`: ok. Type check and ESLint: no errors. `node scripts/test-mcp.mjs`: passed on the three examples.
+- Browser, on a new dataset made from a SQL file: canvas opened after upload, sidebar fixes applied twice in a row, "1 rows changed", link buttons on hover, panel opened at once with its buttons on top, bigger view, a node added on its own then linked, a column joined from three columns. An existing pipeline was opened to check that it still draws.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete.*
