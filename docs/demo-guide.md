@@ -24,6 +24,10 @@
 | 8b | Hover a node, "Add a step after", "Keep some rows": Région is Nord, "Save and run" | "A step I describe myself, not a suggested fix. It starts red because it has no settings yet, and says so." |
 | 8c | Drag from the right dot of an earlier node to the left dot of the filter node; drag nodes apart | "Links are drawn by hand. This step now reads from another one: the pipeline has two branches. Positions are saved." |
 | 8d | Use the "+" on a link to insert "Rename a column", and rename a column that a later step uses | "Red, with the reason: the next step needs a column that no longer exists. What follows is grey, the other branch still works. Fix the name and it is green again." |
+| 8e | "Add after" > "SQL query": `SELECT "Région", SUM(Quantité) AS total FROM data GROUP BY 1` | "For people who know SQL, any reshaping in one step. It can only read: the engine refuses anything else." |
+| 8f | "Add after" > "Merge with other data", pick another dataset or a step of this pipeline; delete the second link with its × | "Two sources become one table: rows added underneath, or columns matched on a key. A merge step has two inputs." |
+| 8g | "Suggested fixes" at the bottom of the canvas | "The quality problems of the end of the pipeline, in one place. Each fix adds a step." |
+| 8h | "Add after" > "Prediction model" | "A model is a node too: data in, what it learned out. Four kinds of model were compared and the best one kept." |
 | 9 | "Save as recipe", name it | "The whole pipeline is now reusable." |
 | 10 | Upload `sales.csv` again (as "next month"), "Apply a recipe" | "Same cleaning in one click. The median is recomputed on the new file." |
 | 11 | On `students.xlsx`, apply the sales recipe | "It is refused with an explanation, and nothing is changed." |
@@ -90,6 +94,12 @@
 | How does the assistant know what to do? | Tool descriptions, and `instructions` in `web/src/mcp/server.ts` |
 | What happens when a tool fails? | `web/src/mcp/result.ts` → `answer` |
 | Where does a request from the assistant arrive? | `web/src/app/api/mcp/route.ts` |
+| How is a SQL query kept from doing harm? | `engine/pybi/steps.py` → `sql_query` and `only_reading` |
+| How does a merge get its second table? | `gatherOthers` in `web/src/lib/services/datasets.ts` → `read_input` in `engine/api/main.py` → `run_step` |
+| How are several kinds of model compared? | `engine/pybi/ml.py` → `pick_algorithm` |
+| What makes the canvas react before the server answers? | `guess` and `send` in `web/src/components/pipeline/pipeline-canvas.tsx` |
+| How is a changed file noticed? | `web/src/lib/services/automation.ts` → `importChangedFiles` (a fingerprint of the content), started by `web/src/instrumentation.ts` |
+| How is a new chart type drawn? | `web/src/components/charts/to-option.ts` (one block per type) |
 | How do steps become a node graph? | `web/src/lib/pipeline/build-graph.ts` → `buildGraph` |
 | How does a branch work? | `web/src/lib/pipeline/steps.ts` → `pathTo` (the chain leading to a step), used by `engineInput` in `web/src/lib/services/datasets.ts` |
 | Who decides green or red? | `engine/pybi/steps.py` → `run_pipeline` (called by the `/pipeline` route) |

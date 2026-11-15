@@ -12,7 +12,8 @@ displays the result.
 | `src/lib/db/` | The only code that talks to the database |
 | `src/lib/engine/` | The only code that talks to the Python engine |
 | `src/lib/storage.ts` | The only code that reads/writes uploaded files |
-| `src/lib/services/` | Use cases (import a dataset, add a step, save a recipe...) combining the three above |
+| `src/lib/services/` | Use cases (import a dataset, add a step, save a recipe...) combining the three above. `automation.ts`: new versions of files, watched files, recurring reports |
+| `src/instrumentation.ts` | Starts the automation clock when the server starts |
 | `src/lib/dashboard/` | Widget types, default charts and titles, grid placement, colour palette, HTML export |
 | `src/lib/ml/` | Types of the model report, predictions and forecasts |
 | `src/components/ml/` | Prediction wizard, model report, what-if simulator, forecast panel |

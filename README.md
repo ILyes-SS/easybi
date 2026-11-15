@@ -10,9 +10,10 @@ a node to see what goes in, its settings and what comes out; nodes turn green
 when they ran and red, with the reason, when they failed.
 
 It covers the whole path: import a CSV, Excel or JSON file, read its quality
-report, fix issues in one click or with free-form steps (rename, filter, sort,
-replace), branch the pipeline, save it as a reusable recipe, build or
-auto-generate dashboards with filters and a drag-and-drop layout, export them
+report, fix issues in one click or with your own steps (rename, filter, sort,
+replace, fix a format, compute a column, SQL), branch the pipeline, merge it
+with another dataset, save it as a reusable recipe, build or auto-generate
+dashboards with filters and a drag-and-drop layout, export them
 (HTML, PDF, CSV, Excel), train a prediction model explained in plain language,
 try "what if" scenarios, forecast a trend, and do all of it by talking to an AI
 assistant through the built-in MCP server.
@@ -47,11 +48,26 @@ and prints a `postgres://...` URL to use as `DATABASE_URL`.
 ## Tests
 
 ```bash
-cd engine && uv run pytest               # 46 tests: every feature and the full flow on the three sample datasets (about 30 s)
+cd engine && uv run pytest               # 50 tests: every feature and the full flow on the three sample datasets (about 30 s)
 cd web && npx tsc --noEmit               # type check
 cd web && node scripts/test-pipeline.mjs # the pipeline's tree logic (no server needed)
 cd web && node scripts/test-mcp.mjs      # with the app running: the full flow through the MCP server
 ```
+
+## Data that changes: watched files and recurring reports
+
+- **New version of a file.** On a dataset's pipeline, "Data" > "Upload a new
+  version" replaces the file. The steps, dashboards and models stay and are
+  recomputed. "History of changes" lists every replacement and how the steps ran on it.
+- **Watched file.** Put a file in the `inbox/` folder (next to `web/`), then
+  "Data" > pick it under "Watch a file". Whenever its content changes, it is
+  imported by itself.
+- **Recurring reports.** On a dashboard, "…" > "Recurring reports" saves the
+  dashboard as a report every day, week or month, with the filters it has at
+  that moment. Past reports stay available in the same dialog.
+
+The app looks for changes every 5 minutes while it runs (`AUTOMATION_MINUTES`
+in `web/.env`). Reports are saved in the app, not sent by email.
 
 ## Connecting an AI assistant (MCP)
 

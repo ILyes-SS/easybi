@@ -569,3 +569,68 @@ Design choices the AI made and explained:
 - In the same message I asked for new features: SQL, wrong formats and merging sources, recurring reports, feature engineering, more graphs and models, optimistic UI, saved dashboard filters, folders, a column filter, and tracking file changes with a history.### My verification
 
 - Nothing about this in my chat messages. *Still to add: `./dev.sh` restarted so the migration runs on my database, then an existing dataset opened to check its dashboards still show the same numbers.*
+
+---
+
+## Entry 11 — More steps, merges, models as nodes, charts, folders, automation
+
+### Prompt
+
+> what to add: SQL / wrong formats, merging sources. / Automate recurring reports / engineer features / more graphs / more models / optimistic UI / dashboard filters saved on refesh / folders / filter columns to view / more options like tableau and power bi / track files changes then run the recipe again and record that in history (if possible) / A link can be deleted / merge nodes / branch a node into two paths / quality report take the left and middle panels in the file node / suggested fixes should be a button at the bottom of the screen not appear in each node / make models a node
+>
+> and please fill the docs/ai-use-report.md; based on my responsees in the chat
+
+### Generated output
+
+| Asked | What was built | Where |
+|---|---|---|
+| SQL | A "SQL query" step: one SELECT on the incoming table, run in an in-memory SQLite limited to reading and to 10 seconds | `sql_query` in `engine/pybi/steps.py` |
+| Wrong formats | A "Fix a column's format" step (numbers, dates, text) | `change_type` |
+| Merging sources, merge nodes | A "Merge" step with a second input: another dataset, or another step of the same pipeline; join on a key or append rows | `merge`, `read_input` in `engine/api/main.py`, `gatherOthers` in `web/src/lib/services/datasets.ts` |
+| Engineer features | Steps: compute a column, extract part of a date, group numbers into ranges | `compute_column`, `date_part`, `bin_numbers` |
+| More graphs | Horizontal bar, stacked bar, treemap, funnel, heatmap, box plot (12 types in total) | `web/src/components/charts/to-option.ts`, `box_chart` in `engine/pybi/charts.py` |
+| More models | Random forest, gradient boosting, linear model, decision tree; compared by cross-validation, the best kept, or one imposed | `pick_algorithm` in `engine/pybi/ml.py` |
+| Optimistic UI | The canvas shows an added, removed, linked or unlinked node at once and goes back if the server refuses | `pipeline-canvas.tsx` |
+| Dashboard filters saved on refresh | Filters are stored with the dashboard | `Dashboard.filters`, `dashboard-view.tsx` |
+| Folders | Datasets can be filed under named folders on the home page | `Dataset.folder`, `folder-menu.tsx` |
+| Filter columns to view | A "Columns" menu on every data table | `preview-table.tsx` |
+| Track file changes, run again, history | New version by upload or by watching a file of the `inbox/` folder; the pipeline runs again; every change is written in a history | `web/src/lib/services/automation.ts`, `RefreshRun` |
+| Automate recurring reports | A dashboard can be saved as a report every day, week or month; past reports are kept | same file, `Report`, `web/src/instrumentation.ts` |
+| A link can be deleted | × on each link; the node waits, unlinked | `connect` in `preparation.ts`, `flow-edge.tsx` |
+| Branch a node into two paths | Already possible since entry 10 ("Add after" on a node that already has a follower); unchanged | |
+| Quality report in the file node | It takes the left and middle of the file node's panel | `node-panel.tsx` |
+| Suggested fixes as one button | A button at the bottom of the canvas, with a choice of branch; removed from the node panels | `suggested-fixes.tsx` |
+| Models as a node | "Add after" > "Prediction model" trains from the canvas; the model node's panel shows its data, settings and results | `pipeline-canvas.tsx`, `node-panel.tsx` |
+| The AI use report | My sections of entries 1 to 10 filled in from my chat messages only, with what is still missing listed | this file |
+
+New migration: `20261114210000_add_folders_filters_automation`. No new library.
+
+"More options like Tableau and Power BI" was too open to build as such. The AI
+counted the items above towards it and listed what is still missing in the
+technical report (drill-down, cross-highlighting, calculated measures, maps,
+table and pivot widgets).
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| A SQL step could have reached files on the computer (`ATTACH DATABASE`) or run forever | Thought of while writing it | SQLite's authorizer allows reading only; a timer stops long queries; both are tested |
+| A new node was placed on top of another one | Screenshot (the merge node was hidden) | Positions of all nodes are saved when a step is added; computed positions look for a free spot |
+| The add menu ran off the bottom of the screen, so its last entries could not be clicked | Browser test (the click did nothing) | The menu keeps to the available height; dashboard and model entries moved to the top |
+| The AI committed my own uncommitted deletion of `hello.txt` by mistake | It read the commit summary | It redid that commit without the file, before going further |
+| A replacement script stopped halfway on one file | The script's own check | Nothing had been written; rerun corrected |
+
+### How the AI verified the results
+
+- `uv run pytest`: 50 passed. `node scripts/test-pipeline.mjs`: ok. Type check, ESLint, production build: no errors. `node scripts/test-mcp.mjs`: passed on the three examples.
+- Browser session and API calls on a test copy with a local database: see the second table under "Manual check in the browser" in the technical report.
+- Not verified: the two new migrations on the Neon database; the automation clock firing by itself after 5 minutes (the same function was called through its "check now" route instead); merging with another dataset by a join in the browser (joins are covered by the engine tests; the browser test appended a branch); the new steps through a real AI assistant.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete (restart `./dev.sh`; try a SQL step, a merge with a second file, a watched file in `inbox/`, and a scheduled report on my own data).*
+

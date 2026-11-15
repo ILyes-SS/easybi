@@ -114,23 +114,25 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 | 1 | Data import (CSV, Excel, JSON; separators, encodings, date and number formats) | Done | `engine/pybi/io.py` |
 | 2 | Data quality report (types, missing, duplicates, outliers, unique counts) | Done | `engine/pybi/profiling.py`, `web/src/components/quality` |
 | 5 | Column understanding (date, measure, category, identifier, free text) | Done | `engine/pybi/roles.py` |
-| 3 | Data preparation: one-click fixes, free-form steps (rename, filter, sort, replace), removable steps, saved recipes | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/lib/pipeline/step-types.ts` |
-| 3+ | Pipeline canvas as the main screen of a dataset: click a node for its input, settings and output; add a step after any node or on a link; draw links by hand; branches; saved positions; green/red status with row counts | Done (beyond the brief, which asked only for pipeline-ready storage) | `web/src/components/pipeline/`, `web/src/lib/pipeline/`, `run_pipeline` in `engine/pybi/steps.py` |
+| 3 | Data preparation: one-click fixes (one "Suggested fixes" button on the canvas), and steps the user describes: rename, filter, sort, replace, fix a format, compute a column, extract part of a date, group numbers into ranges, SQL query, merge with another dataset or branch | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/lib/pipeline/step-types.ts` |
+| 3+ | Pipeline canvas as the main screen of a dataset: click a node for its input, settings and output (the file node shows its quality report, a model node its results); add a step, a dashboard or a model after any node; insert on a link; draw and delete links; branches and merges; saved positions; green/red status with row counts; optimistic updates | Done (beyond the brief, which asked only for pipeline-ready storage) | `web/src/components/pipeline/`, `web/src/lib/pipeline/`, `run_pipeline` in `engine/pybi/steps.py` |
 | 4 | Recipe replay: same preparation and same dashboard on a new file | Done | `replayDashboard` in `web/src/lib/services/dashboards.ts` |
 | 6 | Auto-dashboard: suggested KPIs and charts | Done | `engine/pybi/suggest.py` |
-| 7 | Chart builder: type (bar, line, area, pie, scatter, histogram), axes, grouping, aggregation, date grouping, colour; hover, zoom, click to filter | Done | `engine/pybi/charts.py`, `web/src/components/dashboard/widget-builder.tsx`, `web/src/components/charts` |
-| 8 | Dashboard-wide filters and KPI cards | Done | `engine/pybi/charts.py` `apply_filters`, `web/src/components/dashboard/filter-bar.tsx` |
+| 7 | Chart builder: 12 types (bar, horizontal bar, stacked bar, line, area, pie, treemap, funnel, heatmap, box plot, scatter, histogram), axes, grouping, aggregation, date grouping, colour, live preview | Done | `engine/pybi/charts.py`, `web/src/components/charts/to-option.ts`, `web/src/components/dashboard/widget-builder.tsx` |
+| 8 | Dashboard-wide filters (remembered with the dashboard, so a reload shows the same view) and KPI cards | Done | `engine/pybi/charts.py` `apply_filters`, `web/src/components/dashboard/filter-bar.tsx` |
 | 9 | Dashboard editor with drag-and-drop layout (move, resize) | Done | `web/src/components/dashboard/dashboard-view.tsx`, `web/src/lib/dashboard/layout.ts` |
 | 10 | Save, reload, duplicate dashboards; export as HTML and PDF; prepared data as CSV/Excel | Done | `web/src/lib/services/dashboards.ts`, `web/src/lib/dashboard/export-html.ts` |
 | 14 | Templates: sales, student results, sensors and energy | Done | `web/src/lib/templates.ts` |
-| 11 | ML wizard: classification or regression chosen automatically, baseline and model, plain-language result (comparison with the baseline, main factors, errors) | Done | `engine/pybi/ml.py`, `web/src/components/ml/train-form.tsx`, `model-report.tsx` |
+| 11 | ML wizard: classification or regression chosen automatically; four kinds of model (random forest, gradient boosting, linear, decision tree) compared by cross-validation, or one imposed; baseline, plain-language report; trained from the canvas or the Predictions page | Done | `engine/pybi/ml.py`, `web/src/components/ml/` |
 | 12 | What-if simulator | Done | `engine/pybi/ml.py` `predict`, `web/src/components/ml/what-if.tsx` |
 | 13 | Forecasting with an uncertainty range | Done | `engine/pybi/forecast.py`, `web/src/components/ml/forecast-panel.tsx` |
 | 15 | MCP server: 14 tools covering datasets, quality, preparation, dashboards, charts, predictions, forecasts and exports | Done | `web/src/mcp/`, `web/src/app/api/mcp/route.ts` |
+| + | Folders for datasets; a column picker on every data table | Done | `web/src/components/datasets/folder-menu.tsx`, `web/src/components/quality/preview-table.tsx` |
+| + | Data that changes: new version of a file, watched inbox file, history of changes, dashboards saved as reports on a schedule | Done (reports are saved in the app, not emailed) | `web/src/lib/services/automation.ts`, `web/src/instrumentation.ts` |
 
 ## 5. Evidence that it works on different datasets
 
-### Automated tests (`cd engine && uv run pytest`): 46 passed
+### Automated tests (`cd engine && uv run pytest`): 50 passed
 
 **Full flow** (`engine/tests/test_full_flow.py`), one test per domain, with no
 dataset-specific code except the file name: import, quality report, recommended
@@ -169,6 +171,11 @@ Preparation, on each of the three datasets:
 | `/profile` with steps, `/export` as CSV and Excel | 1,215 → 1,200 rows on `sales.csv`; exported files re-read correctly, accents intact |
 | Free-form steps (rename, filter with every test, sort, replace, typed constants) | Correct rows and columns; a text value is compared as a number on a number column; bad settings give a clear message |
 | A pipeline with two branches, a failing step, a step listed before its parent and a step pointing to a deleted one | ok / error / skipped reported per step; only what follows the failing step is stopped |
+| Format fix, computed column, date part, number groups | Correct values; unreadable cells counted in the label; dividing by zero leaves an empty cell |
+| SQL step | Result and dates read back correctly; `DROP`, `ATTACH DATABASE`, `PRAGMA` refused; a query that never ends is stopped after 10 seconds |
+| Merge (join on a key, inner join, append) and a second file sent to the API | Columns and rows as expected; clear messages for a missing key or an unknown source |
+| Box plot | Equal to pandas quantiles on `sales.csv` |
+| Model comparison | Four kinds scored, the kept one has the best score; an imposed kind is not compared |
 | `/pipeline` with preview | Per-step status and columns; input and output tables of the last step; issues with their fixes |
 
 Charts (7 tests): bar totals compared with a plain pandas `groupby` on `sales.csv`;
@@ -279,6 +286,30 @@ column...* instead of *Step 2 needs the column...*.
 
 - *Screenshot placeholder: pipeline canvas with two branches, and with a failing step in red*
 - *Screenshot placeholder: node panel (input, settings, output)*
+
+Second session on the test copy (sales and students examples), for the additions:
+
+| Action | Observed |
+|---|---|
+| Click the file node | Quality report (summary cards, one card per column) on the left and middle, output table on the right; no fix list in the panel |
+| "Columns" under a table, untick Date | "8 of 9 columns" |
+| Add "SQL query" after the last step, `SELECT "Région", COUNT(*) ..., SUM(...) FROM data GROUP BY 1` | Green; output has the 3 columns of the query, 6 rows |
+| Add "Merge with other data" after the file | Red, "Choose the data to merge with". The list offers the other dataset and every step of this pipeline. With "Remove duplicate rows" and "add its rows": green, 2,415 rows (1,215 + 1,200), a second link drawn to the lower dot |
+| × on that second link | Link gone, merge step red again |
+| "Suggested fixes" (bottom of the canvas) | A choice of branch (two ends), the issues of the chosen one; applying a fix added a node and the dialog stayed open with what was left |
+| "Add after" > "Prediction model", predict revenue | Model trained without leaving the canvas; its node opened with the data on the left, its settings, and on the right its explanation and the four kinds compared (random forest kept, error 90.93 against 100.25, 241.43 and 98.2) |
+| "Add after" > "Dashboard" | Dashboard node created, linked to that step, placed without covering another node |
+| One chart of each new type on the dashboard | All six drawn, no error |
+| Filter on Région = Nord, reload | Still filtered: "213 of 1,200 rows" |
+| Home page: move a dataset to a new folder, then another one into it | Section "Sales team" with 1 then 2 datasets |
+| Watch `weekly.csv` in the inbox, run the automation twice | First round: file imported (199 rows) and written in the history, one report saved. Second round: nothing to do |
+| Upload a `.pdf` as a new version | Refused with an explanation, written in the history, data unchanged |
+| "Recurring reports" > "Save one now" | A second report in the list; it opens as a standalone page |
+| Delete the datasets | Their stored files, models and report files were removed |
+
+Two bugs were found and fixed in this session: a new node could be placed on
+top of another one (computed positions shifted when the pipeline changed
+shape), and the add menu ran off the bottom of the screen.
 - *Screenshot placeholder: `sales.csv` before fixes (5 issues with fix buttons)*
 - *Screenshot placeholder: `sales.csv` after fixes (step list, no issues)*
 
@@ -300,12 +331,18 @@ These are the simplifications made on purpose, each findable in the code by sear
 - Encoding detection tries UTF-8 then Windows-1252 only.
 - Date detection covers numeric dates and "31 Jan 2024"-style dates.
 - Column roles are heuristics; a manual override is not available yet.
-- The pipeline is a tree: a step reads from one place, so two branches cannot be merged (no join). To reorder steps, links are redrawn; there is no drag-to-reorder. A link cannot be deleted, only replaced by drawing another one.
+- A step has one main input; only a merge step has a second one. To reorder steps, links are redrawn; there is no drag-to-reorder.
+- A merge reads another dataset at the end of its pipeline, or a step of the same pipeline. Its file is sent to the engine again with every request, which doubles the work on large files.
+- The SQL step runs in SQLite: its dialect, one table (`data`), one SELECT, 10 seconds at most.
 - A step added from the canvas is saved before it is configured, so what follows it (dashboards included) has no data until its settings are filled in.
 - A model keeps the data it was trained on: to use another branch, a new model is trained from there.
 - Nodes added outside the canvas (by the AI assistant) are placed automatically and can overlap until they are dragged.
 - The whole pipeline is re-run on every change and every page load. Fine for files of a few MB; a cache would be needed beyond.
-- Free-form steps: rename a column, keep some rows, sort, replace a value, plus the fixes of the quality report. There is no formula step ("new column = a × b") and no change-type step yet.
+- There is no free formula step: a computed column is one operation between a column and another column or a number (anything more goes through the SQL step).
+- Watched files must be in the app's own `inbox/` folder; the app does not read arbitrary paths or URLs. Changes are looked for every few minutes while the server runs, not instantly. Reports are saved in the app, not emailed.
+- Optimistic updates cover the canvas (add, remove, link, unlink); other screens wait for the server.
+- Folders are one level deep and apply to datasets only.
+- Compared with Power BI or Tableau there is still no drill-down, no cross-highlighting between charts, no calculated measures inside a chart, no map, and no table or pivot widget.
 - After capping or removing outliers, the report may flag a few new, milder ones: the "normal range" is recomputed on the cleaned data.
 - Saved recipes cannot be renamed or deleted from the interface yet.
 - Charts show at most 20 categories (the largest), 8 coloured series and 2,000 scatter points; a pie groups everything after 7 slices as "Other".
