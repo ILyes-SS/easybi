@@ -14,53 +14,80 @@ import { formatCell, formatNumber } from "@/lib/format";
  * @param total how many rows the whole table has.
  * The "Columns" menu chooses which columns are shown. It only changes the view: the data keeps every column.
  * @param className sizing of the whole block; the table scrolls inside it (by default it is at most 30rem tall).
- * @param verticalHeaders write the column names upwards, so narrow columns fit more of them in a small space.
+ * @param transposed one line per column, its name in the first column and one column per row:
+ * a narrow panel then shows every column of the data at a glance.
  */
-export function PreviewTable({ columns: all, rows, total, className = "max-h-[30rem]", verticalHeaders = false }: { columns: ColumnSummary[]; rows: Record<string, CellValue>[]; total: number; className?: string; verticalHeaders?: boolean }) {
+export function PreviewTable({ columns: all, rows, total, className = "max-h-[30rem]", transposed = false }: { columns: ColumnSummary[]; rows: Record<string, CellValue>[]; total: number; className?: string; transposed?: boolean }) {
   const [hidden, setHidden] = useState<string[]>([]);
   const columns = all.filter((column) => !hidden.includes(column.name));
+  const name = (column: ColumnSummary) => {
+    const Icon = ROLE_META[column.role].icon;
+    return (
+      <>
+        <Icon className={`mr-1.5 inline size-3.5 ${ROLE_META[column.role].color}`} />
+        {column.name}
+      </>
+    );
+  };
+  const cell = (row: Record<string, CellValue>, column: ColumnSummary) => {
+    const value = row[column.name] ?? null;
+    return value === null ? <span className="text-muted-foreground/60 italic">empty</span> : formatCell(value, column);
+  };
   return (
     <div className={`flex min-h-0 flex-col gap-2 ${className}`}>
       <div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card">
-        <Table>
-          <TableHeader className="sticky top-0 bg-card shadow-[0_1px_0_var(--border)]">
-            <TableRow>
-              {columns.map((column) => {
-                const Icon = ROLE_META[column.role].icon;
-                return (
-                  <TableHead key={column.name} className={`${column.type === "number" ? "text-right" : ""} ${verticalHeaders ? "!h-auto py-2 align-bottom" : ""}`} title={column.name}>
-                    {verticalHeaders ? (
-                      // Read from bottom to top; long names are cut, the full name is in the tooltip.
-                      <span className="inline-flex max-h-36 items-center gap-1.5 overflow-hidden [writing-mode:vertical-rl] rotate-180">
-                        <Icon className={`size-3.5 shrink-0 rotate-180 ${ROLE_META[column.role].color}`} />
-                        <span className="truncate">{column.name}</span>
-                      </span>
-                    ) : (
-                      <>
-                        <Icon className={`mr-1.5 inline size-3.5 ${ROLE_META[column.role].color}`} />
-                        {column.name}
-                      </>
-                    )}
+        {transposed ? (
+          <Table>
+            <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
+              <TableRow>
+                <TableHead className="sticky left-0 bg-card text-muted-foreground">Column</TableHead>
+                {rows.map((_, index) => (
+                  <TableHead key={index} className="text-right text-xs font-normal text-muted-foreground">
+                    Row {index + 1}
                   </TableHead>
-                );
-              })}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row, index) => (
-              <TableRow key={index}>
-                {columns.map((column) => {
-                  const value = row[column.name] ?? null;
-                  return (
-                    <TableCell key={column.name} className={column.type === "number" ? "text-right tabular-nums" : ""}>
-                      {value === null ? <span className="text-muted-foreground/60 italic">empty</span> : formatCell(value, column)}
-                    </TableCell>
-                  );
-                })}
+                ))}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {columns.map((column) => (
+                <TableRow key={column.name}>
+                  {/* The name stays in sight while the rows scroll sideways. */}
+                  <TableHead className="sticky left-0 max-w-48 truncate bg-card shadow-[1px_0_0_var(--border)]" title={column.name}>
+                    {name(column)}
+                  </TableHead>
+                  {rows.map((row, index) => (
+                    <TableCell key={index} className={column.type === "number" ? "text-right tabular-nums" : ""}>
+                      {cell(row, column)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <Table>
+            <TableHeader className="sticky top-0 bg-card shadow-[0_1px_0_var(--border)]">
+              <TableRow>
+                {columns.map((column) => (
+                  <TableHead key={column.name} className={column.type === "number" ? "text-right" : ""}>
+                    {name(column)}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row, index) => (
+                <TableRow key={index}>
+                  {columns.map((column) => (
+                    <TableCell key={column.name} className={column.type === "number" ? "text-right tabular-nums" : ""}>
+                      {cell(row, column)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </div>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">

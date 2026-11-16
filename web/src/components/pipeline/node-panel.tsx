@@ -1,9 +1,8 @@
 "use client";
 
-import { ArrowRight, BrainCircuit, Download, FileSearch, LoaderCircle, Maximize2, Plus, Save, Trash2, X } from "lucide-react";
+import { ArrowRight, Download, LoaderCircle, Maximize2, Plus, Save, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { NewDashboardButton } from "@/components/dashboard/new-dashboard-button";
 import { ModelReportView } from "@/components/ml/model-report";
 import { ColumnCard } from "@/components/quality/column-card";
 import { PreviewTable } from "@/components/quality/preview-table";
@@ -56,9 +55,9 @@ function Section({ title, hint, action, children, className = "" }: { title: str
 }
 
 /**
- * A table preview, or the reason there is none. In the panel the column names
- * are written upwards to fit more columns; "Bigger view" shows the same table
- * almost full screen, with its names written normally.
+ * A table preview, or the reason there is none. In the panel the table is
+ * turned (one line per column) to fit a narrow space; "Bigger view" shows it
+ * almost full screen, the usual way round.
  */
 function DataSection({ title, hint, table, empty }: { title: string; hint: string; table: TablePreview | undefined; empty: string }) {
   const [big, setBig] = useState(false);
@@ -76,7 +75,7 @@ function DataSection({ title, hint, table, empty }: { title: string; hint: strin
       }
     >
       {table ? (
-        <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} verticalHeaders className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1" />
+        <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} transposed className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1" />
       ) : (
         <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{empty}</p>
       )}
@@ -241,18 +240,9 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
             {data.error ?? `${status.label} · ${data.subtitle}`}
           </DialogDescription>
         </div>
-        {/* What can be done with the data this node produces. */}
+        {/* Download the data this node produces. */}
         {producesData && data.status === "ok" && (
           <div className="flex flex-wrap items-center gap-2">
-            <NewDashboardButton datasetId={datasetId} stepId={data.at} />
-            <Link href={`/datasets/${datasetId}/predict?${stepQuery}`} className={linkButton}>
-              <BrainCircuit />
-              Predict or forecast
-            </Link>
-            <Link href={`/datasets/${datasetId}/report?${stepQuery}`} className={linkButton}>
-              <FileSearch />
-              Quality report
-            </Link>
             {/* Plain download links: the browser handles the file. */}
             <a href={`/api/datasets/${datasetId}/export?format=csv&${stepQuery}`} download className={linkButton}>
               <Download />
