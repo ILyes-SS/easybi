@@ -149,7 +149,8 @@ def replace_values(df: pd.DataFrame, column: str, find: str | float, replace: st
     """Replace one value of a column by another, e.g. to merge "paris" and "Paris"."""
     values = df[column]
     old, new = comparable(values, find), comparable(values, replace)
-    return df.assign(**{column: values.where(values != old, new)}), f'Replace "{find}" with "{replace}" in "{column}"'
+    # An empty cell compares as "unknown", which `where` would treat as a match: count it as different instead.
+    return df.assign(**{column: values.where((values != old).fillna(True), new)}), f'Replace "{find}" with "{replace}" in "{column}"'
 
 
 def change_type(df: pd.DataFrame, column: str, to: str) -> tuple[pd.DataFrame, str]:

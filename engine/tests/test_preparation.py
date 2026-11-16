@@ -132,6 +132,12 @@ def test_pipeline_branches_and_reports_failures():
     assert set(tables) == {"source", "dedupe", "rename", "after"}  # nothing is produced by a step that did not succeed
 
 
+def test_replace_keeps_empty_cells_empty():
+    df = pd.DataFrame({"a": pd.array(["x", None, "y"], dtype="string")})
+    replaced = apply_steps(df, [{"type": "replace_values", "params": {"column": "a", "find": "x", "replace": "w"}}])[0]["a"]
+    assert replaced.tolist()[0] == "w" and pd.isna(replaced.iloc[1]) and replaced.iloc[2] == "y"
+
+
 def test_pipeline_counts_changed_rows():
     """A step that keeps the rows says how many it changed. Sorting or removing rows changes none."""
     df = pd.DataFrame({"a": [3.0, None, 1.0, None], "b": ["x", "y", "y", "z"]})
