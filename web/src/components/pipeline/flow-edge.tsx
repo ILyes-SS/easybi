@@ -52,7 +52,7 @@ export function FlowEdgeView({ id, source, target, data, markerEnd, ...geometry 
         >
           {/* Both in the same cell of the grid: one shows, the other keeps its place. Keyboard focus shows the buttons too. */}
           <span
-            className={`[grid-area:1/1] text-center transition-opacity ${showButtons ? "opacity-0" : hasButtons ? "group-focus-within:opacity-0" : ""} ${flowed ? "font-medium text-emerald-700 tabular-nums dark:text-emerald-400" : "text-muted-foreground"}`}
+            className={`pointer-events-none [grid-area:1/1] text-center transition-opacity ${showButtons ? "opacity-0" : hasButtons ? "group-focus-within:opacity-0" : ""} ${flowed ? "font-medium text-emerald-700 tabular-nums dark:text-emerald-400" : "text-muted-foreground"}`}
           >
             {flowed ? `${formatNumber(data.rows!)} rows` : "no data"}
           </span>
