@@ -2,6 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DataMenu } from "@/components/pipeline/data-menu";
+import { EmptyWorkflow } from "@/components/pipeline/empty-workflow";
 import { PipelineCanvas } from "@/components/pipeline/pipeline-canvas";
 import { ApplyRecipeMenu, SaveRecipeButton } from "@/components/prepare/recipe-actions";
 import { StateMessage } from "@/components/state-message";
@@ -15,7 +16,7 @@ import type { Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
 import { buildGraph } from "@/lib/pipeline/build-graph";
 import type { Layout } from "@/lib/pipeline/steps";
-import { runDataset } from "@/lib/services/datasets";
+import { hasFile, runDataset } from "@/lib/services/datasets";
 
 /**
  * Dataset page, the main screen of the app: the dataset's pipeline as a
@@ -38,6 +39,22 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
   if (!dataset) notFound();
   const steps = dataset.steps as Step[];
 
+  // A new workflow without its first file: one node to upload it into, nothing to run yet.
+  if (!hasFile(dataset)) {
+    return (
+      <>
+        <header className="flex items-center gap-4 border-b bg-background px-4 py-2">
+          <h1 className="truncate font-semibold">{dataset.name}</h1>
+          <p className="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground lg:block">Upload the workflow&apos;s first file: its steps, merges, dashboards and models then grow from it.</p>
+        </header>
+        <div className="min-h-0 flex-1">
+          <EmptyWorkflow datasetId={id} />
+          <ViewSwitch datasetId={id} to="standard" />
+        </div>
+      </>
+    );
+  }
+
   let run;
   try {
     // The whole pipeline is run on every load: the colours and row counts on the canvas are always current.
@@ -55,7 +72,8 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
     );
   }
   const [dashboards, models, recipes, all] = await Promise.all([listDashboardsOfDataset(id), listModelsOfDataset(id), listRecipes(), listDatasets()]);
-  const datasets = all.map(({ id, name }) => ({ id, name }));
+  // Workflows without a file have no data to merge with.
+  const datasets = all.filter(hasFile).map(({ id, name }) => ({ id, name }));
   const graph = buildGraph({ fileName: dataset.fileName, steps, run, layout: dataset.layout as Layout, dashboards, models, datasetId: id, datasets });
 
   return (

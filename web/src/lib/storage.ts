@@ -30,8 +30,9 @@ export function readStoredFile(key: string): Promise<Buffer> {
 }
 
 /** Delete a stored file (no error if it is already gone). */
-export function deleteStoredFile(key: string): Promise<void> {
-  return rm(filePath(key), { force: true });
+export async function deleteStoredFile(key: string): Promise<void> {
+  if (!key) return; // a workflow that never received a file: nothing stored (and "" would name the folder itself)
+  await rm(filePath(key), { force: true });
 }
 
 // The inbox: a folder where new versions of files are dropped (by hand, by a

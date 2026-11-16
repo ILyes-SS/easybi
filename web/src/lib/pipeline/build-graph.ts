@@ -2,7 +2,7 @@ import type { Edge, Node } from "@xyflow/react";
 import type { ColumnSummary, Issue, PipelineRun, Step, StepParams, TablePreview } from "@/lib/engine/types";
 import { formatNumber } from "@/lib/format";
 import type { ModelReport } from "@/lib/ml/types";
-import { type Layout, parentOf, SOURCE } from "./steps";
+import { FILE, type Layout, parentOf, SOURCE, UNLINKED } from "./steps";
 import { STEP_TYPES } from "./step-types";
 
 /** "ok": ran (green). "error": failed (red). "skipped": could not run because of something before it (grey). */
@@ -82,14 +82,16 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
     const result = run.steps[index];
     const ok = result.status === "ok";
     if (ok) rowsOut.set(step.id, result.rowsAfter!);
-    const removed = (result.rowsBefore ?? 0) - (result.rowsAfter ?? 0);
-    reads.set(step.id, parentOf(step));
+    // A file node reads nothing (its link to the file is only formal): no link is drawn, and its rows are just its rows.
+    const isFile = step.type === FILE;
+    const removed = isFile ? 0 : (result.rowsBefore ?? 0) - (result.rowsAfter ?? 0);
+    if (!isFile) reads.set(step.id, parentOf(step));
     data.set(step.id, {
       kind: "step",
       at: step.id,
       type: step.type,
       params: step.params,
-      reads: parentOf(step),
+      reads: isFile ? UNLINKED : parentOf(step),
       columns: result.columns,
       table: result.table,
       issues: result.issues,

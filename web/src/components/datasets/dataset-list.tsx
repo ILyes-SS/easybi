@@ -1,4 +1,4 @@
-import { Braces, Database, FileSpreadsheet, FileText, Folder, Inbox } from "lucide-react";
+import { Braces, Database, FileSpreadsheet, FileText, Folder, Inbox, Workflow } from "lucide-react";
 import Link from "next/link";
 import { DeleteButton } from "@/components/delete-button";
 import { StateMessage } from "@/components/state-message";
@@ -41,7 +41,7 @@ export async function DatasetList() {
             )}
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {inside.map((dataset) => {
-        const Icon = fileIcon(dataset.fileName);
+        const Icon = dataset.storageKey ? fileIcon(dataset.fileName) : Workflow;
         const columnCount = (dataset.columns as unknown[]).length;
         return (
           <li key={dataset.id} className="relative rounded-xl border bg-card p-4 transition-shadow hover:shadow-md">
@@ -55,7 +55,7 @@ export async function DatasetList() {
                   {dataset.name}
                 </Link>
                 <p className="text-sm text-muted-foreground">
-                  {formatNumber(dataset.rowCount)} rows · {columnCount} columns
+                  {dataset.storageKey ? `${formatNumber(dataset.rowCount)} rows · ${columnCount} columns` : "No file yet"}
                 </p>
               </div>
               <div className="relative z-1 flex">
@@ -64,7 +64,7 @@ export async function DatasetList() {
               </div>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              {formatBytes(dataset.sizeBytes)} · imported{" "}
+              {dataset.storageKey ? `${formatBytes(dataset.sizeBytes)} · imported` : "Empty workflow · created"}{" "}
               {dataset.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
             </p>
           </li>

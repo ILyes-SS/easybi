@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input";
 import type { Fix, Issue } from "@/lib/engine/types";
 import { STEP_TYPES } from "@/lib/pipeline/step-types";
-import { UNLINKED } from "@/lib/pipeline/steps";
+import { FILE, UNLINKED } from "@/lib/pipeline/steps";
 import { type Place, usePipeline } from "./pipeline-context";
 
 /**
@@ -44,7 +44,8 @@ function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place;
   const alone = place.after === UNLINKED;
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (...texts: string[]) => words.every((word) => texts.some((text) => text.toLowerCase().includes(word)));
-  const steps = Object.entries(STEP_TYPES).filter(([, type]) => matches(type.label, type.description));
+  // A file node reads nothing, so it is only offered on its own.
+  const steps = Object.entries(STEP_TYPES).filter(([type, { label, description }]) => (type !== FILE || alone) && matches(label, description));
   const builds = [
     { key: "dashboard", label: "Dashboard", description: "Charts and indicators on this data.", icon: LayoutDashboard, tint: "text-violet-600 dark:text-violet-400", pick: () => addDashboard(place.after) },
     { key: "model", label: "Prediction model", description: "Predict a column, or forecast a trend, from this data.", icon: BrainCircuit, tint: "text-sky-600 dark:text-sky-400", pick: () => trainModel(place.after) },

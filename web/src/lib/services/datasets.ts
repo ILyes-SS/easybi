@@ -4,7 +4,7 @@ import { listModelsOfDataset } from "@/lib/db/models";
 import { type EngineInput, type OtherSource, profileFile, runPipeline } from "@/lib/engine/client";
 import type { ColumnSummary, QualityReport, Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
-import { endOf, mergeKey, pathTo, SOURCE } from "@/lib/pipeline/steps";
+import { endOf, FILE, mergeKey, pathTo, SOURCE } from "@/lib/pipeline/steps";
 import { deleteStoredFile, readStoredFile, saveFile } from "@/lib/storage";
 
 export const ALLOWED_EXTENSIONS = ["csv", "tsv", "txt", "xlsx", "xls", "json", "sql"];
@@ -13,11 +13,11 @@ export const ALLOWED_EXTENSIONS = ["csv", "tsv", "txt", "xlsx", "xls", "json", "
 const MAX_SIZE_BYTES = 50 * 1024 * 1024;
 
 /**
- * Import an uploaded file: check it, let the engine read it, then store the
- * file and its metadata. The engine reads it *before* anything is saved, so
- * an unreadable file leaves no trace.
+ * Check an uploaded file and let the engine read it, then store it. The engine
+ * reads it *before* it is saved, so an unreadable file leaves no trace.
+ * @returns the stored file's key and the engine's report on it.
  */
-export async function importDataset(file: File) {
+export async function storeUpload(file: File) {
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (!ALLOWED_EXTENSIONS.includes(extension)) {
     throw new UserError("This file type is not supported. Please use a CSV, Excel, JSON or SQL file.");
@@ -27,7 +27,12 @@ export async function importDataset(file: File) {
 
   const content = new Uint8Array(await file.arrayBuffer());
   const report = await profileFile({ content, fileName: file.name });
-  const storageKey = await saveFile(content, extension);
+  return { storageKey: await saveFile(content, extension), report };
+}
+
+/** Import an uploaded file as a new dataset (a workflow that starts with it). */
+export async function importDataset(file: File) {
+  const { storageKey, report } = await storeUpload(file);
   return createDataset({
     name: file.name.replace(/\.[^.]+$/, ""),
     fileName: file.name,
@@ -37,6 +42,19 @@ export async function importDataset(file: File) {
     importOptions: report.options,
   });
 }
+
+/**
+ * Create an empty workflow: no file yet. Its canvas shows one node to upload
+ * its first file into (see `replaceFile`); until then the engine is never called for it.
+ */
+export async function createWorkflow(name: string) {
+  const clean = name.trim().slice(0, 100);
+  if (!clean) throw new UserError("Please give the workflow a name.");
+  return createDataset({ name: clean, fileName: "", storageKey: "", sizeBytes: 0, rowCount: 0, columns: [], importOptions: {} });
+}
+
+/** True when a workflow has received its first file. */
+export const hasFile = (dataset: { storageKey: string }) => dataset.storageKey !== "";
 
 /** The facts about the prepared data that are kept in the database (shown in lists without calling the engine). */
 export function summarize(report: QualityReport) {
@@ -58,14 +76,25 @@ export async function requireDataset(id: string) {
  */
 async function gatherOthers(steps: Step[], found: OtherSource[] = [], within: string[] = []): Promise<OtherSource[]> {
   for (const step of steps) {
+    // A file node: its file goes along, read as it is.
+    if (step.type === FILE && typeof step.params.file === "string" && typeof step.params.name === "string") {
+      const key = `file:${step.params.file}`;
+      if (!found.some((other) => other.key === key)) {
+        found.push({ key, name: step.params.name, content: new Uint8Array(await readStoredFile(step.params.file)), fileName: step.params.name, options: {}, steps: [] });
+      }
+      continue;
+    }
     const key = mergeKey(step.params);
     if (step.type !== "merge" || typeof step.params.dataset !== "string" || found.some((other) => other.key === key)) continue;
     if (within.includes(key)) throw new UserError("A merge step reads data that itself depends on this merge. Link it to a step that comes before.");
     const dataset = await findDataset(step.params.dataset);
     const path = dataset && pathTo(dataset.steps as Step[], typeof step.params.step === "string" && step.params.step ? step.params.step : endOf(dataset.steps as Step[]));
-    if (!dataset || !path) continue; // gone: the engine reports "Choose the data to merge with" on that step
+    if (!dataset || !hasFile(dataset) || !path) continue; // gone or empty: the engine reports "Choose the data to merge with" on that step
     await gatherOthers(path, found, [...within, key]);
-    found.push({ key, name: dataset.name, content: new Uint8Array(await readStoredFile(dataset.storageKey)), fileName: dataset.fileName, options: dataset.importOptions as object, steps: path });
+    // Merging a file node: the merge is named after its file, not after the workflow.
+    const last = path.at(-1);
+    const name = last?.type === FILE && typeof last.params.name === "string" ? last.params.name : dataset.name;
+    found.push({ key, name, content: new Uint8Array(await readStoredFile(dataset.storageKey)), fileName: dataset.fileName, options: dataset.importOptions as object, steps: path });
   }
   return found;
 }
@@ -76,6 +105,7 @@ async function gatherOthers(steps: Step[], found: OtherSource[] = [], within: st
  * @param at id of that step ("source" for the raw file). By default, the end of the pipeline.
  */
 export async function engineInput(dataset: Awaited<ReturnType<typeof requireDataset>>, at = endOf(dataset.steps as Step[])): Promise<EngineInput> {
+  if (!hasFile(dataset)) throw new UserError("This workflow has no file yet. Open its canvas and upload one in its first node.");
   // The engine receives a straight list: the chain of steps leading to `at`.
   const steps = pathTo(dataset.steps as Step[], at);
   if (!steps) throw new UserError("This reads from a step that no longer exists. Open the pipeline and connect it to another step.");

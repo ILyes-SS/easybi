@@ -18,16 +18,18 @@ export function useAction() {
   // click before React has re-rendered the button as disabled.
   const running = useRef(false);
 
-  /** @returns the response if the call succeeded, null otherwise (also when another call was still running). */
+  /** @param body sent as JSON, or as it is when it is a FormData. @returns the response if the call succeeded, null otherwise (also when another call was still running). */
   async function run(url: string, method: "POST" | "PATCH" | "DELETE", body?: object, successMessage?: string): Promise<Response | null> {
     if (running.current) return null;
     running.current = true;
     setCalling(true);
     try {
+      // A form (an uploaded file) goes as it is; anything else as JSON.
+      const form = body instanceof FormData;
       const response = await fetch(url, {
         method,
-        headers: body && { "Content-Type": "application/json" },
-        body: body && JSON.stringify(body),
+        headers: body && !form ? { "Content-Type": "application/json" } : undefined,
+        body: form ? body : body && JSON.stringify(body),
       });
       if (!response.ok) throw new Error((await response.json()).error);
       if (successMessage) toast.success(successMessage);

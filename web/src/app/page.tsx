@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { DashboardList } from "@/components/dashboard/dashboard-list";
 import { TemplateCards } from "@/components/dashboard/template-cards";
 import { DatasetList, DatasetListSkeleton } from "@/components/datasets/dataset-list";
+import { NewWorkflow } from "@/components/datasets/new-workflow";
 import { TEMPLATES } from "@/lib/templates";
 import { UploadDropzone } from "@/components/upload/upload-dropzone";
 
@@ -17,6 +18,10 @@ export default function HomePage() {
           </p>
         </div>
         <UploadDropzone />
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">Or start an empty workflow and upload its files on its canvas, one file node each:</p>
+          <NewWorkflow />
+        </div>
       </section>
       <section className="space-y-4">
         <div>

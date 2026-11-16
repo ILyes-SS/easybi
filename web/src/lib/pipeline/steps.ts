@@ -7,6 +7,9 @@ import type { Step } from "@/lib/engine/types";
 /** The id that stands for the raw file (same value as in engine/pybi/steps.py). */
 export const SOURCE = "source";
 
+/** The type of the steps that bring another uploaded file into the pipeline (same value as in engine/pybi/steps.py). */
+export const FILE = "file";
+
 /** What a step reads from once its link has been deleted: nothing. It does not run until it is linked again. */
 export const UNLINKED = "none";
 
@@ -47,9 +50,10 @@ export function pathTo(steps: Step[], at: string): Step[] | null {
  * The end of the pipeline: the last step that nothing else reads from (the
  * file itself when there are no steps). It is where things go when no step
  * is named: a step added by the assistant, a dashboard created from a template.
- * Steps that are not connected to the file (added on their own) are never the end.
+ * Steps that are not connected to the file (added on their own) are never the end,
+ * nor a step that a merge reads as its second table (a file node merged into the main branch).
  */
 export function endOf(steps: Step[]): string {
-  const parents = new Set(steps.map(parentOf));
+  const parents = new Set([...steps.map(parentOf), ...steps.flatMap((step) => (step.type === "merge" && typeof step.params.step === "string" ? [step.params.step] : []))]);
   return steps.findLast((step) => !parents.has(step.id) && pathTo(steps, step.id) !== null)?.id ?? SOURCE;
 }

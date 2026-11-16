@@ -15,4 +15,7 @@ assert.equal(endOf(steps), "c");
 assert.equal(endOf([]), "source");
 assert.equal(endOf([...steps, step("alone", "none")]), "c"); // a step added on its own, not linked yet, is not the end
 assert.equal(endOf([step("alone", "none")]), "source");
+// A file node merged into the main branch is not the end, even when it comes last in the list.
+const merge = { id: "m", type: "merge", params: { dataset: "d", step: "f" }, inputs: [] };
+assert.equal(endOf([merge, { id: "f", type: "file", params: {}, inputs: [] }]), "m");
 console.log("pipeline helpers: ok");

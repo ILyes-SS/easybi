@@ -7,7 +7,7 @@ import type { Step } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
 import { deleteStoredFile, listInbox, readInboxFile, saveFile } from "@/lib/storage";
 import { exportDashboard, requireDashboard } from "./dashboards";
-import { ALLOWED_EXTENSIONS, requireDataset, runDataset } from "./datasets";
+import { ALLOWED_EXTENSIONS, requireDataset, runDataset, summarize } from "./datasets";
 
 // What happens without anyone clicking: new versions of files are picked up,
 // pipelines run again on them, and dashboards are saved as reports on a schedule.
@@ -26,7 +26,9 @@ export async function replaceFile(datasetId: string, content: Uint8Array<ArrayBu
     // The engine reads the new file before anything is replaced: an unreadable file changes nothing.
     const report = await profileFile({ content, fileName });
     const storageKey = await saveFile(content, extension);
-    const updated = await updateDataset(datasetId, { storageKey, fileName, sizeBytes: content.byteLength, importOptions: report.options });
+    // Without steps, the file is the end of the pipeline: its rows and columns are what lists show.
+    const summary = (dataset.steps as Step[]).length === 0 ? summarize(report) : {};
+    const updated = await updateDataset(datasetId, { storageKey, fileName, sizeBytes: content.byteLength, importOptions: report.options, ...summary });
     await deleteStoredFile(dataset.storageKey);
 
     // Run the pipeline again on the new data, and say in the history how it went.

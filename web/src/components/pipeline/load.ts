@@ -25,8 +25,8 @@ export function load<T>(url: string): Promise<T> {
   return entry.promise as Promise<T>;
 }
 
-/** The quality report of a dataset's file, shown in the panel of the file node. */
-export const reportUrl = (datasetId: string) => `/api/datasets/${datasetId}/report?step=source`;
+/** The quality report of a file of a workflow (its main file, or a file node's), shown in the panel of its node. */
+export const reportUrl = (datasetId: string, at = "source") => `/api/datasets/${datasetId}/report?step=${encodeURIComponent(at)}`;
 
 export function forgetLoaded() {
   cache.clear();

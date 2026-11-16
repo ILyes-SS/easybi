@@ -376,6 +376,7 @@ STEP_TYPES = {
 }
 
 SOURCE = "source"  # the id that stands for the raw file in a pipeline
+FILE = "file"  # the type of the steps that bring another uploaded file into the pipeline (see `run_step`)
 
 
 def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = None) -> tuple[pd.DataFrame, str, int]:
@@ -384,12 +385,21 @@ def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = Non
     Returns (new table, label, number of rows whose values it changed: see `count_changed`).
 
     `sources` holds the other tables a "merge" step can read:
-    {"<dataset id>@<step id>": (table, display name)}.
+    {"<dataset id>@<step id>": (table, display name)}, and the files of "file" steps:
+    {"file:<storage key>": (table, file name)}.
 
     Raises ValueError (worded for end users) if the step cannot run on this table.
     """
-    function = STEP_TYPES.get(step.get("type"))
     params = dict(step.get("params") or {})
+    if step.get("type") == FILE:
+        # A file node: its table is another uploaded file, sent along like the tables of merges.
+        # What comes in is not used: a file node is where a branch of the workflow starts.
+        key = f'file:{params.get("file", "")}'
+        if key not in (sources or {}):
+            raise ValueError("Upload a file in this node.")
+        table, file_name = sources[key]
+        return table.copy(), file_name, 0
+    function = STEP_TYPES.get(step.get("type"))
     if function is None:
         raise ValueError(f'{name} has an unknown type "{step.get("type")}".')
     column = params.get("column")

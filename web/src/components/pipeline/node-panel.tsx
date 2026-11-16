@@ -14,7 +14,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ColumnSummary, QualityReport, StepParams, TablePreview } from "@/lib/engine/types";
 import type { PipelineNode } from "@/lib/pipeline/build-graph";
 import { cleanParams, type Field, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
+import { FILE } from "@/lib/pipeline/steps";
 import { useAction } from "@/lib/use-action";
+import { FileUpload } from "./file-upload";
 import { reportUrl, useLoaded } from "./load";
 import { usePipeline } from "./pipeline-context";
 import { STATUS_META } from "./pipeline-node";
@@ -211,8 +213,11 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
   // What flows in and out came with the canvas: what the node before produced, and what this one produces.
   const input = parent && "table" in parent.data ? parent.data.table : undefined;
   const output = "table" in data ? data.table : undefined;
-  // The file node also shows the quality report of the file (loaded when its node was hovered, see `reportUrl`).
-  const [report, reportError] = useLoaded<QualityReport>(data.kind === "source" ? reportUrl(datasetId) : null);
+  // The file and the file nodes: nothing comes in, nothing to set. They show the quality report of
+  // their file (loaded when the node was hovered, see `reportUrl`), and a file node takes a new file.
+  const isFileNode = data.kind === "step" && data.type === FILE;
+  const fileLike = data.kind === "source" || isFileNode;
+  const [report, reportError] = useLoaded<QualityReport>(fileLike && data.status === "ok" ? reportUrl(datasetId, data.at) : null);
 
   // The form starts from the saved settings; "Save" is enabled once something differs.
   const type = data.kind === "step" ? STEP_TYPES[data.type] : undefined;
@@ -228,7 +233,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
 
   const producesData = data.kind === "source" || data.kind === "step";
   const linkButton = buttonVariants({ variant: "outline", size: "sm" });
-  const layout = data.kind === "source" ? "lg:grid-cols-[2fr_1fr]" : producesData || data.kind === "model" ? "lg:grid-cols-[1fr_20rem_1fr]" : "lg:grid-cols-[1fr_20rem]";
+  const layout = fileLike ? "lg:grid-cols-[2fr_1fr]" : producesData || data.kind === "model" ? "lg:grid-cols-[1fr_20rem_1fr]" : "lg:grid-cols-[1fr_20rem]";
 
   return (
     <>
@@ -258,11 +263,27 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
 
       {/* Columns side by side on a wide screen, each scrolling on its own; stacked in one scrolling page on a small one. */}
       <div className={`grid min-h-0 flex-1 content-start divide-y overflow-y-auto lg:content-stretch lg:divide-x lg:divide-y-0 lg:overflow-hidden ${layout}`}>
-        {data.kind === "source" ? (
-          // The file: nothing comes in and there is nothing to set, so the room goes to its quality report.
+        {fileLike ? (
+          // A file: nothing comes in and there is nothing to set, so the room goes to its quality report.
           <Section title="Quality report" hint="What the app understood of your file. The file itself is never modified: every step works on a copy.">
+            {isFileNode && (
+              <FileUpload
+                current={typeof data.params.file === "string" ? String(data.params.name) : null}
+                onUpload={(file) => {
+                  const form = new FormData();
+                  form.append("file", file);
+                  form.append("stepId", node.id);
+                  void run(`/api/datasets/${datasetId}/uploads`, "POST", form, `Now using ${file.name}`);
+                }}
+                onRemove={() => {
+                  removeStep(node.id);
+                  onClose();
+                }}
+                pending={pending}
+              />
+            )}
             {reportError && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{reportError}</p>}
-            {!report && !reportError && <Skeleton className="h-96 rounded-xl" />}
+            {data.status === "ok" && !report && !reportError && <Skeleton className="h-96 rounded-xl" />}
             {report && (
               <>
                 <SummaryCards report={report} />
@@ -285,7 +306,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
         )}
 
         {/* Middle: the node's own settings. */}
-        {data.kind !== "source" && (
+        {!fileLike && (
           <Section title="Settings" className="bg-muted/30">
             {data.kind === "dashboard" && (
               <p className="text-sm">This dashboard draws its charts from the data shown on the left. To feed it from another step, drag a link from that step to this node on the canvas.</p>

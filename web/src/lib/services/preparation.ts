@@ -5,8 +5,8 @@ import { createRecipe, findRecipe } from "@/lib/db/recipes";
 import { exportFile } from "@/lib/engine/client";
 import type { Step, StepParams } from "@/lib/engine/types";
 import { UserError } from "@/lib/errors";
-import { endOf, type Layout, parentOf, pathTo, SOURCE, UNLINKED } from "@/lib/pipeline/steps";
-import { engineInput, requireDataset, runDataset } from "./datasets";
+import { endOf, FILE, type Layout, parentOf, pathTo, SOURCE, UNLINKED } from "@/lib/pipeline/steps";
+import { engineInput, requireDataset, runDataset, storeUpload } from "./datasets";
 
 type Dataset = Awaited<ReturnType<typeof requireDataset>>;
 
@@ -48,7 +48,9 @@ export async function saveSteps(dataset: Dataset, steps: Step[], strict = false)
 export async function addStep(datasetId: string, type: string, params: StepParams, where: { after?: string; before?: string; strict?: boolean } = {}) {
   const dataset = await requireDataset(datasetId);
   const steps = dataset.steps as Step[];
-  const after = where.after ?? endOf(steps);
+  // A file node reads nothing: it starts a branch of its own, on its own file.
+  const after = type === FILE ? SOURCE : (where.after ?? endOf(steps));
+  if (type === FILE) where = { ...where, before: undefined };
   if (after !== UNLINKED && !pathTo(steps, after)) throw new UserError("The step to continue from no longer exists.");
   const step: Step = { id: randomUUID(), type, params, inputs: after === SOURCE ? [] : [after] };
 
@@ -104,7 +106,9 @@ export async function connect(datasetId: string, from: string, to: string, port?
     await updateDashboard(dashboard.id, { stepId: from });
     return;
   }
-  if (!steps.some((step) => step.id === to)) throw new UserError("This step no longer exists.");
+  const target = steps.find((step) => step.id === to);
+  if (!target) throw new UserError("This step no longer exists.");
+  if (target.type === FILE) throw new UserError("A file node reads its own file: nothing can be linked into it.");
   // `upstream` is everything `from` depends on. If `to` is in it, the data would go round in circles.
   if (upstream.some((step) => step.id === to)) throw new UserError("A step cannot read from a step that comes after it.");
   await saveSteps(dataset, steps.map((step) => (step.id === to ? { ...step, inputs: from === SOURCE ? [] : [from] } : step)));
@@ -127,11 +131,27 @@ export async function removeStep(datasetId: string, stepId: string) {
   const steps = dataset.steps as Step[];
   const removed = steps.find((step) => step.id === stepId);
   if (!removed) throw new UserError("This step no longer exists.");
+  // What read a file node is left unlinked: re-linking it to the main file would silently run it on other data.
+  const instead = removed.type === FILE ? [UNLINKED] : removed.inputs;
   const remaining = steps
     .filter((step) => step.id !== stepId)
-    .map((step) => (step.inputs.includes(stepId) ? { ...step, inputs: removed.inputs } : step));
+    .map((step) => (step.inputs.includes(stepId) ? { ...step, inputs: instead } : step));
   await saveSteps(dataset, remaining);
-  await moveReaders(datasetId, stepId, parentOf(removed));
+  await moveReaders(datasetId, stepId, removed.type === FILE ? UNLINKED : parentOf(removed));
+}
+
+/**
+ * Put an uploaded file in a file node (replacing the one it had). The file is
+ * checked and read by the engine first, then the pipeline runs again with it.
+ */
+export async function uploadToFileNode(datasetId: string, stepId: string, file: File) {
+  const dataset = await requireDataset(datasetId);
+  const steps = dataset.steps as Step[];
+  if (!steps.some((step) => step.id === stepId && step.type === FILE)) throw new UserError("This file node no longer exists.");
+  const { storageKey } = await storeUpload(file);
+  // ponytail: the file it replaces is kept. Recipes and dashboard replays copy steps, so another
+  // workflow may name the same file; delete stored files once nothing references them, if disk space matters.
+  await saveSteps(dataset, steps.map((step) => (step.id === stepId ? { ...step, params: { file: storageKey, name: file.name } } : step)));
 }
 
 /** Remember where nodes were dragged on the canvas. `positions` only needs the nodes that moved. */

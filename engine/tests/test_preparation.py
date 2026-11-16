@@ -242,6 +242,21 @@ def test_merge_with_another_source():
         apply_steps(huge, [{"type": "merge", "params": {"dataset": "h", "how": "join", "on": "k", "relation": "many_to_many"}}], {"h@": (huge, "huge")})
 
 
+def test_file_nodes_bring_another_file():
+    """A "file" step starts a branch with another uploaded file; a merge can then combine it with the main one."""
+    orders = pd.DataFrame({"client": ["a", "b"], "total": [10, 20]})
+    clients = pd.DataFrame({"code": ["a", "b"], "city": ["Paris", "Lyon"]})
+    file_step = {"id": "f", "type": "file", "params": {"file": "k1.csv", "name": "clients.csv"}, "inputs": []}
+    sources = {"file:k1.csv": (clients, "clients.csv")}
+    tables, results = run_pipeline(orders, [file_step], sources)
+    assert results[0]["status"] == "ok" and results[0]["label"] == "clients.csv" and list(tables["f"].columns) == ["code", "city"]
+    sources["d@f"] = (tables["f"], "clients.csv")
+    merged = apply_steps(orders, [{"type": "merge", "params": {"dataset": "d", "step": "f", "how": "join", "on": "client", "right_on": "code"}}], sources)[0]
+    assert merged["city"].tolist() == ["Paris", "Lyon"]
+    _, results = run_pipeline(orders, [{**file_step, "params": {}}])
+    assert results[0]["status"] == "error" and results[0]["error"] == "Upload a file in this node."
+
+
 def test_api_merges_a_second_file():
     """The second file travels with the request, with its own steps, and is merged by the engine."""
     client = TestClient(app)

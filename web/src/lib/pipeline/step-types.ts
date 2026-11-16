@@ -1,4 +1,4 @@
-import { Activity, ArrowDownUp, Calculator, CalendarClock, Columns3, CopyMinus, Database, Funnel, Group, type LucideIcon, Merge, PaintBucket, PencilLine, Replace, Type } from "lucide-react";
+import { Activity, ArrowDownUp, Calculator, CalendarClock, Columns3, CopyMinus, Database, FileUp, Funnel, Group, type LucideIcon, Merge, PaintBucket, PencilLine, Replace, Type } from "lucide-react";
 import type { StepParams } from "@/lib/engine/types";
 
 type Value = StepParams[string];
@@ -45,6 +45,14 @@ export function pickedColumns(params: StepParams): string[] {
  * To add one: write its function in engine/pybi/steps.py, then describe it here.
  */
 export const STEP_TYPES: Record<string, StepType> = {
+  // Its file is uploaded in its panel (see `FileUpload` in node-panel.tsx), so it has no form fields.
+  file: {
+    label: "Upload a file",
+    description: "Another data file (CSV, Excel, JSON or SQL), to merge with the others or to work on by itself.",
+    icon: FileUp,
+    color: "text-foreground",
+    fields: [],
+  },
   drop_duplicates: { label: "Remove duplicate rows", description: "Keep one copy of rows that are exactly identical.", icon: CopyMinus, color: "text-indigo-500", fields: [] },
   fill_missing: {
     label: "Fill missing values",

@@ -4,6 +4,7 @@ import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { BrainCircuit, CircleAlert, CircleCheck, CircleSlash, FileSpreadsheet, FolderInput, LayoutDashboard, LoaderCircle, type LucideIcon, Plus, Settings2, X } from "lucide-react";
 import type { NodeStatus, PipelineNode } from "@/lib/pipeline/build-graph";
 import { STEP_TYPES } from "@/lib/pipeline/step-types";
+import { FILE } from "@/lib/pipeline/steps";
 import { cn } from "@/lib/utils";
 import { load, reportUrl } from "./load";
 import { usePipeline } from "./pipeline-context";
@@ -42,7 +43,9 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
   // The file and the steps produce data, so other nodes can read from them.
   const producesData = data.kind === "source" || data.kind === "step";
   const isMerge = data.kind === "step" && data.type === "merge";
-  const shape = data.kind === "source" ? "rounded-l-[2rem] rounded-r-xl" : "rounded-xl";
+  // The file, and the file nodes, are where data starts: rounded on the left, nothing comes in.
+  const isFile = data.kind === "source" || (data.kind === "step" && data.type === FILE);
+  const shape = isFile ? "rounded-l-[2rem] rounded-r-xl" : "rounded-xl";
 
   return (
     // The root is the square only: React Flow measures it, so the links attach to its middle.
@@ -50,7 +53,7 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
       className="group relative size-16 cursor-pointer"
       title={data.error ? `${data.title}\n${data.error}` : data.title}
       // The file's quality report takes a moment to compute: start as soon as the mouse is on its node.
-      onMouseEnter={() => data.kind === "source" && load(reportUrl(datasetId)).catch(() => {})}
+      onMouseEnter={() => isFile && data.status === "ok" && load(reportUrl(datasetId, data.at)).catch(() => {})}
     >
       <div className={cn("grid size-full place-items-center border-2 bg-card shadow-sm transition-shadow group-hover:shadow-md", shape, status.card)}>
         <Icon className={`size-7 ${tint}`} />
@@ -58,7 +61,7 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
       </div>
 
       {/* The dots where links attach: left = what comes in, right = what goes out. A model keeps the data it was trained on. */}
-      {data.kind !== "source" && data.kind !== "external" && (
+      {!isFile && data.kind !== "external" && (
         <Handle type="target" position={Position.Left} isConnectable={data.kind !== "model"} className="!size-3" style={isMerge ? { top: "30%" } : undefined} />
       )}
       {/* A merge step has a second input, lower down: the table it merges with. */}

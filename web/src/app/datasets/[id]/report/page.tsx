@@ -1,4 +1,5 @@
 import { Download, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ColumnCard } from "@/components/quality/column-card";
@@ -10,7 +11,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewSwitch } from "@/components/view-switch";
 import { UserError } from "@/lib/errors";
-import { SOURCE } from "@/lib/pipeline/steps";
+import type { Step } from "@/lib/engine/types";
+import { FILE, SOURCE } from "@/lib/pipeline/steps";
 import { getDatasetReport } from "@/lib/services/datasets";
 
 /**
@@ -51,6 +53,15 @@ async function Report({ params, searchParams }: Pick<PageProps<"/datasets/[id]/r
   const { dataset, report } = result;
   // The last step that ran is the one this report describes (none = the raw file).
   const reported = report.stepLog.at(-1);
+  // The workflow's files: its main file and its file nodes. Each can be looked at on its own.
+  const steps = dataset.steps as Step[];
+  const fileNodes = steps.filter((other) => other.type === FILE && typeof other.params.name === "string");
+  const reportedFile = fileNodes.find((other) => other.id === reported?.id);
+  const choices = [
+    { href: `/datasets/${id}/report`, label: "End of the workflow", current: at === undefined },
+    { href: `/datasets/${id}/report?step=${SOURCE}`, label: dataset.fileName, current: at === SOURCE },
+    ...fileNodes.map((other) => ({ href: `/datasets/${id}/report?step=${encodeURIComponent(other.id)}`, label: String(other.params.name), current: at === other.id })),
+  ];
   const exportUrl = `/api/datasets/${dataset.id}/export?${at ? `step=${encodeURIComponent(at)}&` : ""}format=`;
 
   return (
@@ -60,7 +71,8 @@ async function Report({ params, searchParams }: Pick<PageProps<"/datasets/[id]/r
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-semibold tracking-tight">{dataset.name}</h1>
           <p className="text-sm text-muted-foreground">
-            Quality report of {reported ? `the data after the step "${reported.label}"` : `the file ${dataset.fileName}, before any step`}
+            Quality report of{" "}
+            {reportedFile ? `the file ${reported!.label}, before any step` : reported ? `the data after the step "${reported.label}"` : `the file ${dataset.fileName}, before any step`}
           </p>
         </div>
         {/* Plain download links: the browser handles the file, no JavaScript needed. */}
@@ -76,6 +88,21 @@ async function Report({ params, searchParams }: Pick<PageProps<"/datasets/[id]/r
           </a>
         </div>
       </header>
+      {choices.length > 2 && (
+        <nav aria-label="Data to look at" className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Look at:</span>
+          {choices.map((choice) => (
+            <Link
+              key={choice.href}
+              href={choice.href}
+              aria-current={choice.current ? "page" : undefined}
+              className={buttonVariants({ variant: choice.current ? "default" : "outline", size: "sm" })}
+            >
+              {choice.label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <SummaryCards report={report} />
 
       <section className="space-y-3">
