@@ -16,8 +16,8 @@
 | 1 | Open `datasets/sales.csv` in a text editor | "A typical French export: semicolons, `1 234,50`, `dd/mm/yyyy`, accents. Excel-style tools often choke on this." |
 | 2 | Drag `sales.csv` onto the drop zone | "No options to choose. The engine detects separator, encoding, number and date formats." |
 | 3 | You land on the pipeline: one node, the file. Click it | "Every dataset is a pipeline, like n8n. A node shows what comes in, its settings, and what goes out. Here the output is the raw file, with the problems found in it: 15 duplicate rows, missing regions, unusual revenue values." |
-| 4 | In the panel, click "Quality report". Show the summary cards and the column cards | "Each column gets a role: date, measure, category, identifier. The rest of the app relies on roles, never on column names." |
-| 5 | Hover a histogram bar; point at Lowest / Average / Highest. Then "Back to the pipeline" | "Outliers are gathered in the last bar, otherwise four data-entry errors would flatten the whole chart." |
+| 4 | Click "Standard view" at the bottom of the canvas. Show the summary cards and the column cards | "Each column gets a role: date, measure, category, identifier. The rest of the app relies on roles, never on column names." |
+| 5 | Hover a histogram bar; point at Lowest / Average / Highest. Then "Canvas view" at the bottom | "Outliers are gathered in the last bar, otherwise four data-entry errors would flatten the whole chart." |
 | 6 | Click the file node, then "Remove duplicates"; in the panel that opens, click the next recommended fix, and so on | "One click per problem. Each fix becomes a node. Its panel shows 1,215 rows in, 1,200 out, and what is still wrong." |
 | 7 | Open the arrow next to a fix | "The engine recommends one fix and offers alternatives: median, average, or remove the rows." |
 | 8 | Close the panel. Point at the green borders and the row counts on the links. Remove a step with its × | "Green means it ran. The original file is never modified: the data at any node is the file plus the steps before it, so removing a step loses nothing." |
@@ -26,7 +26,7 @@
 | 8d | Use the "+" on a link to insert "Rename a column", and rename a column that a later step uses | "Red, with the reason: the next step needs a column that no longer exists. What follows is grey, the other branch still works. Fix the name and it is green again." |
 | 8e | "+" > "SQL query": `SELECT "Région", SUM(Quantité) AS total FROM data GROUP BY 1` | "For people who know SQL, any reshaping in one step. It can only read: the engine refuses anything else." |
 | 8f | "+" > "Merge with other data", pick another dataset or a step of this pipeline, "How the rows relate": many to many; hover the second link and delete it with its bin | "Two sources become one table: rows added underneath, or columns matched on a key, one-to-one up to many-to-many. A merge step has two inputs." |
-| 8g | "+" on the last node: "Suggested fixes" at the top of the sidebar; apply two | "The quality problems of the data at that node, in one place. Each fix adds a step and the next one goes after it." |
+| 8g | "+" on the last node: open "Suggested fixes" at the top of the sidebar; apply two | "The quality problems of the data at that node, in one place. Each fix adds a step and the next one goes after it." |
 | 8h | "+" > "Prediction model" | "A model is a node too: data in, what it learned out. Four kinds of model were compared and the best one kept." |
 | 9 | "Save as recipe", name it | "The whole pipeline is now reusable." |
 | 10 | Upload `sales.csv` again (as "next month"), "Apply a recipe" | "Same cleaning in one click. The median is recomputed on the new file." |

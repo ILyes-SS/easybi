@@ -683,3 +683,48 @@ No new library, no migration.
 ### My verification
 
 - *To complete.*
+
+## Entry 13 — Corrections to entry 12, workflows with several files
+
+### Prompt
+
+> remove these three buttons from each node [screenshot: New dashboard, Predict or forecast, Quality report]. I meant you put the headers in the first column [screenshot] not write them vertically (in bigger view the table go back to normal), the add and delete buttons on the link are unclickable. remove the quality report button and replace it with 'Standard view' button and put it at the bottom (standard view should also have a fixed button that do the same thing ), collapse the suggested fixes section when user open the sidebar also fixes should be optimistic (not load everytime). I want a node for uploading files (datasets) just like the first node so new 'workflows' shouldnt depend on droping a file but user should be able to create a workflow and upload the files he want (adjust standard view to match that), dashoboard and model should sit between the suggested fixes and the steps in the sidebar, use different colors for the steps icons. remove the <- back link in the canva and the engine connected badge at the top. and finally apply the fix you suggested
+
+### Generated output
+
+| Asked | What was built | Where |
+|---|---|---|
+| Remove three buttons | Only CSV and Excel stay in a node panel's header | `node-panel.tsx` |
+| Headers in the first column | The small tables are turned: one line per column, its name first, one column per row; "Bigger view" shows the usual table | `preview-table.tsx` |
+| Link buttons unclickable | The hidden row count lay over the buttons and took the clicks; it no longer takes the mouse | `flow-edge.tsx` |
+| Standard view | "Standard view" fixed at the bottom of the canvas; "Canvas view" fixed at the bottom of the standard view | `view-switch.tsx` |
+| Fixes folded and instant | The page's single run of the pipeline also returns each node's quality problems; the sidebar section is folded, opens without loading, and after a fix shows the problems left at once | `/pipeline` in `engine/api/main.py`, `add-node-sidebar.tsx` |
+| Workflows and file nodes | "New empty workflow" on the home page; its canvas starts with one node to upload its first file into. "Add a node" > "Upload a file" adds a file node, drawn like the first node, with its upload area and quality report in its panel. Merges can read file nodes | `empty-workflow.tsx`, `file-upload.tsx`, `run_step` in `engine/pybi/steps.py`, `uploadToFileNode` in `preparation.ts` |
+| Standard view for several files | "Look at": the end of the workflow, the main file, each file node | `web/src/app/datasets/[id]/report/page.tsx` |
+| Sidebar order and colours | Fixes, then dashboard and model, then the steps, each kind of step with its own colour (on the canvas too) | `add-node-sidebar.tsx`, `step-types.ts` |
+| Back link and engine badge | Removed | `page.tsx`, `site-header.tsx` |
+| The suggested fix | Replacing a value no longer fills the empty cells of a text column | `replace_values` |
+
+No new library, no migration: a workflow without a file keeps empty file fields.
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| "End of the workflow" showed the file node instead of the merge that reads it | Browser test of the standard view | A step read by a merge is no longer an end; tested |
+| A merge of a file node was named after the workflow | Screenshot of the canvas | Named after the file |
+| Deleting a file node would have re-linked what read it to the main file, running it on other data | Review before writing it | What read it is left unlinked |
+| Asking for the problems of every node makes the page load slower (about 0.07 s per node on the sales example) | Timed | Accepted, to make the fixes instant |
+
+### How the AI verified the results
+
+- `uv run pytest`: 55 passed. `node scripts/test-pipeline.mjs`: ok. Type check and ESLint: no errors. `node scripts/test-mcp.mjs`: passed on the three examples.
+- Browser: a new empty workflow, its first file uploaded on its node, a second file in a file node, both joined (the end of the workflow has the second file's column), the standard view listing both files, the file node removed (the merge turns red), the workflow deleted. The link "+" opened the sidebar; the fixes opened folded and at once; the sales pipeline's tables showed their column names in the first column.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete.*
