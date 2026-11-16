@@ -1,15 +1,13 @@
 "use client";
 
-import { BrainCircuit, LayoutDashboard, Lightbulb, Search } from "lucide-react";
+import { BrainCircuit, ChevronRight, LayoutDashboard, Lightbulb, Search } from "lucide-react";
 import { useState } from "react";
 import { IssueList } from "@/components/quality/issue-list";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import type { Issue, NodePreview } from "@/lib/engine/types";
+import type { Fix, Issue } from "@/lib/engine/types";
 import { STEP_TYPES } from "@/lib/pipeline/step-types";
 import { UNLINKED } from "@/lib/pipeline/steps";
-import { useLoaded } from "./load";
 import { type Place, usePipeline } from "./pipeline-context";
 
 /**
@@ -18,24 +16,31 @@ import { type Place, usePipeline } from "./pipeline-context";
  * the fixes for the quality problems of the data at that place, every kind of
  * step, and a dashboard or a prediction model, all filtered by a search box.
  * @param title the name of the node the new one reads from.
+ * @param issuesAt the quality problems of the data a node produces, as the canvas received them:
+ * undefined while the canvas does not have that node yet, null when it produced no data.
  */
-export function AddNodeSidebar({ place, title, onClose }: { place: Place | null; title: string; onClose: () => void }) {
+export function AddNodeSidebar({ place, title, issuesAt, onClose }: { place: Place | null; title: string; issuesAt: (nodeId: string) => Issue[] | null | undefined; onClose: () => void }) {
   return (
     <Dialog open={place !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="top-0 right-0 left-auto flex h-dvh max-h-dvh w-full max-w-md translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 data-open:slide-in-from-right-8 data-open:zoom-in-100 sm:max-w-md">
         {/* A new key for each place: the search and the fixes start again. */}
-        {place && <SidebarBody key={`${place.after}>${place.before ?? ""}`} place={place} title={title} onClose={onClose} />}
+        {place && <SidebarBody key={`${place.after}>${place.before ?? ""}`} place={place} title={title} issuesAt={issuesAt} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function SidebarBody({ place: start, title, onClose }: { place: Place; title: string; onClose: () => void }) {
+function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place; title: string; issuesAt: (nodeId: string) => Issue[] | null | undefined; onClose: () => void }) {
   const { addStep, addDashboard, trainModel, pending } = usePipeline();
   const [query, setQuery] = useState("");
   // After a fix, the next one goes after it: the place moves on while the sidebar stays open.
   const [place, setPlace] = useState(start);
   const [fixed, setFixed] = useState(0);
+  // Right after a fix, the canvas does not have the new step yet: its problems are guessed as
+  // the ones before, minus the one just fixed, until the real ones arrive.
+  const [guessed, setGuessed] = useState<Issue[] | null>(null);
+  const known = issuesAt(place.after);
+  const issues = known === undefined ? guessed : known;
   const alone = place.after === UNLINKED;
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (...texts: string[]) => words.every((word) => texts.some((text) => text.toLowerCase().includes(word)));
@@ -67,25 +72,21 @@ function SidebarBody({ place: start, title, onClose }: { place: Place; title: st
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
         {!alone && (
           <Fixes
-            key={place.after}
-            at={place.after}
+            issues={issues}
             matches={matches}
-            onApply={async (fix) => {
+            searching={words.length > 0}
+            onApply={async (issue, fix) => {
+              if (pending) return; // one change at a time
               // quiet: stay here instead of opening the new step's panel, to go on with the next fix.
               const stepId = await addStep(fix.step.type, place, fix.step.params, true);
               if (stepId) {
+                setGuessed((issues ?? []).filter((other) => other !== issue));
                 setPlace({ ...place, after: stepId });
                 setFixed(fixed + 1);
               }
             }}
           />
         )}
-
-        <Group title="Steps">
-          {steps.map(([type, { label, description, icon: Icon }]) => (
-            <Choice key={type} icon={<Icon className="size-5 text-primary" />} label={label} description={description} disabled={pending} onPick={() => choose(() => void addStep(type, place))} />
-          ))}
-        </Group>
 
         {/* A dashboard or a model reads data: it hangs from a node, never on a link nor on its own. */}
         {!alone && !place.before && builds.length > 0 && (
@@ -98,6 +99,13 @@ function SidebarBody({ place: start, title, onClose }: { place: Place; title: st
         {(alone || place.before) && !words.length && (
           <p className="text-xs text-muted-foreground">Dashboards and prediction models are added after a node, with its &quot;+&quot;.</p>
         )}
+
+        <Group title="Steps">
+          {steps.map(([type, { label, description, icon: Icon, color }]) => (
+            <Choice key={type} icon={<Icon className={`size-5 ${color}`} />} label={label} description={description} disabled={pending} onPick={() => choose(() => void addStep(type, place))} />
+          ))}
+        </Group>
+
         {steps.length === 0 && builds.length === 0 && <p className="text-sm text-muted-foreground">Nothing matches &quot;{query}&quot;.</p>}
       </div>
     </>
@@ -133,28 +141,29 @@ function Choice({ icon, label, description, disabled, onPick }: { icon: React.Re
   );
 }
 
-/** The quality problems of the data at `at`, each with its one-click fix. */
-function Fixes({ at, matches, onApply }: { at: string; matches: (...texts: string[]) => boolean; onApply: (fix: Issue["fixes"][number]) => void }) {
+/**
+ * The quality problems of the data where the node goes, each with its one-click
+ * fix. Folded by default; it opens by itself while searching finds a fix.
+ */
+function Fixes({ issues, matches, searching, onApply }: { issues: Issue[] | null; matches: (...texts: string[]) => boolean; searching: boolean; onApply: (issue: Issue, fix: Fix) => void }) {
   const { datasetId } = usePipeline();
-  const [preview, error] = useLoaded<NodePreview>(`/api/datasets/${datasetId}/preview?step=${encodeURIComponent(at)}`);
-  const issues = preview?.output ? preview.issues.filter((issue) => matches(issue.message, ...issue.fixes.map((fix) => fix.label))) : [];
-  // While searching, an empty list is just noise.
-  if (preview?.output && issues.length === 0 && preview.issues.length > 0) return null;
+  const shown = (issues ?? []).filter((issue) => matches(issue.message, ...issue.fixes.map((fix) => fix.label)));
+  if (searching && shown.length === 0) return null; // while searching, an empty list is just noise
   return (
-    <section className="space-y-1.5">
-      <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+    <details open={searching || undefined} className="group/fixes rounded-xl border">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 p-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-3.5 transition-transform group-open/fixes:rotate-90" />
         <Lightbulb className="size-3.5 text-amber-500" />
         Suggested fixes
-      </h3>
-      {error ? (
-        <p className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">{error}</p>
-      ) : !preview ? (
-        <Skeleton className="h-24 rounded-xl" />
-      ) : !preview.output ? (
-        <p className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">This node has no data: it did not run. Fix it first.</p>
-      ) : (
-        <IssueList datasetId={datasetId} issues={issues} onApply={onApply} />
-      )}
-    </section>
+        <span className="ml-auto font-normal normal-case">{issues === null ? "no data here" : `${issues.length} problem${issues.length === 1 ? "" : "s"}`}</span>
+      </summary>
+      <div className="px-3 pb-3">
+        {issues === null ? (
+          <p className="text-sm text-muted-foreground">This node has no data: it did not run. Fix it first.</p>
+        ) : (
+          <IssueList datasetId={datasetId} issues={shown} onApply={(fix) => onApply(shown.find((issue) => issue.fixes.includes(fix))!, fix)} />
+        )}
+      </div>
+    </details>
   );
 }

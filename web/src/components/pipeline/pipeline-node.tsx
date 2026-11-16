@@ -38,7 +38,7 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
   const status = STATUS_META[data.status];
   const StatusIcon = status.icon;
   const Icon = data.kind === "step" ? (STEP_TYPES[data.type]?.icon ?? Settings2) : KIND_META[data.kind].icon;
-  const tint = data.kind === "step" ? "text-primary" : KIND_META[data.kind].tint;
+  const tint = data.kind === "step" ? (STEP_TYPES[data.type]?.color ?? "text-primary") : KIND_META[data.kind].tint;
   // The file and the steps produce data, so other nodes can read from them.
   const producesData = data.kind === "source" || data.kind === "step";
   const isMerge = data.kind === "step" && data.type === "merge";

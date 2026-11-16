@@ -86,6 +86,11 @@ def profile_file(loaded: Loaded) -> dict:
     return {"options": used_options, "stepLog": log, **profile(df)}
 
 
+def issues_of(df: pd.DataFrame) -> list[dict]:
+    """The quality problems of a table, each with its fixes: the same as in its quality report."""
+    return find_issues(df, [profile_column(df[name]) for name in df.columns])
+
+
 @app.post("/pipeline")
 def pipeline_route(received: Annotated[dict, Depends(read_input)], preview: bool = Form(False), tables: bool = Form(False)) -> dict:
     """Run a pipeline that may branch and say, for every step, whether it worked (see `run_pipeline`).
@@ -98,7 +103,8 @@ def pipeline_route(received: Annotated[dict, Depends(read_input)], preview: bool
     goes in and out of the last step of the list (of the file when there are
     no steps): {input, output, issues}, see `table_preview`. With `tables`, the
     source and every successful step also carry `table`: their first rows, so
-    the interface can show what flows between nodes without asking again.
+    the interface can show what flows between nodes without asking again,
+    and `issues`: their quality problems with one-click fixes (see `find_issues`).
     """
     df, step_list = received["df"], received["steps"]
     produced, results = run_pipeline(df, step_list, received["sources"])
@@ -106,10 +112,10 @@ def pipeline_route(received: Annotated[dict, Depends(read_input)], preview: bool
         if result["id"] in produced:
             result["columns"] = column_summary(produced[result["id"]])
             if tables:
-                result["table"] = table_preview(produced[result["id"]])
+                result["table"], result["issues"] = table_preview(produced[result["id"]]), issues_of(produced[result["id"]])
     answer = {"source": {"rows": len(df), "columns": column_summary(df)}, "steps": results, "preview": None}
     if tables:
-        answer["source"]["table"] = table_preview(df)
+        answer["source"]["table"], answer["source"]["issues"] = table_preview(df), issues_of(df)
     if preview:
         last = step_list[-1] if step_list else None
         before = produced.get((last.get("inputs") or [SOURCE])[0]) if last else None
@@ -118,7 +124,7 @@ def pipeline_route(received: Annotated[dict, Depends(read_input)], preview: bool
             "input": None if before is None else table_preview(before),
             "output": None if after is None else table_preview(after),
             # The same issues and one-click fixes as the quality report, for the data coming out.
-            "issues": [] if after is None else find_issues(after, [profile_column(after[name]) for name in after.columns]),
+            "issues": [] if after is None else issues_of(after),
         }
     return answer
 

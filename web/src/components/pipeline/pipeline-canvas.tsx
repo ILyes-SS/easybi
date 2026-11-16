@@ -173,6 +173,13 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     else setOpenId(node.id);
   }
 
+  /** The quality problems of a node's data, as the server sent them (see `AddNodeSidebar`). */
+  function issuesAt(nodeId: string) {
+    const node = nodes.find((candidate) => candidate.id === nodeId && candidate.id !== GHOST);
+    if (!node) return undefined;
+    return node.data.status === "ok" && "issues" in node.data ? (node.data.issues ?? []) : null;
+  }
+
   const openNode = nodes.find((node) => node.id === openId) ?? null;
   const parentId = edges.find((edge) => edge.target === openId && !edge.data?.port)?.source;
   const trainNode = nodes.find((node) => node.id === trainAt);
@@ -209,7 +216,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
         <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: 0.15 }} />
         <MiniMap position="bottom-right" pannable zoomable className="max-sm:hidden" nodeColor={(node: PipelineNode) => MINIMAP_COLORS[node.data.status]} />
       </ReactFlow>
-      <AddNodeSidebar place={adder} title={nodes.find((node) => node.id === adder?.after)?.data.title ?? ""} onClose={() => setAdder(null)} />
+      <AddNodeSidebar place={adder} title={nodes.find((node) => node.id === adder?.after)?.data.title ?? ""} issuesAt={issuesAt} onClose={() => setAdder(null)} />
       <NodePanel node={openNode} parent={nodes.find((node) => node.id === parentId) ?? null} steps={nodes.filter((node) => stepIds.has(node.id) && node.id !== GHOST)} onClose={() => setOpenId(null)} />
 
       {/* Training a model from the canvas: the same form as the Predictions page; the model then appears as a node. */}

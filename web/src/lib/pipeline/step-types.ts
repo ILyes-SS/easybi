@@ -26,7 +26,8 @@ export type Field = {
   showIf?: (params: StepParams) => boolean;
 };
 
-export type StepType = { label: string; description: string; icon: LucideIcon; fields: Field[] };
+/** `color`: the colour of its icon (a Tailwind class), so the kinds of step are told apart at a glance. */
+export type StepType = { label: string; description: string; icon: LucideIcon; color: string; fields: Field[] };
 
 const column: Field = { name: "column", label: "Column", kind: "column" };
 
@@ -44,11 +45,12 @@ export function pickedColumns(params: StepParams): string[] {
  * To add one: write its function in engine/pybi/steps.py, then describe it here.
  */
 export const STEP_TYPES: Record<string, StepType> = {
-  drop_duplicates: { label: "Remove duplicate rows", description: "Keep one copy of rows that are exactly identical.", icon: CopyMinus, fields: [] },
+  drop_duplicates: { label: "Remove duplicate rows", description: "Keep one copy of rows that are exactly identical.", icon: CopyMinus, color: "text-indigo-500", fields: [] },
   fill_missing: {
     label: "Fill missing values",
     description: "Decide what to put in the empty cells of a column.",
     icon: PaintBucket,
+    color: "text-amber-500",
     fields: [
       column,
       {
@@ -70,6 +72,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     label: "Handle unusual values",
     description: "Deal with numbers far above or below the rest.",
     icon: Activity,
+    color: "text-rose-500",
     fields: [
       { ...column, only: "number" },
       {
@@ -96,6 +99,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     label: "Keep some rows",
     description: "Keep only the rows that pass a test.",
     icon: Funnel,
+    color: "text-emerald-500",
     fields: [
       column,
       {
@@ -119,18 +123,21 @@ export const STEP_TYPES: Record<string, StepType> = {
     label: "Rename a column",
     description: "Give a column a clearer name.",
     icon: PencilLine,
+    color: "text-slate-400",
     fields: [column, { name: "new_name", label: "New name", kind: "text" }],
   },
   replace_values: {
     label: "Replace a value",
     description: 'Replace one value by another, for example "paris" by "Paris".',
     icon: Replace,
+    color: "text-orange-500",
     fields: [column, { name: "find", label: "Find", kind: "text" }, { name: "replace", label: "Replace with", kind: "text" }],
   },
   sort_rows: {
     label: "Sort rows",
     description: "Order the rows by a column.",
     icon: ArrowDownUp,
+    color: "text-cyan-500",
     fields: [
       column,
       {
@@ -144,11 +151,12 @@ export const STEP_TYPES: Record<string, StepType> = {
       },
     ],
   },
-  drop_column: { label: "Remove a column", description: "Delete a column you do not need.", icon: Columns3, fields: [column] },
+  drop_column: { label: "Remove a column", description: "Delete a column you do not need.", icon: Columns3, color: "text-red-500", fields: [column] },
   change_type: {
     label: "Fix a column's format",
     description: "Read a column as numbers, dates or text when the import got it wrong.",
     icon: Type,
+    color: "text-lime-500",
     fields: [
       column,
       {
@@ -167,6 +175,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     label: "Compute a new column",
     description: "A new column from other columns: revenue minus cost, the average of three grades, first and last name joined...",
     icon: Calculator,
+    color: "text-yellow-500",
     fields: [
       { name: "new_name", label: "Name of the new column", kind: "text" },
       {
@@ -193,6 +202,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     label: "Extract part of a date",
     description: "A new column with the year, the month or the weekday of a date.",
     icon: CalendarClock,
+    color: "text-teal-500",
     fields: [
       { ...column, only: "date" },
       {
@@ -215,6 +225,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     label: "Group numbers into ranges",
     description: "A new category column: low, medium, high... with the same number of rows in each.",
     icon: Group,
+    color: "text-pink-500",
     fields: [
       { ...column, only: "number" },
       { name: "bins", label: "Number of groups", kind: "choice", options: [2, 3, 4, 5, 10].map((value) => ({ value, label: String(value) })) },
@@ -224,6 +235,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     label: "Merge with other data",
     description: "Combine this table with another dataset, or with another branch of this pipeline.",
     icon: Merge,
+    color: "text-fuchsia-500",
     fields: [
       { name: "source", label: "Merge with", kind: "source", hint: "Or drag a link from a step to the lower dot of this node." },
       {
@@ -268,6 +280,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     label: "SQL query",
     description: "Reshape the data with a SELECT. The incoming table is called data.",
     icon: Database,
+    color: "text-blue-500",
     fields: [{ name: "query", label: "Query", kind: "code", hint: 'Example: SELECT "Région", SUM(Quantité) AS total FROM data GROUP BY 1' }],
   },
 };

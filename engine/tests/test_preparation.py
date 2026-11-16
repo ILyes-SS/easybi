@@ -165,6 +165,9 @@ def test_api_pipeline_preview():
     # With "tables", every node that produced data carries its first rows: the canvas shows them without asking again.
     run = client.post("/pipeline", files={"file": ("sales.csv", content)}, data={"steps": steps, "tables": "true"}).json()
     assert run["source"]["table"]["rowCount"] == 1215 and run["steps"][0]["table"]["rowCount"] == 1200 and "table" not in run["steps"][1]
+    # ... and its quality problems: the file has duplicates, the deduplicated data no longer does.
+    assert any(issue["kind"] == "duplicates" for issue in run["source"]["issues"])
+    assert not any(issue["kind"] == "duplicates" for issue in run["steps"][0]["issues"])
 
 
 def test_formats_features_and_sql():

@@ -1,5 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
-import type { ColumnSummary, PipelineRun, Step, StepParams, TablePreview } from "@/lib/engine/types";
+import type { ColumnSummary, Issue, PipelineRun, Step, StepParams, TablePreview } from "@/lib/engine/types";
 import { formatNumber } from "@/lib/format";
 import type { ModelReport } from "@/lib/ml/types";
 import { type Layout, parentOf, SOURCE } from "./steps";
@@ -19,8 +19,9 @@ export type PipelineNodeData = {
   at: string;
 } & (
   // `table`: the first rows the node produced, shown in its panel and in the panels of the nodes that read it.
-  | { kind: "source"; columns: ColumnSummary[]; table?: TablePreview }
-  | { kind: "step"; type: string; params: StepParams; reads: string; columns?: ColumnSummary[]; table?: TablePreview }
+  // `issues`: the quality problems of that data, offered as fixes when a node is added after it.
+  | { kind: "source"; columns: ColumnSummary[]; table?: TablePreview; issues?: Issue[] }
+  | { kind: "step"; type: string; params: StepParams; reads: string; columns?: ColumnSummary[]; table?: TablePreview; issues?: Issue[] }
   | { kind: "dashboard"; href: string }
   | { kind: "model"; href: string; report: ModelReport }
   // Another dataset that a merge step reads: shown so the second link of the merge has a visible origin.
@@ -75,7 +76,7 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
   const reads = new Map<string, string>(); // node id -> the node it reads from
   const rowsOut = new Map<string, number>([[SOURCE, run.source.rows]]); // only for nodes that produced data
 
-  data.set(SOURCE, { kind: "source", at: SOURCE, title: input.fileName, subtitle: rowsText(run.source.rows), status: "ok", columns: run.source.columns, table: run.source.table });
+  data.set(SOURCE, { kind: "source", at: SOURCE, title: input.fileName, subtitle: rowsText(run.source.rows), status: "ok", columns: run.source.columns, table: run.source.table, issues: run.source.issues });
 
   input.steps.forEach((step, index) => {
     const result = run.steps[index];
@@ -91,6 +92,7 @@ export function buildGraph(input: PipelineInput): { nodes: PipelineNode[]; edges
       reads: parentOf(step),
       columns: result.columns,
       table: result.table,
+      issues: result.issues,
       title: result.label ?? STEP_TYPES[step.type]?.label ?? step.type,
       subtitle: !ok ? "" : removed > 0 ? `${formatNumber(removed)} rows removed` : result.rowsChanged ? `${formatNumber(result.rowsChanged)} rows changed` : rowsText(result.rowsAfter!),
       status: result.status,
