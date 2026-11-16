@@ -1,5 +1,4 @@
-import { ArrowLeft, Download, TriangleAlert } from "lucide-react";
-import Link from "next/link";
+import { Download, TriangleAlert } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ColumnCard } from "@/components/quality/column-card";
@@ -9,6 +8,7 @@ import { SummaryCards } from "@/components/quality/summary-cards";
 import { StateMessage } from "@/components/state-message";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ViewSwitch } from "@/components/view-switch";
 import { UserError } from "@/lib/errors";
 import { SOURCE } from "@/lib/pipeline/steps";
 import { getDatasetReport } from "@/lib/services/datasets";
@@ -30,12 +30,8 @@ async function Report({ params, searchParams }: Pick<PageProps<"/datasets/[id]/r
   const { id } = await params;
   const { step } = await searchParams;
   const at = typeof step === "string" ? step : undefined;
-  const back = (
-    <Link href={`/datasets/${id}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-      <ArrowLeft className="size-4" />
-      Back to the pipeline
-    </Link>
-  );
+  // Always at the bottom of the screen, like the "Standard view" button of the canvas.
+  const back = <ViewSwitch datasetId={id} to="canvas" />;
   let result;
   try {
     result = await getDatasetReport(id, at);
@@ -58,7 +54,7 @@ async function Report({ params, searchParams }: Pick<PageProps<"/datasets/[id]/r
   const exportUrl = `/api/datasets/${dataset.id}/export?${at ? `step=${encodeURIComponent(at)}&` : ""}format=`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-16">
       {back}
       <header className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">

@@ -1,13 +1,12 @@
-import { ArrowLeft, FileSearch, TriangleAlert } from "lucide-react";
-import Link from "next/link";
+import { TriangleAlert } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DataMenu } from "@/components/pipeline/data-menu";
 import { PipelineCanvas } from "@/components/pipeline/pipeline-canvas";
 import { ApplyRecipeMenu, SaveRecipeButton } from "@/components/prepare/recipe-actions";
 import { StateMessage } from "@/components/state-message";
-import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ViewSwitch } from "@/components/view-switch";
 import { listDashboardsOfDataset } from "@/lib/db/dashboards";
 import { findDataset, listDatasets } from "@/lib/db/datasets";
 import { listModelsOfDataset } from "@/lib/db/models";
@@ -62,19 +61,11 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-background px-4 py-2">
-        <Link href="/" aria-label="All datasets" title="All datasets" className="text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" />
-        </Link>
         <h1 className="truncate font-semibold">{dataset.name}</h1>
         <p className="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground lg:block">
           Click a node to see its data and settings. Hover it and click its + to add a step, a dashboard or a model. Drag from a right dot to a left dot to link two nodes.
         </p>
         <div className="ml-auto flex flex-wrap gap-2">
-          {/* The other view of the same data: its quality report as one page. */}
-          <Link href={`/datasets/${id}/report`} className={buttonVariants({ size: "sm", variant: "outline" })}>
-            <FileSearch />
-            Quality report
-          </Link>
           <DataMenu datasetId={id} watchFile={dataset.watchFile} />
           {recipes.length > 0 && (
             <ApplyRecipeMenu
@@ -88,6 +79,7 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
       </header>
       <div className="min-h-0 flex-1">
         <PipelineCanvas datasetId={id} datasets={datasets} nodes={graph.nodes} edges={graph.edges} />
+        <ViewSwitch datasetId={id} to="standard" />
       </div>
     </>
   );

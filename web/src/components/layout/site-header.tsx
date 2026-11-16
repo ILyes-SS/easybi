@@ -1,20 +1,6 @@
 import { ChartColumn } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
-import { Badge } from "@/components/ui/badge";
-import { isEngineOnline } from "@/lib/engine/client";
 import { ThemeToggle } from "./theme-toggle";
-
-/** Small badge telling the user whether the Python engine can be reached. */
-async function EngineStatus() {
-  const online = await isEngineOnline();
-  return (
-    <Badge variant="outline" className="gap-1.5">
-      <span className={`size-2 rounded-full ${online ? "bg-emerald-500" : "bg-red-500"}`} />
-      {online ? "Engine connected" : "Engine offline"}
-    </Badge>
-  );
-}
 
 /** Top bar shown on every page. */
 export function SiteHeader() {
@@ -28,9 +14,6 @@ export function SiteHeader() {
           PyBI Studio
         </Link>
         <div className="ml-auto flex items-center gap-2">
-          <Suspense>
-            <EngineStatus />
-          </Suspense>
           <ThemeToggle />
         </div>
       </div>

@@ -5,15 +5,6 @@ import type { PipelineRun, QualityReport, Step } from "./types";
 
 const ENGINE_URL = process.env.ENGINE_URL ?? "http://localhost:8000";
 
-/** True if the Python engine answers. Used for the status badge in the header. */
-export async function isEngineOnline(): Promise<boolean> {
-  try {
-    return (await fetch(`${ENGINE_URL}/health`)).ok;
-  } catch {
-    return false;
-  }
-}
-
 /** Another table that a "merge" step combines with: its file, how to read and clean it, and the key the step names it by. */
 export type OtherSource = { key: string; name: string; content: Uint8Array<ArrayBuffer>; fileName: string; options: object; steps: Step[] };
 
