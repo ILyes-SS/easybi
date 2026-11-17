@@ -776,3 +776,51 @@ No new library, no migration.
 ### My verification
 
 - *To complete.*
+
+## Entry 15 — Faster runs, per-column settings, panel tabs, new indicators
+
+### Prompt
+
+> know when a column is integer not float. dont force the same settings when including multiple columns in a node. in quick fixes group all replace values (like similar names etc) in one node in addition to **Apply to more columns we need to apply to the same column**. ability to remove a suggestion. I want a ctrl + rectangle select to select multiple nodes and move them together. I want to see quality report in every node using a button at the top (with how current dataset look like) so to do this make a tabgroup in top middle that includes node settings, quality report and 'removed and edited rows'. ordering rows by multiple columns (when the values of the main column are equal). applying all fixes together should display the nodes that are being applied optimistaclly not just one node. adding node should be optimistic. I want running nodes to feel instant. when a workflow has two parallel chains of nodes (second chain is continuation for organization) I want the link of the connection of the last node in chain 1 with first node of chain 2 to look like a mirrored S instead of a Z. in adding indicators I want to do something like percentage of a value in a column and number of unique values in a column etc
+
+### Generated output
+
+| Asked | What was built | Where |
+|---|---|---|
+| Whole numbers or decimals | Number columns carry `whole` (also true for 2.0, 15.0: a column of whole numbers with one empty cell is stored as decimals). "Whole numbers"/"Decimals" badge on the column card, "whole"/"decimal" in table headers | `whole_numbers` in `profiling.py`, `column-card.tsx`, `preview-table.tsx` |
+| Own settings per extra column, same column again | `also_columns` entries may be `{column, ...settings}` (a plain name keeps the step's settings, as before). Each extra column is a block with all the step's settings; "Another column" starts from a copy of them, "Again on <column>" starts empty | `run_step`, `MoreColumns` in `node-panel.tsx`, `moreColumns` in `step-types.ts` |
+| Replacements in one node | "Apply all" puts every replacement in one step: the first, the others as its extra columns | `chainOf` in `issue-list.tsx` |
+| Remove a suggestion | A × on each suggestion; "Show the N suggestions you removed" brings them back; removed ones are left out of "apply all". Kept per workflow in this browser (localStorage), known by kind, column and fixes, not by the message, whose counts change | `useRemovedSuggestions` |
+| Ctrl + rectangle | Ctrl (⌘) + drag on the background selects the nodes it touches; dragging one moves them all, and their places are saved; Shift + click adds a node to the selection | `pipeline-canvas.tsx` |
+| Quality report in every node | Tabs in the middle of a step's header: Node settings, Quality report (the data after this step, laid out like a file's, bar rows on the right), Removed and edited rows (moved from its dialog) | `Tabs`, `ChangesView` in `node-panel.tsx` |
+| Sort by several columns | "Then sort by" section in the sort step: each column with its own order, one sort | `sort_rows(then_by)` |
+| Optimistic apply all, optimistic add | The canvas chooses the new steps' ids (the server checks they are fresh UUIDs) and draws every new node at once, linked, grey with a spinner; a single new node's panel opens at once | `addSteps` in `pipeline-canvas.tsx` and `preparation.ts` |
+| Running feels instant | "Save and run" goes through the canvas: the node shows "Running…" at once. And the waiting itself was cut (see below) | `updateStep` in `pipeline-canvas.tsx` |
+| Mirrored S | A link going back to the left is drawn out to the right, back along the gap between the rows, in from the left | `flow-edge.tsx` |
+| New indicators | "Number of different values" and "Percentage of rows equal to a value" (of all rows, empty cells included), on any column; a column with few values offers them in a list | `kpi_value` in `charts.py`, `widget-builder.tsx`, MCP `add_indicator` |
+
+Speed: on the 35-step workflow, the page took 9 s to load. Timing showed the steps themselves ran in 0.45 s and about 6 s went to describing every column of every step for the suggested fixes, although most steps change one column. The engine now remembers each column's description by its content (name, type, values); a page load takes 1.8 s, about 0.7 s of it in the engine. It also remembers the files it read lately, counts changed rows only on the columns a step changed, and the page asks the database while the engine runs.
+
+No new library, no migration.
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| Hashing columns with pandas' own function took 1.4 s per run: slower than describing them | Profiling the cached run | The key hashes the pickled values (about 10 times faster on small columns), exact (1 and "1" differ) |
+| A remembered description could be changed by the code that receives it | Review | Every caller gets a copy |
+| Sorting by several columns by running the step once per column would make the last column the main one | Review before writing it | The sort takes all its columns in one call |
+| "Again on city" first copied the values the step already replaces | Seen in the browser | The same column again starts from empty settings |
+
+### How the AI verified the results
+
+- `uv run pytest`: 69 passed (5 new). `node scripts/test-pipeline.mjs`: ok. `node scripts/test-mcp.mjs`: passed. Type check and ESLint: no errors, on each commit alone.
+- Browser, on a test file with "Paris"/"paris"/"PARIS", "Lyon"/"lyon", "Alger"/"algiers", gaps and one outlier: removing the outlier suggestion left "Apply all 4"; applying them drew three grey nodes at once, then one replace node (7 rows changed) and two fills; "Again on city" with algiers → Alger: 10 rows changed; Ctrl + rectangle selected two nodes and moved both, the link back to the left was a mirrored S; a new sort node's panel opened before the server answered; sorting by region then price (largest first) worked; the Quality report and Removed and edited rows tabs showed the data after the fill step (4 rows edited); indicators: share of Paris 22.73% (10 of 44 rows), 8 different cities.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete.*
