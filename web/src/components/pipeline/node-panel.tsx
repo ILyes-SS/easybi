@@ -427,7 +427,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                   removeStep(node.id);
                   onClose();
                 }}
-                pending={pending}
+                pending={pending || Boolean(data.adding)}
               />
             )}
             {reportError && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{reportError}</p>}
@@ -510,13 +510,16 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground">{type?.description ?? "This kind of step has no settings here."}</p>
-                {fields
-                  .filter((field) => field.name !== ALSO_COLUMNS)
-                  .map((field) => (
-                    <FieldControl key={field.name} field={field} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />
-                  ))}
-                {type?.fields.length === 0 && <p className="text-sm">Nothing to set: this step works on the whole table.</p>}
-                {also && data.kind === "step" && <MoreColumns field={also} stepType={data.type} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />}
+                {/* Locked while the step is being added or run: the panel then starts again with its new data, and a choice made meanwhile would be lost. */}
+                <fieldset disabled={data.adding || data.running} className="grid gap-3 disabled:opacity-60">
+                  {fields
+                    .filter((field) => field.name !== ALSO_COLUMNS)
+                    .map((field) => (
+                      <FieldControl key={field.name} field={field} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />
+                    ))}
+                  {type?.fields.length === 0 && <p className="text-sm">Nothing to set: this step works on the whole table.</p>}
+                  {also && data.kind === "step" && <MoreColumns field={also} stepType={data.type} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />}
+                </fieldset>
               </form>
             )}
           </Section>
