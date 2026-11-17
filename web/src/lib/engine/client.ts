@@ -1,7 +1,7 @@
 import { UserError } from "@/lib/errors";
 import type { DashboardData, Filter, Widget, WidgetDraft } from "@/lib/dashboard/types";
 import type { ForecastRequest, ForecastResult, ModelReport, Prediction } from "@/lib/ml/types";
-import type { PipelineRun, QualityReport, Step } from "./types";
+import type { PipelineRun, QualityReport, Step, StepChanges, TablePreview } from "./types";
 
 const ENGINE_URL = process.env.ENGINE_URL ?? "http://localhost:8000";
 
@@ -51,6 +51,16 @@ export async function profileFile(input: EngineInput): Promise<QualityReport> {
  */
 export async function runPipeline(input: EngineInput, preview = false, tables = false): Promise<PipelineRun> {
   return (await callEngine("/pipeline", input, { preview: String(preview), tables: String(tables) })).json();
+}
+
+/** The rows behind one bar of a column's chart in the quality report, or behind its outliers. */
+export async function rowsOfBar(input: EngineInput, column: string, bar: { label: string } | { outliers: true }): Promise<TablePreview> {
+  return (await callEngine("/rows", input, { column, ...("label" in bar ? { label: bar.label } : { outliers: "true" }) })).json();
+}
+
+/** The rows the last step of `input.steps` removed and edited. */
+export async function stepChanges(input: EngineInput): Promise<StepChanges> {
+  return (await callEngine("/changes", input)).json();
 }
 
 /** Ask the engine for the prepared data as a CSV or Excel file. */

@@ -46,22 +46,38 @@ export async function saveSteps(dataset: Dataset, steps: Step[], strict = false)
  * @returns the new step.
  */
 export async function addStep(datasetId: string, type: string, params: StepParams, where: { after?: string; before?: string; strict?: boolean } = {}) {
+  return (await addSteps(datasetId, [{ type, params }], where))[0];
+}
+
+/**
+ * Add several steps in a row, each reading the one before ("apply all the
+ * fixes"), saved and run once. `where`: see `addStep`; `before` then reads the last one.
+ * @returns the new steps, in order.
+ */
+export async function addSteps(datasetId: string, chain: { type: string; params: StepParams }[], where: { after?: string; before?: string; strict?: boolean } = {}) {
   const dataset = await requireDataset(datasetId);
   const steps = dataset.steps as Step[];
+  if (chain.length === 0) throw new UserError("There is no step to add.");
   // A file node reads nothing: it starts a branch of its own, on its own file.
-  const after = type === FILE ? SOURCE : (where.after ?? endOf(steps));
-  if (type === FILE) where = { ...where, before: undefined };
+  const after = chain[0].type === FILE ? SOURCE : (where.after ?? endOf(steps));
+  if (chain[0].type === FILE) where = { ...where, before: undefined };
   if (after !== UNLINKED && !pathTo(steps, after)) throw new UserError("The step to continue from no longer exists.");
-  const step: Step = { id: randomUUID(), type, params, inputs: after === SOURCE ? [] : [after] };
+  let reads = after;
+  const added = chain.map(({ type, params }): Step => {
+    const step = { id: randomUUID(), type, params, inputs: reads === SOURCE ? [] : [reads] };
+    reads = step.id;
+    return step;
+  });
+  const last = added.at(-1)!;
 
-  // The new step goes right after the one it reads from, so the list stays in running order.
+  // The new steps go right after the one they read from, so the list stays in running order.
   const index = steps.findIndex((other) => other.id === after) + 1;
-  const next = [...steps.slice(0, index), step, ...steps.slice(index)].map((other) =>
-    other.id === where.before && parentOf(other) === after ? { ...other, inputs: [step.id] } : other,
+  const next = [...steps.slice(0, index), ...added, ...steps.slice(index)].map((other) =>
+    other.id === where.before && parentOf(other) === after ? { ...other, inputs: [last.id] } : other,
   );
   await saveSteps(dataset, next, where.strict);
-  if (where.before?.startsWith(DASHBOARD)) await connect(datasetId, step.id, where.before);
-  return step;
+  if (where.before?.startsWith(DASHBOARD)) await connect(datasetId, last.id, where.before);
+  return added;
 }
 
 /** Change the settings of a step. It is saved even if it then fails: the canvas shows why. */

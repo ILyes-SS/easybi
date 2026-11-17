@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { ROLE_META } from "@/lib/column-meta";
 import type { ColumnProfile } from "@/lib/engine/types";
 import { formatDate, formatNumber } from "@/lib/format";
-import { Distribution } from "./distribution";
+import { type Bar, BoxPlotChart, Distribution } from "./distribution";
 
 /** The key figures of a column: lowest, average and highest value, or first and last date. */
 function keyFigures(column: ColumnProfile): [string, string][] {
@@ -15,18 +15,30 @@ function keyFigures(column: ColumnProfile): [string, string][] {
   return [];
 }
 
-/** One number with its label, coloured when it signals a problem. */
-function Stat({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+/** One number with its label, coloured when it signals a problem. With `onClick`, the number is a button. */
+function Stat({ label, value, warn, onClick }: { label: string; value: number; warn?: boolean; onClick?: () => void }) {
+  const text = `font-medium tabular-nums ${warn ? "text-amber-600 dark:text-amber-400" : ""}`;
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={`font-medium tabular-nums ${warn ? "text-amber-600 dark:text-amber-400" : ""}`}>{formatNumber(value)}</dd>
+      <dd className={text}>
+        {onClick ? (
+          <button type="button" onClick={onClick} className="underline decoration-dotted underline-offset-2 hover:decoration-solid">
+            {formatNumber(value)}
+          </button>
+        ) : (
+          formatNumber(value)
+        )}
+      </dd>
     </div>
   );
 }
 
-/** Everything known about one column: what it is, its quality and its distribution. */
-export function ColumnCard({ column, rows }: { column: ColumnProfile; rows: number }) {
+/**
+ * Everything known about one column: what it is, its quality and its distribution.
+ * @param onPick when given, clicking a bar of its chart, or its outliers, asks for their rows.
+ */
+export function ColumnCard({ column, rows, onPick }: { column: ColumnProfile; rows: number; onPick?: (bar: Bar) => void }) {
   const role = ROLE_META[column.role];
   const missingPercent = rows ? (100 * column.missing) / rows : 0;
   const figures = keyFigures(column);
@@ -46,11 +58,12 @@ export function ColumnCard({ column, rows }: { column: ColumnProfile; rows: numb
         {column.role === "identifier" ? (
           <p className="text-sm text-muted-foreground">Each row has its own value, so there is no distribution to show.</p>
         ) : column.distribution.length > 0 ? (
-          <Distribution column={column} />
+          <Distribution column={column} onPick={onPick} />
         ) : (
           <p className="text-sm text-muted-foreground">No values</p>
         )}
       </div>
+      {column.box && column.role !== "identifier" && <BoxPlotChart box={column.box} outliers={column.outliers} onPick={onPick} />}
       {figures.length > 0 && (
         <dl className="flex gap-2">
           {figures.map(([label, value]) => (
@@ -67,7 +80,7 @@ export function ColumnCard({ column, rows }: { column: ColumnProfile; rows: numb
       <dl className="mt-auto grid grid-cols-3 gap-2 border-t pt-3 text-sm">
         <Stat label="Missing" value={column.missing} warn={column.missing > 0} />
         <Stat label="Unique" value={column.unique} />
-        <Stat label="Outliers" value={column.outliers} warn={column.outliers > 0} />
+        <Stat label="Outliers" value={column.outliers} warn={column.outliers > 0} onClick={onPick && column.outliers > 0 ? () => onPick({ outliers: true }) : undefined} />
       </dl>
       {/* Completeness bar: how much of the column is filled in. */}
       <div className="h-1.5 rounded-full bg-amber-400/40" title={`${(100 - missingPercent).toFixed(1)}% filled in`}>

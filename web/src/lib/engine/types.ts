@@ -17,7 +17,12 @@ export type ColumnProfile = {
   distribution: DistributionBar[];
   /** "values": one bar per value. "bins": number ranges. Otherwise the period of a date column ("month"...). */
   distributionKind: string;
+  /** Number columns: the box plot, which shows the outliers the bars gather into their first and last bar. */
+  box?: BoxPlot;
 };
+
+/** The box holds the middle half of the values, the whiskers go from `low` to `high`, the outliers are dots beyond. */
+export type BoxPlot = { q1: number; median: number; q3: number; low: number; high: number; outliers: number[] };
 
 /**
  * One preparation step, as stored in the database and sent to the engine.
@@ -35,7 +40,7 @@ export type Fix = { label: string; step: Pick<Step, "type" | "params"> };
 
 /** A quality problem, with its one-click fixes (the first is the recommended one). */
 export type Issue = {
-  kind: "duplicates" | "missing" | "outliers" | "empty_column" | "constant";
+  kind: "duplicates" | "missing" | "outliers" | "empty_column" | "constant" | "similar";
   column: string | null;
   count: number;
   message: string;
@@ -71,6 +76,9 @@ export type TablePreview = { columns: ColumnSummary[]; rows: Record<string, Cell
 /** What goes in and out of one node, with the quality issues of what comes out. */
 export type NodePreview = { input: TablePreview | null; output: TablePreview | null; issues: Issue[] };
 
+/** What a step did to the rows it received (null for steps that build new rows: merge, SQL, file). */
+export type StepChanges = { removed: TablePreview | null; edited: { before: TablePreview; after: TablePreview } | null };
+
 export type PipelineRun = { source: { rows: number; columns: ColumnSummary[]; table?: TablePreview; issues?: Issue[] }; steps: StepResult[]; preview: NodePreview | null };
 
 export type QualityReport = {
@@ -81,6 +89,8 @@ export type QualityReport = {
   duplicateRows: number;
   missingCells: number;
   missingPercent: number;
+  /** How many rows have at least one empty cell. */
+  rowsWithMissing: number;
   columns: ColumnProfile[];
   issues: Issue[];
   preview: Record<string, CellValue>[];

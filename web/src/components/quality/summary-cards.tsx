@@ -26,7 +26,7 @@ export function SummaryCards({ report }: { report: QualityReport }) {
         icon={CircleDashed}
         label="Missing values"
         value={`${report.missingPercent}%`}
-        hint={`${formatNumber(report.missingCells)} empty cells`}
+        hint={`${formatNumber(report.missingCells)} empty cells, in ${formatNumber(report.rowsWithMissing)} of ${formatNumber(report.rows)} rows`}
         warn={report.missingCells > 0}
       />
       <SummaryCard

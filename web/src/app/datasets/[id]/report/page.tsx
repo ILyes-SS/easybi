@@ -2,7 +2,7 @@ import { Download, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ColumnCard } from "@/components/quality/column-card";
+import { ColumnExplorer } from "@/components/quality/column-explorer";
 import { IssueList } from "@/components/quality/issue-list";
 import { PreviewTable } from "@/components/quality/preview-table";
 import { SummaryCards } from "@/components/quality/summary-cards";
@@ -113,11 +113,7 @@ async function Report({ params, searchParams }: Pick<PageProps<"/datasets/[id]/r
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Columns</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {report.columns.map((column) => (
-            <ColumnCard key={column.name} column={column} rows={report.rows} />
-          ))}
-        </div>
+        <ColumnExplorer datasetId={dataset.id} at={at} columns={report.columns} rows={report.rows} />
       </section>
 
       <section className="space-y-3">

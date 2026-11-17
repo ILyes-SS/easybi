@@ -1,5 +1,5 @@
 import { errorResponse, UserError } from "@/lib/errors";
-import { addStep, removeStep, saveLayout, undoLastStep, updateStep } from "@/lib/services/preparation";
+import { addSteps, removeStep, saveLayout, undoLastStep, updateStep } from "@/lib/services/preparation";
 
 const isObject = (value: unknown): value is Record<string, never> => typeof value === "object" && value !== null;
 const optionalText = (value: unknown) => (typeof value === "string" ? value : undefined);
@@ -9,16 +9,21 @@ const optionalText = (value: unknown) => (typeof value === "string" ? value : un
  * Body: { type, params, after?, before?, strict?, position?, moved? }.
  * `after`/`before`/`strict`: see `addStep`. `position` is where the canvas
  * puts the new node and `moved` the nodes it pushed aside to make room.
+ * Several steps in a row: { chain: [{ type, params }], positions?: [...], ... } instead
+ * of type, params and position (see `addSteps`). Returns { id: the last one, ids }.
  */
 export async function POST(request: Request, context: RouteContext<"/api/datasets/[id]/steps">) {
   try {
     const { id } = await context.params;
     const body = await request.json();
+    const chain: unknown[] = Array.isArray(body?.chain) ? body.chain : [body];
+    const positions: unknown[] = Array.isArray(body?.positions) ? body.positions : [body?.position];
     // Only the shape is checked here; the engine checks that the step itself makes sense.
-    if (typeof body?.type !== "string" || !isObject(body.params)) throw new UserError("This step is not valid.");
-    const step = await addStep(id, body.type, body.params, { after: optionalText(body.after), before: optionalText(body.before), strict: body.strict === true });
-    if (isObject(body.position)) await saveLayout(id, { ...(isObject(body.moved) ? body.moved : {}), [step.id]: body.position });
-    return Response.json({ id: step.id }, { status: 201 });
+    if (!chain.every((step) => isObject(step) && typeof step.type === "string" && isObject(step.params))) throw new UserError("This step is not valid.");
+    const added = await addSteps(id, chain as { type: string; params: Record<string, never> }[], { after: optionalText(body.after), before: optionalText(body.before), strict: body.strict === true });
+    const placed = Object.fromEntries(added.flatMap((step, index) => (isObject(positions[index]) ? [[step.id, positions[index]]] : [])));
+    if (Object.keys(placed).length) await saveLayout(id, { ...(isObject(body.moved) ? body.moved : {}), ...placed });
+    return Response.json({ id: added.at(-1)!.id, ids: added.map((step) => step.id) }, { status: 201 });
   } catch (error) {
     return errorResponse(error);
   }
