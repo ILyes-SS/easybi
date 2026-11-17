@@ -40,6 +40,18 @@ def test_similar_values_are_grouped_and_fixed():
     assert changed == 2 and (fixed["city"] == "paris ").sum() == 0
 
 
+def test_values_only_spelled_alike_are_left_to_check():
+    names = pd.Series(["Austria", "Australia", "Gambia", "Zambia", "Mali", "Malawi", "Paris", "PARIS"] * 2, name="country")
+    issues = [issue for issue in find_issues(names.to_frame(), [profile_column(names)]) if issue["kind"] == "similar"]
+    assert {issue.get("check", False) for issue in issues if "PARIS" in issue["message"]} == {False}
+    assert all(issue.get("check") for issue in issues if "PARIS" not in issue["message"])
+
+
+def test_free_text_shows_only_its_top_values():
+    comments = pd.Series([f"A long comment number {i}, written by hand" for i in range(40)], name="comment")
+    assert len(profile_column(comments)["distribution"]) == 8
+
+
 def test_a_step_on_several_columns():
     df = pd.DataFrame({"a": [1.0, None, 3.0], "b": [None, 5.0, 7.0]})
     result, label, changed = run_step(df, {"type": "fill_missing", "params": {"column": "a", "method": "median", "also_columns": ["b"]}}, "Step")

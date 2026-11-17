@@ -45,6 +45,8 @@ export type Issue = {
   count: number;
   message: string;
   fixes: Fix[];
+  /** Left for the user to decide (values only spelled alike): "apply all" skips it. */
+  check?: boolean;
 };
 
 export type CellValue = string | number | boolean | null;

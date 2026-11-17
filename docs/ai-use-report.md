@@ -742,7 +742,7 @@ No new library, no migration: a workflow without a file keeps empty file fields.
 | Values aligned left | Numbers are no longer right-aligned in tables | `preview-table.tsx` |
 | All values of a category | Every value (up to 1000) with its count, in a scrolling list | `bar_labels` in `engine/pybi/profiling.py`, `distribution.tsx` |
 | Rows with missing values | "13 empty cells, in 12 of 64 rows" on the Missing values card | `rowsWithMissing`, `summary-cards.tsx` |
-| Similar values | A new kind of problem: values equal once capitals, accents and spaces are ignored, or spelled 80% the same (difflib). Each group gets fixes "Write them all as …", a replace step with a list of values | `similar_values`, `replace_values` |
+| Similar values | A new kind of problem: values equal once capitals, accents and spaces are ignored, or spelled 80% the same (difflib; those are only offered, "apply all" skips them). Each group gets fixes "Write them all as …", a replace step with a list of values | `similar_values`, `replace_values` |
 | Bar click shows rows | Clicking a bar, a value or an outlier shows its rows on the right: the output column of a file node, a panel beside the cards in the standard view. The engine finds the rows with the same per-row bar labels that draw the chart, so both always agree | `/rows`, `picked-rows.tsx`, `column-explorer.tsx` |
 | No ranges, own popup | Range labels removed; hovering a bar shows a popup drawn by the app | `distribution.tsx` |
 | Outliers | A box plot under each number column: the box is the middle half, the whiskers the normal range, each unusual value a red dot at its real place; clicking one shows the rows | `box_plot`, `BoxPlotChart` |
@@ -761,10 +761,12 @@ No new library, no migration.
 | Comparing every pair of values could slow the page, which computes the problems of every node | Timed on the three examples (about 0.08 s each, no false positive) | Only on category columns with at most 100 distinct values |
 | The rows of a chart bar could disagree with its count if computed separately | Review before writing it | One function gives each row its bar label; the chart counts them and `/rows` filters them |
 | In the standard view, rows of a bar could be stale after applying a fix | Review | The loaded rows are forgotten when a new report arrives |
+| Spelling alone also groups different names ("Mali"/"Malawi", "Gambia"/"Zambia", "Austria"/"Australia"), and "apply all" would have merged them | Review of the first version, then tested | Groups that differ by more than capitals, accents or spaces say "Check whether they are the same thing" and are left out of "apply all"; their buttons stay. Tested |
+| Free-text columns (comments) would list up to 1000 values | Review | Every value only for categories; free text keeps its 8 most frequent |
 
 ### How the AI verified the results
 
-- `uv run pytest`: 62 passed (7 new). `node scripts/test-pipeline.mjs`: ok. `node scripts/test-mcp.mjs`: passed. Type check and ESLint: no errors, on each commit alone.
+- `uv run pytest`: 64 passed (9 new). `node scripts/test-pipeline.mjs`: ok. `node scripts/test-mcp.mjs`: passed. Type check and ESLint: no errors, on each commit alone.
 - Browser, on a test file with "Paris"/"paris", "Alger"/"Algiers", gaps and one outlier: values aligned left; all six cities listed; "13 empty cells, in 12 of 64 rows"; the 9,000 outlier as a red dot, clicking it showed its one row; hovering a bar showed the app's popup and clicking it showed its 8 rows on the right; both look-alike groups found; "Apply all 5 suggested fixes" from the sidebar and from the standard view added five green steps; the fill step's changes dialog showed 8 edited rows before and after; adding "price" under "Apply to more columns" filled it too (12 rows changed). The test workflow was then deleted.
 
 ### What I kept or changed

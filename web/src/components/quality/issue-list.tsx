@@ -17,7 +17,8 @@ const ISSUE_ICONS: Record<Issue["kind"], LucideIcon> = {
 
 /**
  * Plain-language list of the quality problems found in the data, each with its one-click fix (`after`, `onApply`: see `FixButton`).
- * "Apply all" adds the recommended fix of every problem, one step after the other;
+ * "Apply all" adds the recommended fix of every problem, one step after the other, except the
+ * ones left for the user to check (values only spelled alike: "Mali" and "Malawi" are not the same);
  * the pipeline canvas passes `onApplyAll` to add them itself.
  */
 export function IssueList({ datasetId, issues, after, onApply, onApplyAll }: { datasetId: string; issues: Issue[]; after?: string; onApply?: (fix: Fix) => void; onApplyAll?: (fixes: Fix[]) => void }) {
@@ -30,15 +31,19 @@ export function IssueList({ datasetId, issues, after, onApply, onApplyAll }: { d
       </p>
     );
   }
-  const recommended = issues.map((issue) => issue.fixes[0]);
+  const recommended = issues.filter((issue) => !issue.check).map((issue) => issue.fixes[0]);
+  const toCheck = issues.length - recommended.length;
   const applyAll = () => (onApplyAll ? onApplyAll(recommended) : run(`/api/datasets/${datasetId}/steps`, "POST", { chain: recommended.map((fix) => fix.step), after, strict: true }));
   return (
     <div className="grid gap-2">
-      {issues.length > 1 && (
-        <Button size="sm" className="justify-self-start" disabled={pending} onClick={applyAll}>
-          {pending ? <LoaderCircle className="animate-spin" /> : <WandSparkles />}
-          Apply all {issues.length} suggested fixes
-        </Button>
+      {recommended.length > 1 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Button size="sm" disabled={pending} onClick={applyAll}>
+            {pending ? <LoaderCircle className="animate-spin" /> : <WandSparkles />}
+            Apply all {recommended.length} suggested fixes
+          </Button>
+          {toCheck > 0 && <span className="text-xs text-muted-foreground">Values only spelled alike are left for you to check.</span>}
+        </div>
       )}
       <ul className="divide-y rounded-xl border bg-card">
         {issues.map((issue) => {

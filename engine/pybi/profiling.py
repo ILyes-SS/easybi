@@ -63,7 +63,8 @@ def to_period_labels(dates: pd.Series, period: str) -> pd.Series:
     return periods.astype(str)
 
 
-MAX_BARS = 1000  # a text column shows at most its 1000 most frequent values (the list scrolls)
+MAX_BARS = 1000  # a category column shows at most its 1000 most frequent values (the list scrolls)
+TOP_TEXTS = 8  # free text (comments...) only shows its most frequent values
 
 
 def bar_labels(column: pd.Series) -> tuple[str, pd.Series, list[str]]:
@@ -75,7 +76,8 @@ def bar_labels(column: pd.Series) -> tuple[str, pd.Series, list[str]]:
     (`distribution`), and picking the rows of one label shows what a bar
     stands for (`bar_rows`): both always agree.
 
-    - Text: one bar per value, the most frequent first.
+    - Text: one bar per value, the most frequent first; every value of a
+      category (up to `MAX_BARS`), the `TOP_TEXTS` most frequent of free text.
     - Numbers with few distinct values (a rating, a discount rate): one bar per value.
     - Other numbers: 12 ranges. Outliers are gathered into the first and last
       bars ("... and above"); without this, a few huge values would squash
@@ -103,7 +105,8 @@ def bar_labels(column: pd.Series) -> tuple[str, pd.Series, list[str]]:
         labels = to_period_labels(values, period)
         return period, labels, sorted(labels.unique())
     labels = values.astype(str)
-    return "values", labels, list(labels.value_counts().index[:MAX_BARS])
+    shown = MAX_BARS if detect_role(column) == "category" else TOP_TEXTS
+    return "values", labels, list(labels.value_counts().index[:shown])
 
 
 def distribution(column: pd.Series) -> tuple[str, list[dict]]:
@@ -271,9 +274,14 @@ def find_issues(df: pd.DataFrame, columns: list[dict]) -> list[dict]:
             ])
         for group in info.get("similar", []):
             listed = ", ".join(f'"{value}"' for value in group)
-            add("similar", name, len(group), f'"{name}" has values that look like the same thing written differently: {listed}.',
-                [fix(f'Write them all as "{value}"', "replace_values", column=name, find=[other for other in group if other != value], replace=value)
-                 for value in group])
+            fixes = [fix(f'Write them all as "{value}"', "replace_values", column=name, find=[other for other in group if other != value], replace=value)
+                     for value in group]
+            if len({simplified(value) for value in group}) == 1:  # only capitals, accents or spaces differ
+                add("similar", name, len(group), f'"{name}" has values that look like the same thing written differently: {listed}.', fixes)
+            else:
+                # Spelled alike is not proof ("Mali", "Malawi"): the user decides, "apply all" leaves it out.
+                add("similar", name, len(group), f'"{name}" has values spelled almost the same: {listed}. Check whether they are the same thing.', fixes)
+                issues[-1]["check"] = True
         if info["unique"] == 1 and rows > 1:
             add("constant", name, rows, f'"{name}" has the same value on every row, so it carries no information.',
                 remove_column)
