@@ -55,6 +55,9 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
     );
   }
 
+  // Asked for while the engine runs: the database is far away, waiting for both one after the other doubles the wait.
+  const lists = Promise.all([listDashboardsOfDataset(id), listModelsOfDataset(id), listRecipes(), listDatasets()]);
+  lists.catch(() => {}); // when the run fails below, nobody awaits it: its failure must not crash the server
   let run;
   try {
     // The whole pipeline is run on every load: the colours and row counts on the canvas are always current.
@@ -71,7 +74,7 @@ async function Pipeline({ params }: { params: Promise<{ id: string }> }) {
       </div>
     );
   }
-  const [dashboards, models, recipes, all] = await Promise.all([listDashboardsOfDataset(id), listModelsOfDataset(id), listRecipes(), listDatasets()]);
+  const [dashboards, models, recipes, all] = await lists;
   // Workflows without a file have no data to merge with.
   const datasets = all.filter(hasFile).map(({ id, name }) => ({ id, name }));
   const graph = buildGraph({ fileName: dataset.fileName, steps, run, layout: dataset.layout as Layout, dashboards, models, datasetId: id, datasets });

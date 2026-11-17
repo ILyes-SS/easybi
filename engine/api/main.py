@@ -1,11 +1,13 @@
 """HTTP layer of the analysis engine.
 
 Deliberately thin: each route only translates HTTP <-> the `pybi` library.
-The engine is stateless: every request carries the file it works on, and
-nothing is kept between requests.
+Every request carries the file it works on. The engine only remembers what
+it computed lately (files read, columns described), to answer the same
+question faster: nothing is lost when it restarts.
 """
 
 import base64
+import hashlib
 import io
 import json
 
@@ -31,6 +33,21 @@ def health() -> dict:
     return {"status": "ok"}
 
 
+_files: dict = {}  # see `read_file`
+
+
+def read_file(data: bytes, filename: str, options: dict) -> tuple[pd.DataFrame, dict]:
+    """`read_table`, remembered: every change on the canvas sends the same file again, and reading an Excel file is slow."""
+    key = (hashlib.md5(data).hexdigest(), filename.rsplit(".", 1)[-1].lower(), json.dumps(options, sort_keys=True))
+    if key not in _files:
+        # ponytail: forget them all when full; a size-aware cache if the engine serves big files.
+        if len(_files) >= 20:
+            _files.clear()
+        _files[key] = read_table(data, filename, options)
+    df, used = _files[key]
+    return df.copy(), dict(used)  # copies: the steps must not change what is remembered
+
+
 async def read_input(
     file: UploadFile, options: str = Form("{}"), steps: str = Form("[]"),
     others: list[UploadFile] = File([]), others_meta: str = Form("[]"),
@@ -48,10 +65,10 @@ async def read_input(
     try:
         sources: dict = {}
         for upload, meta in zip(others, json.loads(others_meta)):
-            other, _ = read_table(await upload.read(), upload.filename or "", meta.get("options") or {})
+            other, _ = read_file(await upload.read(), upload.filename or "", meta.get("options") or {})
             other, _ = apply_steps(other, meta.get("steps") or [], sources)
             sources[meta["key"]] = (other, meta.get("name") or "the other data")
-        df, used_options = read_table(await file.read(), file.filename or "", json.loads(options))
+        df, used_options = read_file(await file.read(), file.filename or "", json.loads(options))
     except ValueError as error:
         # 422 = "we understood the request but the file or the recipe is the problem".
         raise HTTPException(status_code=422, detail=str(error)) from error
