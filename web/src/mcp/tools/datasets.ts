@@ -8,6 +8,9 @@ import { UserError } from "@/lib/errors";
 import { TEMPLATES } from "@/lib/templates";
 import { answer } from "../result";
 
+/** One setting of a step: a value or a list of values. */
+const setting = z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(z.string())]);
+
 /** A dataset's quality report, trimmed to what an assistant needs (no row preview, no chart bars). */
 async function quality(datasetId: string) {
   const result = await getDatasetReport(datasetId);
@@ -56,11 +59,11 @@ export function registerDatasetTools(server: McpServer, baseUrl: string) {
         "sort_rows {column, descending?}; replace_values {column, find (a value or a list of values), replace}; change_type {column, to: number|date|text}; " +
         "compute_column {new_name, operator: add|subtract|multiply|divide|average|min|max|concat, columns (list of column names, in order), value? (a number, when one column), separator? (concat)}; " +
         "date_part {column, part: year|quarter|month|month_name|weekday|day|hour}; bin_numbers {column, bins}; " +
-        "sql_query {query} (a SELECT on the table named data); merge {dataset (id of another dataset), how: join|append, on?, right_on?, kind?: left|inner|right|outer, relation?: one_to_one|one_to_many|many_to_one|many_to_many}. A step with a column also takes also_columns (a list of columns) to do the same on each of them. Prefer the `step` objects proposed by inspect_quality.",
+        "sql_query {query} (a SELECT on the table named data); merge {dataset (id of another dataset), how: join|append, on?, right_on?, kind?: left|inner|right|outer, relation?: one_to_one|one_to_many|many_to_one|many_to_many}. A step with a column also takes also_columns: more columns to do the same on, each a column name (same settings) or its own settings ({column: 'b', method: 'mean'}, the same column again for another replacement); for sort_rows they are the columns that order rows that are equal so far. Prefer the `step` objects proposed by inspect_quality.",
       inputSchema: {
         datasetId: z.string(),
         type: z.enum(["drop_duplicates", "drop_column", "fill_missing", "handle_outliers", "rename_column", "filter_rows", "sort_rows", "replace_values", "change_type", "compute_column", "date_part", "bin_numbers", "sql_query", "merge"]),
-        params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(z.string())])).default({}),
+        params: z.record(z.string(), z.union([setting, z.array(z.record(z.string(), setting))])).default({}),
       },
     },
     ({ datasetId, type, params }) =>

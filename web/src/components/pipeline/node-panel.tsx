@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ColumnSummary, QualityReport, StepChanges, StepParams, TablePreview } from "@/lib/engine/types";
 import type { PipelineNode } from "@/lib/pipeline/build-graph";
-import { ALSO_COLUMNS, cleanParams, type Field, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
+import { ALSO_COLUMNS, cleanParams, type Field, moreColumns, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { FILE } from "@/lib/pipeline/steps";
 import { useAction } from "@/lib/use-action";
 import { FileUpload } from "./file-upload";
@@ -158,7 +158,9 @@ function FieldControl(props: {
   onChange: (changes: StepParams) => void;
 }) {
   const { field, params, columns, sources, onChange } = props;
-  const value = params[field.name];
+  const raw = params[field.name];
+  // Lists here are lists of texts; lists of settings are drawn by `MoreColumns`.
+  const value = Array.isArray(raw) ? raw.filter((item) => typeof item === "string") : raw;
   const set = (next: StepParams[string]) => onChange({ [field.name]: next });
   let control;
   const many = field.kind === "columns" || Array.isArray(value);
@@ -270,6 +272,48 @@ function FieldControl(props: {
       {control}
       {field.hint && <span className="text-xs text-muted-foreground">{field.hint}</span>}
     </Wrapper>
+  );
+}
+
+/**
+ * "Apply to more columns" (`ALSO_COLUMNS`): the same operation on other columns, or on the same column
+ * again (another value to replace), each with its own settings. A new one starts as a copy of the step's settings.
+ */
+function MoreColumns({ field, fields, params, columns, sources, onChange }: { field: Field; fields: Field[]; params: StepParams; columns: ColumnSummary[]; sources: [string, string, string][]; onChange: (changes: StepParams) => void }) {
+  const entries = moreColumns(params);
+  const set = (next: StepParams[]) => onChange({ [ALSO_COLUMNS]: next });
+  const add = (column: string) => set([...entries, { ...params, [ALSO_COLUMNS]: [], column }]);
+  return (
+    <div className="grid gap-2 rounded-lg border bg-background p-3">
+      <div>
+        <p className="text-sm font-medium">{field.label}</p>
+        {field.hint && <p className="text-xs text-muted-foreground">{field.hint}</p>}
+      </div>
+      {entries.map((entry, index) => (
+        <div key={index} className="relative grid gap-2 rounded-md border bg-muted/30 p-2 pr-9">
+          <Button type="button" variant="ghost" size="icon-sm" className="absolute top-1 right-1" aria-label={`Remove ${entry.column || "this column"}`} onClick={() => set(entries.filter((_, at) => at !== index))}>
+            <X />
+          </Button>
+          {fields
+            .filter((other) => other.name !== ALSO_COLUMNS && (other.showIf?.(entry) ?? true))
+            .map((other) => (
+              <FieldControl key={other.name} field={other} params={entry} columns={columns} sources={sources} onChange={(changes) => set(entries.map((old, at) => (at === index ? { ...old, ...changes } : old)))} />
+            ))}
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-1">
+        <Button type="button" variant="ghost" size="xs" onClick={() => add("")}>
+          <Plus />
+          Another column
+        </Button>
+        {field.again && typeof params.column === "string" && params.column && (
+          <Button type="button" variant="ghost" size="xs" onClick={() => add(String(params.column))}>
+            <Plus />
+            Again on &quot;{params.column}&quot;
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -444,15 +488,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                     <FieldControl key={field.name} field={field} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />
                   ))}
                 {type?.fields.length === 0 && <p className="text-sm">Nothing to set: this step works on the whole table.</p>}
-                {also && (
-                  <div className="grid gap-2 rounded-lg border bg-background p-3">
-                    <div>
-                      <p className="text-sm font-medium">Apply to more columns</p>
-                      <p className="text-xs text-muted-foreground">The same operation, with the same settings, on each column added here.</p>
-                    </div>
-                    <FieldControl field={also} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />
-                  </div>
-                )}
+                {also && type && <MoreColumns field={also} fields={type.fields} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />}
               </form>
             )}
           </Section>

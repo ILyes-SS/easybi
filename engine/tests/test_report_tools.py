@@ -77,3 +77,20 @@ def test_a_column_seen_before_is_not_described_again():
 def test_whole_numbers_are_told_from_decimals():
     assert profile_column(pd.Series([1, 2, None], name="n"))["whole"] is True  # stored as 1.0, 2.0
     assert profile_column(pd.Series([1.5, 2], name="n"))["whole"] is False
+
+
+def test_more_columns_each_with_their_own_settings():
+    df = pd.DataFrame({"city": ["paris", "Alger", "Paris", "algiers"], "a": [1.0, None, 3.0, None], "b": [None, 10.0, 20.0, 60.0]})
+    step = {"type": "replace_values", "params": {"column": "city", "find": ["paris"], "replace": "Paris", "also_columns": [{"column": "city", "find": ["algiers"], "replace": "Alger"}]}}
+    result, label, _ = run_step(df, step, "Step")
+    assert result["city"].tolist() == ["Paris", "Alger", "Paris", "Alger"] and "and 1 more" in label  # the same column twice
+    step = {"type": "fill_missing", "params": {"column": "a", "method": "constant", "value": "0", "also_columns": [{"column": "b", "method": "median"}, "a"]}}
+    result, _, _ = run_step(df, step, "Step")
+    assert result["a"].tolist() == [1, 0, 3, 0] and result["b"].tolist() == [20, 10, 20, 60]  # b: its own method; a plain name keeps the step's
+
+
+def test_sort_by_several_columns():
+    df = pd.DataFrame({"region": ["b", "a", "b", "a"], "amount": [1, 2, 3, 4]})
+    step = {"type": "sort_rows", "params": {"column": "region", "descending": False, "also_columns": [{"column": "amount", "descending": True}]}}
+    result, label, _ = run_step(df, step, "Step")
+    assert result["amount"].tolist() == [4, 2, 3, 1] and 'then "amount", largest first' in label

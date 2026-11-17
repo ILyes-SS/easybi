@@ -31,7 +31,8 @@ export type BoxPlot = { q1: number; median: number; q3: number; low: number; hig
  * `inputs` holds the id of the step it reads from (empty = the raw file):
  * that is what links the nodes of the pipeline (see src/lib/pipeline/steps.ts).
  */
-export type StepParams = Record<string, string | number | boolean | null | string[]>;
+// A list of settings is `also_columns`: the extra columns of a step, each with its own settings (engine: `run_step`).
+export type StepParams = { [name: string]: string | number | boolean | null | string[] | StepParams[] };
 export type Step = { id: string; type: string; params: StepParams; inputs: string[] };
 
 /** What a step did when the engine ran it. */

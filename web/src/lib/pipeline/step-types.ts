@@ -24,6 +24,8 @@ export type Field = {
   hint?: string;
   /** Hide the field when it does not apply to the other settings. */
   showIf?: (params: StepParams) => boolean;
+  /** For `ALSO_COLUMNS`: offer to do it again on the step's own column (another value to replace in it). */
+  again?: boolean;
 };
 
 /** `color`: the colour of its icon (a Tailwind class), so the kinds of step are told apart at a glance. */
@@ -31,17 +33,28 @@ export type StepType = { label: string; description: string; icon: LucideIcon; c
 
 const column: Field = { name: "column", label: "Column", kind: "column" };
 
-/** The setting that runs a step on more columns than its `column` (engine: `run_step`). The node panel shows it in a section of its own. */
+/**
+ * The setting that runs a step on more columns than its `column`, each with its own settings (engine: `run_step`):
+ * [{column, ...settings}]. The node panel shows it in a section of its own (`MoreColumns`).
+ */
 export const ALSO_COLUMNS = "also_columns";
-/** "Apply to more columns", for a step that works on one column (`only`: the same kind of column as its main one). */
-const alsoOn = (only?: Field["only"]): Field => ({ name: ALSO_COLUMNS, label: "Also on", kind: "columns", optional: true, only });
+/** "Apply to more columns", for a step that works on one column. */
+const alsoOn = (more: Partial<Field> = {}): Field => ({
+  name: ALSO_COLUMNS, label: "Apply to more columns", kind: "columns", optional: true, hint: "Each one has its own settings. They start as a copy of the ones above.", ...more,
+});
+
+/** The extra columns of a step, each with its settings. Older steps listed only names: those had the step's settings. */
+export function moreColumns(params: StepParams): StepParams[] {
+  const { [ALSO_COLUMNS]: entries, ...settings } = params;
+  return (Array.isArray(entries) ? entries : []).map((entry) => (typeof entry === "string" ? { ...settings, column: entry } : entry));
+}
 
 /** The operations of "compute_column" that take the columns in order, or one column and a fixed number. */
 const ARITHMETIC = ["add", "subtract", "multiply", "divide"];
 
 /** The columns a "compute_column" step reads. Older steps named them `left` and `right`. */
 export function pickedColumns(params: StepParams): string[] {
-  if (Array.isArray(params.columns)) return params.columns;
+  if (Array.isArray(params.columns)) return params.columns.filter((name) => typeof name === "string");
   return [params.left, params.right].filter((name): name is string => typeof name === "string" && name !== "");
 }
 
@@ -107,7 +120,7 @@ export const STEP_TYPES: Record<string, StepType> = {
           { value: 3, label: "Only the extreme ones" },
         ],
       },
-      alsoOn("number"),
+      alsoOn(),
     ],
   },
   filter_rows: {
@@ -132,7 +145,7 @@ export const STEP_TYPES: Record<string, StepType> = {
         ],
       },
       { name: "value", label: "Value", kind: "text", showIf: (params) => params.operator !== "is_empty" && params.operator !== "is_not_empty" },
-      { ...alsoOn(), hint: "A row is kept when every one of these columns passes the test." },
+      alsoOn({ label: "More tests", hint: "A row is kept when it passes every test: on other columns, or on the same one (between two values).", again: true }),
     ],
   },
   rename_column: {
@@ -147,7 +160,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     description: 'Replace one value by another, for example "paris" by "Paris".',
     icon: Replace,
     color: "text-orange-500",
-    fields: [column, { name: "find", label: "Find", kind: "text" }, { name: "replace", label: "Replace with", kind: "text" }, alsoOn()],
+    fields: [column, { name: "find", label: "Find", kind: "text" }, { name: "replace", label: "Replace with", kind: "text" }, alsoOn({ label: "More replacements", hint: "In other columns, or other values in the same column.", again: true })],
   },
   sort_rows: {
     label: "Sort rows",
@@ -165,6 +178,7 @@ export const STEP_TYPES: Record<string, StepType> = {
           { value: true, label: "Largest first (Z to A)" },
         ],
       },
+      alsoOn({ label: "Then sort by", hint: "Orders the rows whose earlier columns are equal: by region, then by amount within each region." }),
     ],
   },
   drop_column: { label: "Remove a column", description: "Delete a column you do not need.", icon: Columns3, color: "text-red-500", fields: [column, alsoOn()] },
@@ -236,7 +250,7 @@ export const STEP_TYPES: Record<string, StepType> = {
           { value: "hour", label: "Hour" },
         ],
       },
-      alsoOn("date"),
+      alsoOn(),
     ],
   },
   bin_numbers: {
@@ -247,7 +261,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     fields: [
       { ...column, only: "number" },
       { name: "bins", label: "Number of groups", kind: "choice", options: [2, 3, 4, 5, 10].map((value) => ({ value, label: String(value) })) },
-      alsoOn("number"),
+      alsoOn(),
     ],
   },
   merge: {
@@ -314,6 +328,7 @@ export function defaultParams(type: string): StepParams {
 /** The settings of a saved step as its form shows them: defaults first, and older settings in today's shape. */
 export function savedParams(type: string, params: StepParams): StepParams {
   const full = { ...defaultParams(type), ...params };
+  if (Array.isArray(params[ALSO_COLUMNS])) full[ALSO_COLUMNS] = moreColumns(full);
   if (type === "compute_column" && !Array.isArray(params.columns)) {
     full.columns = pickedColumns(params);
     delete full.left;
@@ -327,6 +342,12 @@ export function cleanParams(type: string, params: StepParams): StepParams {
   const kept: StepParams = {};
   for (const field of STEP_TYPES[type]?.fields ?? []) {
     // A "source" field is stored as two settings: which dataset, and which of its steps.
+    if (field.name === ALSO_COLUMNS) {
+      // Each extra column is cleaned like the step itself; one without its column is dropped.
+      const entries = moreColumns(params).map((entry) => cleanParams(type, { ...entry, [ALSO_COLUMNS]: [] })).filter((entry) => entry.column);
+      if (entries.length > 0) kept[ALSO_COLUMNS] = entries;
+      continue;
+    }
     for (const name of field.kind === "source" ? ["dataset", "step"] : [field.name]) {
       // A list keeps its filled entries only.
       const value = Array.isArray(params[name]) ? (params[name] as string[]).filter(Boolean) : params[name];

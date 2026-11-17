@@ -139,10 +139,16 @@ def filter_rows(df: pd.DataFrame, column: str, operator: str, value: str | float
     return df[values > wanted if operator == "greater" else values < wanted], label
 
 
-def sort_rows(df: pd.DataFrame, column: str, descending: bool = False) -> tuple[pd.DataFrame, str]:
-    """Order the rows by a column. Rows with a missing value go last."""
-    # "stable": rows with the same value keep their previous order.
-    return df.sort_values(column, ascending=not descending, kind="stable"), f'Sort by "{column}", {"largest" if descending else "smallest"} first'
+def sort_rows(df: pd.DataFrame, column: str, descending: bool = False, then_by: list[dict] | None = None) -> tuple[pd.DataFrame, str]:
+    """Order the rows by a column. Rows with a missing value go last.
+
+    `then_by`: more columns, [{column, descending}], that order the rows whose
+    earlier columns are equal (by region, then by amount within each region).
+    """
+    keys = [{"column": column, "descending": descending}] + [{"descending": descending, **key} for key in then_by or []]
+    # "stable": rows equal on every column keep their previous order.
+    result = df.sort_values([key["column"] for key in keys], ascending=[not key["descending"] for key in keys], kind="stable")
+    return result, "Sort by " + ", then ".join(f'"{key["column"]}", {"largest" if key["descending"] else "smallest"} first' for key in keys)
 
 
 def replace_values(df: pd.DataFrame, column: str, find: str | float | list, replace: str | float) -> tuple[pd.DataFrame, str]:
@@ -392,7 +398,12 @@ def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = Non
     With `keep_index`, the rows of the new table keep the index of the row of `df` they come from.
 
     A step with a `column` can also do the same to more columns, listed in
-    `also_columns`: it then runs once per column, one after the other.
+    `also_columns`: it then runs once per entry, one after the other. An entry
+    is a column name (same settings), or its own settings: {"column": "b",
+    "method": "mean"}, the settings it leaves out being the step's. An entry
+    may name the step's own column again: a second value to replace in it.
+    A sort is the exception: its entries are the columns that order rows that
+    are equal so far (see `sort_rows`), in one sort.
 
     `sources` holds the other tables a "merge" step can read:
     {"<dataset id>@<step id>": (table, display name)}, and the files of "file" steps:
@@ -413,8 +424,10 @@ def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = Non
     if function is None:
         raise ValueError(f'{name} has an unknown type "{step.get("type")}".')
     column = params.get("column")
-    also = params.pop("also_columns", None) or []
-    for needed in ([column] if column is not None else []) + also:
+    also = [entry if isinstance(entry, dict) else {"column": entry} for entry in params.pop("also_columns", None) or []]
+    if function is sort_rows and also:
+        params["then_by"], also = also, []
+    for needed in ([column] if column is not None else []) + [entry.get("column") for entry in also + params.get("then_by", [])]:
         if needed not in df.columns:
             raise ValueError(f'{name} needs the column "{needed}", which this data does not have.')
     if function is merge:
@@ -425,13 +438,14 @@ def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = Non
         params["other"], params["other_name"] = sources[key]
     try:
         result, label = function(df, **params)
-        for other in also:
-            result, _ = function(result, **{**params, "column": other})
+        for entry in also:
+            result, _ = function(result, **{**params, **entry})
     except TypeError as error:  # wrong or missing parameter names
         raise ValueError(f"{name} is missing some of its settings. Open it and fill them in.") from error
-    if also:
-        listed = ", ".join(f'"{other}"' for other in also)
-        label += f" (also on {listed})"
+    if also and all(entry.keys() == {"column"} for entry in also):
+        label += " (also on " + ", ".join(f'"{entry["column"]}"' for entry in also) + ")"
+    elif also:
+        label += f" (and {len(also)} more)"  # each with its own settings: too long to list
     # The result's index still says which row of `df` each row came from, until it is reset here.
     # merge and sql_query build new rows: comparing them with the old ones would mean nothing.
     changed = 0 if function in (merge, sql_query) else int(changed_rows(df, result).sum())
