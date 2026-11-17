@@ -362,8 +362,8 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
         <div className="min-w-0 flex-1 basis-64">
           <DialogTitle className="truncate leading-snug">{data.title}</DialogTitle>
           <DialogDescription className={`flex items-center gap-1.5 ${status.text}`}>
-            <StatusIcon className="size-4 shrink-0" />
-            {data.error ?? `${status.label} · ${data.subtitle}`}
+            {data.adding ? <LoaderCircle className="size-4 shrink-0 animate-spin" /> : <StatusIcon className="size-4 shrink-0" />}
+            {data.adding ? "Being added: its data arrives in a moment." : (data.error ?? `${status.label} · ${data.subtitle}`)}
           </DialogDescription>
         </div>
         {/* Download the data this node produces. */}
@@ -464,7 +464,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
               >
                 <div className="flex flex-wrap gap-2 border-b pb-3">
                   {type && type.fields.length > 0 && (
-                    <Button type="submit" size="sm" disabled={pending || !changed}>
+                    <Button type="submit" size="sm" disabled={pending || !changed || data.adding}>
                       {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
                       Save and run
                     </Button>
@@ -473,7 +473,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={pending}
+                    disabled={pending || data.adding}
                     onClick={() => {
                       removeStep(node.id);
                       onClose();
@@ -505,7 +505,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
         {picked ? (
           <PickedRows key={JSON.stringify(picked)} datasetId={datasetId} at={data.at} picked={picked} onClose={() => setPicked(null)} className="p-4" />
         ) : (
-          producesData && <DataSection title="Output" hint="What the next nodes receive." table={output} empty={data.error ?? "This step produced no data."} />
+          producesData && <DataSection title="Output" hint="What the next nodes receive." table={output} empty={data.adding ? "It runs as soon as it is added." : (data.error ?? "This step produced no data.")} />
         )}
       </div>
     </>

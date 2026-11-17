@@ -27,8 +27,6 @@ const nodeTypes = { pipeline: PipelineNodeView };
 const edgeTypes = { flow: FlowEdgeView };
 const noSubscription = () => () => {}; // nothing to listen to: "live" changes only once, when the page becomes interactive
 const MINIMAP_COLORS = { ok: "#10b981", error: "#ef4444", skipped: "#a1a1aa" };
-/** The id of the node shown while a new step is being created on the server. */
-const GHOST = "being-added";
 
 /**
  * The pipeline of a dataset as a canvas of connected nodes, in the spirit of n8n.
@@ -94,15 +92,14 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
   /** Add steps in a row at `place`, each reading the one before (see `PipelineActions.addSteps`). */
   async function addSteps(chain: { type: string; params: StepParams }[], place: Place, quiet?: boolean) {
     const { after, before } = place;
-    const { type } = chain[0];
     const width = COLUMN_WIDTH * chain.length; // the room the new nodes take, side by side
     const alone = after === UNLINKED;
-    // The node it reads from. Just after a fix, it may still be the placeholder: the canvas has not received it yet.
-    const from = nodes.find((node) => node.id === after)?.position ?? nodes.find((node) => node.id === GHOST)?.position;
+    // The node it reads from (just after a fix, it may still be one being added: it has its place already).
+    const from = nodes.find((node) => node.id === after)?.position;
     let position = alone || !from ? (place.position ?? { x: 0, y: 0 }) : { x: from.x + COLUMN_WIDTH, y: from.y };
     // Every node's place is saved with the new step. Places that were only computed so far
     // (never dragged) would otherwise shift when the pipeline changes shape, and land on the new node.
-    const moved: Layout = Object.fromEntries(nodes.filter((node) => node.id !== GHOST).map((node) => [node.id, node.position]));
+    const moved: Layout = Object.fromEntries(nodes.filter((node) => !node.data.adding).map((node) => [node.id, node.position]));
     if (before && !alone) {
       // Inserting on a link: the new node takes the place of the node after it,
       // and that node moves one column right with everything that follows it.
@@ -119,20 +116,28 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
       const taken = (spot: { x: number; y: number }) => nodes.some((node) => Math.abs(node.position.x - spot.x) < NODE_ROOM.x && Math.abs(node.position.y - spot.y) < NODE_ROOM.y);
       while (taken(position)) position = { x: position.x, y: position.y + ROW_HEIGHT };
     }
-    // Optimistic: a grey placeholder node, already linked, while the server creates the real one.
-    const ghost: PipelineNode = {
-      id: GHOST, type: "pipeline", position, draggable: false,
-      data: { kind: "step", at: GHOST, type, params: {}, reads: after, title: STEP_TYPES[type]?.label ?? type, subtitle: chain.length > 1 ? `Adding ${chain.length} steps…` : "Adding…", status: "skipped" },
-    };
-    setNodes([...nodes.map((node) => (moved[node.id] ? { ...node, position: moved[node.id] } : node)), ghost]);
-    if (!alone) setGuess([...edges.filter((edge) => !(before && edge.source === after && edge.target === before)), guessedLink(after, GHOST), ...(before ? [guessedLink(GHOST, before)] : [])]);
-
     // ponytail: only the first new node looks for a free spot; the others follow it to the right.
     const positions = chain.map((_, index) => ({ x: position.x + index * COLUMN_WIDTH, y: position.y }));
-    const response = await send(stepsUrl, "POST", { chain, after, before: alone ? undefined : before, positions, moved });
-    if (!response) return null;
+    // Optimistic: the new nodes are drawn at once, grey and linked, with the ids the server will give them.
+    const ids = chain.map(() => crypto.randomUUID());
+    const added: PipelineNode[] = chain.map((step, index) => ({
+      id: ids[index], type: "pipeline", position: positions[index], draggable: false,
+      data: { kind: "step", at: ids[index], type: step.type, params: step.params, reads: index ? ids[index - 1] : after, title: STEP_TYPES[step.type]?.label ?? step.type, subtitle: "Adding…", status: "skipped", adding: true },
+    }));
+    setNodes([...nodes.map((node) => (moved[node.id] ? { ...node, position: moved[node.id] } : node)), ...added]);
+    const links = ids.slice(1).map((id, index) => guessedLink(ids[index], id));
+    if (!alone) links.unshift(guessedLink(after, ids[0]));
+    if (before && !alone) links.push(guessedLink(ids.at(-1)!, before));
+    setGuess([...edges.filter((edge) => !(before && edge.source === after && edge.target === before)), ...links]);
+    if (!quiet) setOpenId(ids.at(-1)!); // its panel opens at once; its data follows
+
+    const response = await send(stepsUrl, "POST", { chain, after, before: alone ? undefined : before, positions, moved, ids });
+    if (!response) {
+      setOpenId(null);
+      return null;
+    }
     const { id } = await response.json();
-    if (!quiet) setOpenId(id); // its panel opens as soon as the node arrives
+    if (!quiet && id !== ids.at(-1)) setOpenId(id); // the server chose another id (it should not happen)
     return id as string;
   }
 
@@ -179,14 +184,13 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
 
   function clicked(event: React.MouseEvent, node: PipelineNode) {
     if (event.ctrlKey || event.metaKey || event.shiftKey) return; // selecting several nodes, not opening one
-    if (node.id === GHOST) return;
     if (node.data.kind === "external") router.push(node.data.href); // another dataset: open its own pipeline
     else setOpenId(node.id);
   }
 
   /** The quality problems of a node's data, as the server sent them (see `AddNodeSidebar`). */
   function issuesAt(nodeId: string) {
-    const node = nodes.find((candidate) => candidate.id === nodeId && candidate.id !== GHOST);
+    const node = nodes.find((candidate) => candidate.id === nodeId && !candidate.data.adding);
     if (!node) return undefined;
     return node.data.status === "ok" && "issues" in node.data ? (node.data.issues ?? []) : null;
   }
@@ -232,7 +236,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
         <MiniMap position="bottom-right" pannable zoomable className="max-sm:hidden" nodeColor={(node: PipelineNode) => MINIMAP_COLORS[node.data.status]} />
       </ReactFlow>
       <AddNodeSidebar place={adder} title={nodes.find((node) => node.id === adder?.after)?.data.title ?? ""} issuesAt={issuesAt} onClose={() => setAdder(null)} />
-      <NodePanel node={openNode} parent={nodes.find((node) => node.id === parentId) ?? null} steps={nodes.filter((node) => stepIds.has(node.id) && node.id !== GHOST)} onClose={() => setOpenId(null)} />
+      <NodePanel node={openNode} parent={nodes.find((node) => node.id === parentId) ?? null} steps={nodes.filter((node) => stepIds.has(node.id) && !node.data.adding)} onClose={() => setOpenId(null)} />
 
       {/* Training a model from the canvas: the same form as the Predictions page; the model then appears as a node. */}
       <Dialog open={trainNode !== undefined} onOpenChange={(open) => !open && setTrainAt(null)}>

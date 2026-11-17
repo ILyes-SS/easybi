@@ -17,6 +17,8 @@ export type PipelineNodeData = {
   error?: string;
   /** The step whose output this node shows in its panel: itself for the file and the steps, the step it reads for the others. */
   at: string;
+  /** Drawn by the canvas while the server creates it (optimistic): it has no data yet. */
+  adding?: boolean;
 } & (
   // `table`: the first rows the node produced, shown in its panel and in the panels of the nodes that read it.
   // `issues`: the quality problems of that data, offered as fixes when a node is added after it.

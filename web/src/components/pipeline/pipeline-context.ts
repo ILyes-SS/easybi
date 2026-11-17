@@ -23,7 +23,7 @@ export type PipelineActions = {
   /** Open the sidebar that adds a node at a place. */
   openAdder: (place: Place) => void;
   /**
-   * Add a step at `place`. Its panel opens once it exists, unless `quiet`.
+   * Add a step at `place`. Its node and panel show at once (its data follows), unless `quiet`.
    * Resolves to the new step's id, or null if it failed.
    */
   addStep: (type: string, place: Place, params?: StepParams, quiet?: boolean) => Promise<string | null>;

@@ -10,6 +10,8 @@ import { engineInput, requireDataset, runDataset, storeUpload } from "./datasets
 
 type Dataset = Awaited<ReturnType<typeof requireDataset>>;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 /** Canvas nodes that are not steps carry a prefix: a dashboard is "dashboard:<its id>". */
 const DASHBOARD = "dashboard:";
 
@@ -45,16 +47,18 @@ export async function saveSteps(dataset: Dataset, steps: Step[], strict = false)
  * @param where.strict refuse the step if it cannot run (see `saveSteps`).
  * @returns the new step.
  */
-export async function addStep(datasetId: string, type: string, params: StepParams, where: { after?: string; before?: string; strict?: boolean } = {}) {
+export async function addStep(datasetId: string, type: string, params: StepParams, where: { after?: string; before?: string; strict?: boolean; ids?: (string | undefined)[] } = {}) {
   return (await addSteps(datasetId, [{ type, params }], where))[0];
 }
 
 /**
  * Add several steps in a row, each reading the one before ("apply all the
  * fixes"), saved and run once. `where`: see `addStep`; `before` then reads the last one.
+ * `where.ids`: the ids the canvas gave the new steps, to draw them before they exist here.
+ * One that is not a fresh UUID is replaced.
  * @returns the new steps, in order.
  */
-export async function addSteps(datasetId: string, chain: { type: string; params: StepParams }[], where: { after?: string; before?: string; strict?: boolean } = {}) {
+export async function addSteps(datasetId: string, chain: { type: string; params: StepParams }[], where: { after?: string; before?: string; strict?: boolean; ids?: (string | undefined)[] } = {}) {
   const dataset = await requireDataset(datasetId);
   const steps = dataset.steps as Step[];
   if (chain.length === 0) throw new UserError("There is no step to add.");
@@ -63,8 +67,12 @@ export async function addSteps(datasetId: string, chain: { type: string; params:
   if (chain[0].type === FILE) where = { ...where, before: undefined };
   if (after !== UNLINKED && !pathTo(steps, after)) throw new UserError("The step to continue from no longer exists.");
   let reads = after;
-  const added = chain.map(({ type, params }): Step => {
-    const step = { id: randomUUID(), type, params, inputs: reads === SOURCE ? [] : [reads] };
+  const taken = new Set(steps.map((step) => step.id));
+  const added = chain.map(({ type, params }, index): Step => {
+    const wanted = where.ids?.[index];
+    const id = wanted && UUID.test(wanted) && !taken.has(wanted) ? wanted : randomUUID();
+    taken.add(id);
+    const step = { id, type, params, inputs: reads === SOURCE ? [] : [reads] };
     reads = step.id;
     return step;
   });

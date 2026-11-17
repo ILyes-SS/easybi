@@ -57,7 +57,11 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
     >
       <div className={cn("grid size-full place-items-center border-2 bg-card shadow-sm transition-shadow group-hover:shadow-md", shape, status.card)}>
         <Icon className={`size-7 ${tint}`} />
-        <StatusIcon className={`absolute right-1 bottom-1 size-3.5 ${status.text}`} aria-label={status.label} />
+        {data.adding ? (
+          <LoaderCircle className="absolute right-1 bottom-1 size-3.5 animate-spin text-muted-foreground" aria-label="Running" />
+        ) : (
+          <StatusIcon className={`absolute right-1 bottom-1 size-3.5 ${status.text}`} aria-label={status.label} />
+        )}
       </div>
 
       {/* The dots where links attach: left = what comes in, right = what goes out. A model keeps the data it was trained on. */}
