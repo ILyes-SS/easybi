@@ -42,7 +42,7 @@ export function PreviewTable({ columns: all, rows, total, className = "max-h-[30
               <TableRow>
                 <TableHead className="sticky left-0 bg-card text-muted-foreground">Column</TableHead>
                 {rows.map((_, index) => (
-                  <TableHead key={index} className="text-right text-xs font-normal text-muted-foreground">
+                  <TableHead key={index} className="text-xs font-normal text-muted-foreground">
                     Row {index + 1}
                   </TableHead>
                 ))}
@@ -56,7 +56,7 @@ export function PreviewTable({ columns: all, rows, total, className = "max-h-[30
                     {name(column)}
                   </TableHead>
                   {rows.map((row, index) => (
-                    <TableCell key={index} className={column.type === "number" ? "text-right tabular-nums" : ""}>
+                    <TableCell key={index} className={column.type === "number" ? "tabular-nums" : ""}>
                       {cell(row, column)}
                     </TableCell>
                   ))}
@@ -69,7 +69,7 @@ export function PreviewTable({ columns: all, rows, total, className = "max-h-[30
             <TableHeader className="sticky top-0 bg-card shadow-[0_1px_0_var(--border)]">
               <TableRow>
                 {columns.map((column) => (
-                  <TableHead key={column.name} className={column.type === "number" ? "text-right" : ""}>
+                  <TableHead key={column.name}>
                     {name(column)}
                   </TableHead>
                 ))}
@@ -79,7 +79,7 @@ export function PreviewTable({ columns: all, rows, total, className = "max-h-[30
               {rows.map((row, index) => (
                 <TableRow key={index}>
                   {columns.map((column) => (
-                    <TableCell key={column.name} className={column.type === "number" ? "text-right tabular-nums" : ""}>
+                    <TableCell key={column.name} className={column.type === "number" ? "tabular-nums" : ""}>
                       {cell(row, column)}
                     </TableCell>
                   ))}
