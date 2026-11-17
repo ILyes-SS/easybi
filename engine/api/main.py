@@ -18,8 +18,8 @@ from pybi.charts import dashboard_data
 from pybi.forecast import forecast
 from pybi.io import read_table
 from pybi.ml import predict, train
-from pybi.profiling import column_summary, find_issues, profile, profile_column, table_preview
-from pybi.steps import SOURCE, apply_steps, run_pipeline
+from pybi.profiling import bar_rows, column_summary, find_issues, profile, profile_column, table_preview
+from pybi.steps import SOURCE, apply_steps, run_pipeline, step_changes
 from pybi.suggest import suggest_widgets
 
 app = FastAPI(title="PyBI Studio engine")
@@ -127,6 +127,31 @@ def pipeline_route(received: Annotated[dict, Depends(read_input)], preview: bool
             "issues": [] if after is None else issues_of(after),
         }
     return answer
+
+
+@app.post("/rows")
+def rows_route(loaded: Loaded, column: str = Form(...), label: str | None = Form(None), outliers: bool = Form(False)) -> dict:
+    """The rows behind one bar of a column's chart in the quality report (`label`), or behind its outliers (see `bar_rows`)."""
+    df, _, _ = loaded
+    if column not in df.columns:
+        raise HTTPException(status_code=422, detail=f'This data has no column "{column}".')
+    try:
+        return table_preview(df[bar_rows(df[column], label, outliers)])
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post("/changes")
+def changes_route(received: Annotated[dict, Depends(read_input)]) -> dict:
+    """The rows the last step of the list removed and edited (see `step_changes`)."""
+    steps = received["steps"]
+    if not steps:
+        raise HTTPException(status_code=422, detail="The file is not a step: it changes nothing.")
+    try:
+        before, _ = apply_steps(received["df"], steps[:-1], received["sources"])
+        return step_changes(before, steps[-1], received["sources"])
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @app.post("/export")

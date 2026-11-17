@@ -1,6 +1,9 @@
 """Data quality report: what is in each column and what is wrong with it."""
 
+import difflib
 import json
+import re
+import unicodedata
 
 import numpy as np
 import pandas as pd
@@ -38,28 +41,6 @@ def find_outliers(values: pd.Series, factor: float = 1.5) -> pd.Series:
     return (values < low) | (values > high)
 
 
-def number_distribution(values: pd.Series) -> tuple[str, list[dict]]:
-    """Bars describing how a numeric column is spread.
-
-    - Few distinct values (a rating, a discount rate): one bar per value.
-    - Otherwise a histogram. Outliers are gathered into the first and last
-      bars ("... and above"); without this, a few huge values would squash
-      everything else into a single bar.
-    """
-    if values.nunique() <= 12:
-        counts = values.value_counts().sort_index()
-        return "values", [{"label": short(value), "count": int(count)} for value, count in counts.items()]
-
-    low, high = outlier_bounds(values)
-    counts, edges = np.histogram(values.clip(low, high), bins=12)
-    bars = [{"label": f"{short(edges[i])} to {short(edges[i + 1])}", "count": int(counts[i])} for i in range(len(counts))]
-    if values.min() < low:
-        bars[0]["label"] = f"{short(edges[1])} and below"
-    if values.max() > high:
-        bars[-1]["label"] = f"{short(edges[-2])} and above"
-    return "bins", bars
-
-
 PERIODS = {"day": "D", "week": "W", "month": "M", "quarter": "Q", "year": "Y"}
 
 
@@ -82,11 +63,81 @@ def to_period_labels(dates: pd.Series, period: str) -> pd.Series:
     return periods.astype(str)
 
 
-def date_distribution(values: pd.Series) -> tuple[str, list[dict]]:
-    """Rows per period, using the finest period that gives at most 60 bars."""
-    period = pick_period(values)
-    counts = to_period_labels(values, period).value_counts().sort_index()
-    return period, [{"label": label, "count": int(count)} for label, count in counts.items()]
+MAX_BARS = 1000  # a text column shows at most its 1000 most frequent values (the list scrolls)
+
+
+def bar_labels(column: pd.Series) -> tuple[str, pd.Series, list[str]]:
+    """Which bar of the column's distribution chart each value falls in.
+
+    Returns (kind, the bar label of each non-missing value, every bar label in chart order).
+    `kind` is "values" (one bar per value), "bins" (number ranges) or, for
+    dates, the period of each bar. Counting the labels draws the chart
+    (`distribution`), and picking the rows of one label shows what a bar
+    stands for (`bar_rows`): both always agree.
+
+    - Text: one bar per value, the most frequent first.
+    - Numbers with few distinct values (a rating, a discount rate): one bar per value.
+    - Other numbers: 12 ranges. Outliers are gathered into the first and last
+      bars ("... and above"); without this, a few huge values would squash
+      everything else into a single bar. The box plot shows them instead.
+    - Dates: rows per period, the finest period that gives at most 60 bars.
+    """
+    values = column.dropna()
+    kind = detect_type(column)
+    if kind == "number" and values.nunique() <= 12:
+        return "values", values.map(short), list(dict.fromkeys(short(value) for value in sorted(values.unique())))
+    if kind == "number":
+        low, high = outlier_bounds(values)
+        clipped = values.clip(low, high)
+        edges = np.histogram_bin_edges(clipped, bins=12)
+        # Same rule as np.histogram: a value on an edge goes to the bar on its right, the last bar includes its end.
+        index = np.clip(np.searchsorted(edges, clipped, side="right") - 1, 0, 11)
+        names = [f"{short(edges[i])} to {short(edges[i + 1])}" for i in range(12)]
+        if values.min() < low:
+            names[0] = f"{short(edges[1])} and below"
+        if values.max() > high:
+            names[-1] = f"{short(edges[-2])} and above"
+        return "bins", pd.Series(np.array(names)[index], index=values.index), names
+    if kind == "date":
+        period = pick_period(values)
+        labels = to_period_labels(values, period)
+        return period, labels, sorted(labels.unique())
+    labels = values.astype(str)
+    return "values", labels, list(labels.value_counts().index[:MAX_BARS])
+
+
+def distribution(column: pd.Series) -> tuple[str, list[dict]]:
+    """The bars of a column's distribution chart: (kind, [{label, count}]), see `bar_labels`."""
+    kind, labels, order = bar_labels(column)
+    counts = labels.value_counts()
+    return kind, [{"label": label, "count": int(counts.get(label, 0))} for label in order]
+
+
+def bar_rows(column: pd.Series, label: str | None = None, outliers: bool = False) -> pd.Series:
+    """A True/False mask of the rows behind one bar of the chart (`label`), or behind the outliers of a number column."""
+    if outliers:
+        if detect_type(column) != "number":
+            raise ValueError(f'"{column.name}" is not a number column, so it has no outliers.')
+        return find_outliers(column.dropna()).reindex(column.index, fill_value=False)
+    _, labels, _ = bar_labels(column)
+    return (labels == label).reindex(column.index, fill_value=False)
+
+
+def box_plot(values: pd.Series) -> dict:
+    """The numbers of a box plot, and the outliers drawn as dots beyond its whiskers.
+
+    The box holds the middle half of the values (q1 to q3), the whiskers go to
+    the lowest and highest values that are not outliers (see `outlier_bounds`).
+    """
+    low, high = outlier_bounds(values)
+    normal = values[values.between(low, high)]
+    far = np.unique(values[(values < low) | (values > high)])
+    return {
+        "q1": float(values.quantile(0.25)), "median": float(values.median()), "q3": float(values.quantile(0.75)),
+        "low": float(normal.min()) if len(normal) else low, "high": float(normal.max()) if len(normal) else high,
+        # ponytail: at most the 30 lowest and 30 highest distinct outliers are drawn; "outliers" counts them all.
+        "outliers": [float(value) for value in (far if len(far) <= 60 else np.concatenate([far[:30], far[-30:]]))],
+    }
 
 
 def profile_column(column: pd.Series) -> dict:
@@ -110,14 +161,50 @@ def profile_column(column: pd.Series) -> dict:
     if kind == "number":
         info["outliers"] = int(find_outliers(values).sum())
         info["stats"] = {name: float(getattr(values, name)()) for name in ("min", "max", "mean", "median")}
-        info["distributionKind"], info["distribution"] = number_distribution(values)
+        info["box"] = box_plot(values)
     elif kind == "date":
         info["stats"] = {"min": values.min().isoformat(), "max": values.max().isoformat()}
-        info["distributionKind"], info["distribution"] = date_distribution(values)
-    else:
-        top = values.astype(str).value_counts().head(8)
-        info["distribution"] = [{"label": label, "count": int(count)} for label, count in top.items()]
+    info["distributionKind"], info["distribution"] = distribution(column)
+    if kind == "text" and info["role"] == "category":
+        info["similar"] = similar_values(values)
     return info
+
+
+def simplified(text: str) -> str:
+    """A value as it is compared with the others: no capitals, accents or extra spaces ("  Algérie " -> "algerie")."""
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return " ".join(text.casefold().split())
+
+
+def similar_values(values: pd.Series, max_distinct: int = 100) -> list[list[str]]:
+    """Groups of values that are probably the same thing written differently, the most frequent first.
+
+    Two values are alike when they are equal once capitals, accents and spaces
+    are ignored ("Paris", "paris "), or when they are spelled almost the same
+    ("Alger", "Algiers": 80% of their letters match, see difflib). Values that
+    differ by their digits ("Store 1", "Store 2"), or where one is part of the
+    other ("Male", "Female"), are never grouped.
+    """
+    counts = values.astype(str).value_counts()
+    # ponytail: every pair is compared, so only on columns with few distinct values.
+    if not 1 < len(counts) <= max_distinct:
+        return []
+    groups: list[list[str]] = []
+    keys: list[str] = []  # the simplified first value of each group
+    for value in counts.index:
+        key = simplified(value)
+        for group, other in zip(groups, keys):
+            alike = key == other
+            if not alike and len(key) > 3 and key not in other and other not in key and re.sub(r"\D", "", key) == re.sub(r"\D", "", other):
+                matcher = difflib.SequenceMatcher(None, key, other)
+                alike = matcher.real_quick_ratio() >= 0.8 and matcher.quick_ratio() >= 0.8 and matcher.ratio() >= 0.8
+            if alike:
+                group.append(value)
+                break
+        else:
+            groups.append([value])
+            keys.append(key)
+    return [group for group in groups if len(group) > 1]
 
 
 def fix(label: str, step_type: str, **params) -> dict:
@@ -182,6 +269,11 @@ def find_issues(df: pd.DataFrame, columns: list[dict]) -> list[dict]:
                 fix("Cap only the extreme ones", "handle_outliers", column=name, method="cap", factor=3),
                 fix("Remove those rows", "handle_outliers", column=name, method="remove", factor=1.5),
             ])
+        for group in info.get("similar", []):
+            listed = ", ".join(f'"{value}"' for value in group)
+            add("similar", name, len(group), f'"{name}" has values that look like the same thing written differently: {listed}.',
+                [fix(f'Write them all as "{value}"', "replace_values", column=name, find=[other for other in group if other != value], replace=value)
+                 for value in group])
         if info["unique"] == 1 and rows > 1:
             add("constant", name, rows, f'"{name}" has the same value on every row, so it carries no information.',
                 remove_column)
@@ -211,6 +303,7 @@ def profile(df: pd.DataFrame) -> dict:
         "columnCount": len(df.columns),
         "duplicateRows": int(df.duplicated().sum()),
         "missingCells": int(df.isna().sum().sum()),
+        "rowsWithMissing": int(df.isna().any(axis=1).sum()),
         "missingPercent": round(100 * float(df.isna().sum().sum()) / cells, 1),
         "columns": columns,
         "issues": find_issues(df, columns),

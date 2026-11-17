@@ -9,7 +9,7 @@ of a chart or a KPI card) and receives ready-to-draw numbers:
 
 import pandas as pd
 
-from pybi.profiling import PERIODS, number_distribution, pick_period, to_period_labels
+from pybi.profiling import PERIODS, distribution, pick_period, to_period_labels
 
 AGGREGATIONS = ("sum", "mean", "median", "min", "max", "count")
 MAX_CATEGORIES = 20  # bars or slices shown for a text column: the biggest ones
@@ -146,13 +146,13 @@ def scatter_chart(df: pd.DataFrame, widget: dict) -> dict:
 def histogram_chart(df: pd.DataFrame, widget: dict) -> dict:
     """Histogram: how the values of one number column are spread.
 
-    Uses the same bars as the quality report (`number_distribution`): one bar
+    Uses the same bars as the quality report (`distribution`): one bar
     per value when there are few distinct values, ranges otherwise.
     """
     values = require(df, widget.get("x"), "the values", numeric=True).dropna()
     if values.empty:
         return {"x": [], "series": [], "xIsDate": False}
-    _, bars = number_distribution(values)
+    _, bars = distribution(values)
     return {
         "x": [bar["label"] for bar in bars],
         "series": [{"name": "Rows", "data": [bar["count"] for bar in bars]}],

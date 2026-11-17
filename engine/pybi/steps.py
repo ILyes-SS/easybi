@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from pybi.io import convert_column, parse_dates, parse_numbers
-from pybi.profiling import outlier_bounds, short
+from pybi.profiling import outlier_bounds, short, table_preview
 
 SQL_SECONDS = 10  # a query that runs longer than this is stopped
 MAX_JOIN_GROWTH = 20  # a join that multiplies the rows by more than this is almost always a wrong key
@@ -145,12 +145,18 @@ def sort_rows(df: pd.DataFrame, column: str, descending: bool = False) -> tuple[
     return df.sort_values(column, ascending=not descending, kind="stable"), f'Sort by "{column}", {"largest" if descending else "smallest"} first'
 
 
-def replace_values(df: pd.DataFrame, column: str, find: str | float, replace: str | float) -> tuple[pd.DataFrame, str]:
-    """Replace one value of a column by another, e.g. to merge "paris" and "Paris"."""
+def replace_values(df: pd.DataFrame, column: str, find: str | float | list, replace: str | float) -> tuple[pd.DataFrame, str]:
+    """Replace one value of a column by another, e.g. to merge "paris" and "Paris".
+
+    `find` may be a list: each of its values is replaced (the fix for values that look alike).
+    """
     values = df[column]
-    old, new = comparable(values, find), comparable(values, replace)
-    # An empty cell compares as "unknown", which `where` would treat as a match: count it as different instead.
-    return df.assign(**{column: values.where((values != old).fillna(True), new)}), f'Replace "{find}" with "{replace}" in "{column}"'
+    found = find if isinstance(find, list) else [find]
+    new = comparable(values, replace)
+    # An empty cell compares as "unknown", which `isin` never matches: it stays empty.
+    matches = values.isin([comparable(values, value) for value in found])
+    listed = ", ".join(f'"{value}"' for value in found)
+    return df.assign(**{column: values.where(~matches, new)}), f'Replace {listed} with "{replace}" in "{column}"'
 
 
 def change_type(df: pd.DataFrame, column: str, to: str) -> tuple[pd.DataFrame, str]:
@@ -379,10 +385,14 @@ SOURCE = "source"  # the id that stands for the raw file in a pipeline
 FILE = "file"  # the type of the steps that bring another uploaded file into the pipeline (see `run_step`)
 
 
-def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = None) -> tuple[pd.DataFrame, str, int]:
+def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = None, keep_index: bool = False) -> tuple[pd.DataFrame, str, int]:
     """Run one step. `name` ("Step 2", "This step") starts the error messages.
 
-    Returns (new table, label, number of rows whose values it changed: see `count_changed`).
+    Returns (new table, label, number of rows whose values it changed: see `changed_rows`).
+    With `keep_index`, the rows of the new table keep the index of the row of `df` they come from.
+
+    A step with a `column` can also do the same to more columns, listed in
+    `also_columns`: it then runs once per column, one after the other.
 
     `sources` holds the other tables a "merge" step can read:
     {"<dataset id>@<step id>": (table, display name)}, and the files of "file" steps:
@@ -403,8 +413,10 @@ def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = Non
     if function is None:
         raise ValueError(f'{name} has an unknown type "{step.get("type")}".')
     column = params.get("column")
-    if column is not None and column not in df.columns:
-        raise ValueError(f'{name} needs the column "{column}", which this data does not have.')
+    also = params.pop("also_columns", None) or []
+    for needed in ([column] if column is not None else []) + also:
+        if needed not in df.columns:
+            raise ValueError(f'{name} needs the column "{needed}", which this data does not have.')
     if function is merge:
         # The step names the other table; the caller of the engine sent it along (see api/main.py).
         key = f'{params.pop("dataset", "")}@{params.pop("step", "")}'
@@ -413,27 +425,50 @@ def run_step(df: pd.DataFrame, step: dict, name: str, sources: dict | None = Non
         params["other"], params["other_name"] = sources[key]
     try:
         result, label = function(df, **params)
+        for other in also:
+            result, _ = function(result, **{**params, "column": other})
     except TypeError as error:  # wrong or missing parameter names
         raise ValueError(f"{name} is missing some of its settings. Open it and fill them in.") from error
+    if also:
+        listed = ", ".join(f'"{other}"' for other in also)
+        label += f" (also on {listed})"
     # The result's index still says which row of `df` each row came from, until it is reset here.
     # merge and sql_query build new rows: comparing them with the old ones would mean nothing.
-    changed = 0 if function in (merge, sql_query) else count_changed(df, result)
-    return result.reset_index(drop=True), label, changed
+    changed = 0 if function in (merge, sql_query) else int(changed_rows(df, result).sum())
+    return (result if keep_index else result.reset_index(drop=True)), label, changed
 
 
-def count_changed(before: pd.DataFrame, after: pd.DataFrame) -> int:
-    """How many rows kept by a step had a value changed by it (a filled gap, a replaced value...).
+def changed_rows(before: pd.DataFrame, after: pd.DataFrame) -> pd.Series:
+    """Which rows kept by a step had a value changed by it (a filled gap, a replaced value...), as a True/False mask of `after`.
 
     Rows are matched on their index and only the columns present before and
     after are compared, so sorting, removing rows or adding a column changes nothing.
     """
     shared = [name for name in after.columns if name in before.columns]
     if not shared or not after.index.isin(before.index).all():
-        return 0
+        return pd.Series(False, index=after.index)
     old = before.loc[after.index, shared].astype(object)
     new = after[shared].astype(object)
     differ = (old != new) & ~(old.isna() & new.isna())  # two empty cells are equal
-    return int(differ.any(axis=1).sum())
+    return differ.any(axis=1)
+
+
+def step_changes(before: pd.DataFrame, step: dict, sources: dict | None = None) -> dict:
+    """What a step did to the rows it received, to show them: {removed, edited: {before, after}}.
+
+    `removed` holds the rows it deleted; `edited` the rows whose values it
+    changed, as they were and as they are (same rows, same order), as table
+    previews. None when the step builds new rows (merge, SQL, file), so its
+    rows cannot be compared with the ones it received.
+    """
+    if step.get("type") in ("merge", "sql_query", FILE):
+        return {"removed": None, "edited": None}
+    after, _, _ = run_step(before, step, "This step", sources, keep_index=True)
+    edited = after.index[changed_rows(before, after)]
+    return {
+        "removed": table_preview(before[~before.index.isin(after.index)]),
+        "edited": {"before": table_preview(before.loc[edited]), "after": table_preview(after.loc[edited])},
+    }
 
 
 def apply_steps(df: pd.DataFrame, steps: list[dict], sources: dict | None = None) -> tuple[pd.DataFrame, list[dict]]:
