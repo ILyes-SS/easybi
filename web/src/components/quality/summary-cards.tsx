@@ -20,7 +20,7 @@ function SummaryCard(props: { icon: LucideIcon; label: string; value: string; hi
 export function SummaryCards({ report }: { report: QualityReport }) {
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <SummaryCard icon={Rows3} label="Rows" value={formatNumber(report.rows)} hint="records in the file" />
+      <SummaryCard icon={Rows3} label="Rows" value={formatNumber(report.rows)} hint="records in this data" />
       <SummaryCard icon={Columns3} label="Columns" value={String(report.columnCount)} hint="fields per record" />
       <SummaryCard
         icon={CircleDashed}
