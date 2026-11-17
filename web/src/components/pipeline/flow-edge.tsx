@@ -1,6 +1,6 @@
 "use client";
 
-import { BaseEdge, EdgeLabelRenderer, type EdgeProps, getBezierPath } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, type EdgeProps, getBezierPath, getSmoothStepPath } from "@xyflow/react";
 import { Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FlowEdge } from "@/lib/pipeline/build-graph";
@@ -16,7 +16,10 @@ import { usePipeline } from "./pipeline-context";
 export function FlowEdgeView({ id, source, target, data, markerEnd, ...geometry }: EdgeProps<FlowEdge>) {
   const { openAdder, removeLink, pending } = usePipeline();
   const smallButton = "grid size-5 place-items-center rounded hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50";
-  const [path, labelX, labelY] = getBezierPath(geometry);
+  // A link that goes back to the left (a chain continued on the row below): a mirrored S. Out to the right,
+  // back along the gap between the rows, in from the left. A plain curve would cut across both nodes in a Z.
+  const back = geometry.targetX < geometry.sourceX;
+  const [path, labelX, labelY] = back ? getSmoothStepPath({ ...geometry, borderRadius: 48, offset: 32 }) : getBezierPath(geometry);
   const flowed = data?.rows != null;
   const hasButtons = Boolean(data?.insertable || data?.removable);
 
