@@ -1,6 +1,6 @@
 "use client";
 
-import { Background, type Connection, Controls, MiniMap, Panel, ReactFlow, useNodesState, useReactFlow } from "@xyflow/react";
+import { Background, type Connection, Controls, MiniMap, Panel, ReactFlow, SelectionMode, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { LoaderCircle, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -36,7 +36,7 @@ const GHOST = "being-added";
  * - click a node: its panel opens (input, settings, output)
  * - drag from a node's right dot to another node's left dot: that node now reads from it
  * - "+" under a node or on a link: add a step there; "×" on a link: delete it
- * - drag a node: its new place is remembered
+ * - drag a node: its new place is remembered; Ctrl + drag on the background selects several, to move them together
  *
  * The server owns the pipeline. Every change is sent to it, the engine runs
  * the pipeline again, and the page comes back with fresh `nodes` and `edges`.
@@ -177,7 +177,8 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     if (!response?.ok) toast.error("The new positions could not be saved");
   }
 
-  function clicked(node: PipelineNode) {
+  function clicked(event: React.MouseEvent, node: PipelineNode) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return; // selecting several nodes, not opening one
     if (node.id === GHOST) return;
     if (node.data.kind === "external") router.push(node.data.href); // another dataset: open its own pipeline
     else setOpenId(node.id);
@@ -207,7 +208,11 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
         fitView
         fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
         minZoom={0.2}
-        onNodeClick={(_, node) => clicked(node)}
+        onNodeClick={clicked}
+        // Ctrl (⌘ on a Mac) and drag on the background: a rectangle that selects the nodes it touches, to move them together.
+        selectionKeyCode={["Control", "Meta"]}
+        selectionMode={SelectionMode.Partial}
+        multiSelectionKeyCode="Shift"
         onConnect={({ source, target, targetHandle }: Connection) => link(source, target, targetHandle === "other" ? "other" : undefined)}
         onNodeDragStop={(_event, _node, dragged) => savePositions(dragged)}
         deleteKeyCode={null} // steps and links are removed with their own buttons, which ask the server
