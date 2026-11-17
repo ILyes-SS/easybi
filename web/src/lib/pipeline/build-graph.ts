@@ -19,6 +19,8 @@ export type PipelineNodeData = {
   at: string;
   /** Drawn by the canvas while the server creates it (optimistic): it has no data yet. */
   adding?: boolean;
+  /** Its new settings are being saved and run: what it shows is from before. */
+  running?: boolean;
 } & (
   // `table`: the first rows the node produced, shown in its panel and in the panels of the nodes that read it.
   // `issues`: the quality problems of that data, offered as fixes when a node is added after it.

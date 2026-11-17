@@ -71,7 +71,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
   const edges = guess ?? props.edges;
 
   /** Send a change to the server; if it is refused, forget the optimistic picture. */
-  async function send(url: string, method: "POST" | "DELETE", body?: object) {
+  async function send(url: string, method: "POST" | "PATCH" | "DELETE", body?: object) {
     const response = await run(url, method, body);
     if (!response) {
       setNodes(fresh);
@@ -141,6 +141,11 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     return id as string;
   }
 
+  function updateStep(stepId: string, params: StepParams) {
+    setNodes(nodes.map((node) => (node.id === stepId && node.data.kind === "step" ? { ...node, data: { ...node.data, params, subtitle: "Running…", running: true } } : node)));
+    void send(stepsUrl, "PATCH", { stepId, params });
+  }
+
   function removeStep(stepId: string) {
     setNodes(nodes.filter((node) => node.id !== stepId));
     setGuess(edges.filter((edge) => edge.source !== stepId && edge.target !== stepId));
@@ -169,6 +174,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     openAdder: setAdder,
     addStep,
     addSteps,
+    updateStep,
     removeStep,
     removeLink: (edge) => link(UNLINKED, edge.target, edge.data?.port),
     addDashboard,

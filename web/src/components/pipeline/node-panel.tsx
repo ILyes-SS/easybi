@@ -320,7 +320,7 @@ function MoreColumns({ field, stepType, params, columns, sources, onChange }: { 
 }
 
 function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; parent: PipelineNode | null; steps: PipelineNode[]; onClose: () => void }) {
-  const { datasetId, datasets, removeStep } = usePipeline();
+  const { datasetId, datasets, removeStep, updateStep, pending: saving } = usePipeline();
   const { run, pending } = useAction();
   const { data } = node;
   const status = STATUS_META[data.status];
@@ -362,8 +362,8 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
         <div className="min-w-0 flex-1 basis-64">
           <DialogTitle className="truncate leading-snug">{data.title}</DialogTitle>
           <DialogDescription className={`flex items-center gap-1.5 ${status.text}`}>
-            {data.adding ? <LoaderCircle className="size-4 shrink-0 animate-spin" /> : <StatusIcon className="size-4 shrink-0" />}
-            {data.adding ? "Being added: its data arrives in a moment." : (data.error ?? `${status.label} · ${data.subtitle}`)}
+            {data.adding || data.running ? <LoaderCircle className="size-4 shrink-0 animate-spin" /> : <StatusIcon className="size-4 shrink-0" />}
+            {data.adding ? "Being added: its data arrives in a moment." : data.running ? "Running with the new settings…" : (data.error ?? `${status.label} · ${data.subtitle}`)}
           </DialogDescription>
         </div>
         {/* Download the data this node produces. */}
@@ -459,13 +459,13 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                 className="grid gap-3"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  run(`/api/datasets/${datasetId}/steps`, "PATCH", { stepId: node.id, params: cleanParams(data.type, params) });
+                  updateStep(node.id, cleanParams(data.type, params));
                 }}
               >
                 <div className="flex flex-wrap gap-2 border-b pb-3">
                   {type && type.fields.length > 0 && (
-                    <Button type="submit" size="sm" disabled={pending || !changed || data.adding}>
-                      {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
+                    <Button type="submit" size="sm" disabled={saving || !changed || data.adding}>
+                      {saving ? <LoaderCircle className="animate-spin" /> : <Save />}
                       Save and run
                     </Button>
                   )}
@@ -473,7 +473,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={pending || data.adding}
+                    disabled={saving || data.adding}
                     onClick={() => {
                       removeStep(node.id);
                       onClose();

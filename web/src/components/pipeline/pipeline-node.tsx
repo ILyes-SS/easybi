@@ -57,7 +57,7 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
     >
       <div className={cn("grid size-full place-items-center border-2 bg-card shadow-sm transition-shadow group-hover:shadow-md", shape, status.card)}>
         <Icon className={`size-7 ${tint}`} />
-        {data.adding ? (
+        {data.adding || data.running ? (
           <LoaderCircle className="absolute right-1 bottom-1 size-3.5 animate-spin text-muted-foreground" aria-label="Running" />
         ) : (
           <StatusIcon className={`absolute right-1 bottom-1 size-3.5 ${status.text}`} aria-label={status.label} />
@@ -79,7 +79,7 @@ export function PipelineNodeView({ id, data }: NodeProps<PipelineNode>) {
         <p title={data.title} className="pointer-events-auto mx-auto line-clamp-2 w-fit max-w-full rounded bg-background/80 px-1 text-xs leading-tight font-medium group-hover:relative group-hover:z-10 group-hover:line-clamp-none">
           {data.title}
         </p>
-        <p className={`line-clamp-2 text-[11px] leading-tight ${data.error ? status.text : "text-muted-foreground"}`}>{data.error ?? data.subtitle}</p>
+        <p className={`line-clamp-2 text-[11px] leading-tight ${data.error && !data.running ? status.text : "text-muted-foreground"}`}>{data.running ? data.subtitle : (data.error ?? data.subtitle)}</p>
       </div>
 
       {data.kind === "step" && (
