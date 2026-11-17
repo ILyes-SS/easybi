@@ -48,7 +48,7 @@ and prints a `postgres://...` URL to use as `DATABASE_URL`.
 ## Tests
 
 ```bash
-cd engine && uv run pytest               # 55 tests: every feature and the full flow on the three sample datasets (about 30 s)
+cd engine && uv run pytest               # 62 tests: every feature and the full flow on the three sample datasets (about 30 s)
 cd web && npx tsc --noEmit               # type check
 cd web && node scripts/test-pipeline.mjs # the pipeline's tree logic (no server needed)
 cd web && node scripts/test-mcp.mjs      # with the app running: the full flow through the MCP server

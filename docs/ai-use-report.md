@@ -728,3 +728,49 @@ No new library, no migration: a workflow without a file keeps empty file fields.
 ### My verification
 
 - *To complete.*
+
+## Entry 14 — Quality report tools, apply all fixes, steps on several columns
+
+### Prompt
+
+> the column values need to be aligned to the left (start) [screenshot]. we should allow to show all values of categorical values (scrollable) in report quality [screenshot]. want to know how many rows include missing values [screenshot]. some way to know if values are similar example: paris, Paris or Alger and algiers. clicking a bargraph in report quality shows the corresponding rows on the right. do not show the ranges below the graph, and hovering should display the information in a pop up window you create not the browser default [screenshot]. I want a better way to identify outliers because ranges cant show that. a button in the node to show the removed/edited rows in the input output. apply all suggested fixes button. ability to apply the same node operation on muliple columns (add section in the settings in the middle). save and run and remove step buttons should be at the top
+
+### Generated output
+
+| Asked | What was built | Where |
+|---|---|---|
+| Values aligned left | Numbers are no longer right-aligned in tables | `preview-table.tsx` |
+| All values of a category | Every value (up to 1000) with its count, in a scrolling list | `bar_labels` in `engine/pybi/profiling.py`, `distribution.tsx` |
+| Rows with missing values | "13 empty cells, in 12 of 64 rows" on the Missing values card | `rowsWithMissing`, `summary-cards.tsx` |
+| Similar values | A new kind of problem: values equal once capitals, accents and spaces are ignored, or spelled 80% the same (difflib). Each group gets fixes "Write them all as …", a replace step with a list of values | `similar_values`, `replace_values` |
+| Bar click shows rows | Clicking a bar, a value or an outlier shows its rows on the right: the output column of a file node, a panel beside the cards in the standard view. The engine finds the rows with the same per-row bar labels that draw the chart, so both always agree | `/rows`, `picked-rows.tsx`, `column-explorer.tsx` |
+| No ranges, own popup | Range labels removed; hovering a bar shows a popup drawn by the app | `distribution.tsx` |
+| Outliers | A box plot under each number column: the box is the middle half, the whiskers the normal range, each unusual value a red dot at its real place; clicking one shows the rows | `box_plot`, `BoxPlotChart` |
+| Removed and edited rows | A button in a step's panel: the rows it removed, and its edited rows before and after | `step_changes`, `/changes`, `ChangesButton` |
+| Apply all fixes | "Apply all N suggested fixes" in the sidebar and in the standard view: one chain of steps, saved and run once | `addSteps` in `preparation.ts`, `issue-list.tsx` |
+| Same step on several columns | "Apply to more columns" section in the settings of the steps that work on one column; the engine runs the step once per column | `also_columns` in `run_step`, `step-types.ts`, `node-panel.tsx` |
+| Buttons at the top | "Save and run" and "Remove step" moved above the settings | `node-panel.tsx` |
+
+No new library, no migration.
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| Grouping look-alikes by spelling alone also groups "Store 1"/"Store 2" and "Male"/"Female" | Reasoning on common data before writing it | Values that differ by their digits, or where one contains the other, are never grouped; tested |
+| Comparing every pair of values could slow the page, which computes the problems of every node | Timed on the three examples (about 0.08 s each, no false positive) | Only on category columns with at most 100 distinct values |
+| The rows of a chart bar could disagree with its count if computed separately | Review before writing it | One function gives each row its bar label; the chart counts them and `/rows` filters them |
+| In the standard view, rows of a bar could be stale after applying a fix | Review | The loaded rows are forgotten when a new report arrives |
+
+### How the AI verified the results
+
+- `uv run pytest`: 62 passed (7 new). `node scripts/test-pipeline.mjs`: ok. `node scripts/test-mcp.mjs`: passed. Type check and ESLint: no errors, on each commit alone.
+- Browser, on a test file with "Paris"/"paris", "Alger"/"Algiers", gaps and one outlier: values aligned left; all six cities listed; "13 empty cells, in 12 of 64 rows"; the 9,000 outlier as a red dot, clicking it showed its one row; hovering a bar showed the app's popup and clicking it showed its 8 rows on the right; both look-alike groups found; "Apply all 5 suggested fixes" from the sidebar and from the standard view added five green steps; the fill step's changes dialog showed 8 edited rows before and after; adding "price" under "Apply to more columns" filled it too (12 rows changed). The test workflow was then deleted.
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete.*
