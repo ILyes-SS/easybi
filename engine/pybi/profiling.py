@@ -1,7 +1,10 @@
 """Data quality report: what is in each column and what is wrong with it."""
 
+import copy
 import difflib
+import hashlib
 import json
+import pickle
 import re
 import unicodedata
 
@@ -143,6 +146,31 @@ def box_plot(values: pd.Series) -> dict:
     }
 
 
+_remembered: dict = {}  # see `remembered`
+
+
+def remembered(describe):
+    """Remember what `describe` said of a column, so the same column is not described twice.
+
+    A pipeline sends every step's table, and most steps change one column:
+    the others are the same as in the step before. And the page asks again
+    after each change. The key is the column's name, type and a hash of its
+    values, so any change to them (or a new name: roles read it) is a new column.
+    """
+    def wrapper(column: pd.Series) -> dict:
+        # The pickled values: exact (1 and "1" differ), and much faster than pandas' own hashing on small columns.
+        key = (describe.__name__, str(column.name), str(column.dtype), hashlib.md5(pickle.dumps(column.to_numpy(), protocol=5)).hexdigest())
+        if key not in _remembered:
+            # ponytail: forget everything when full; an LRU only if the engine serves many workflows at once.
+            if len(_remembered) >= 5000:
+                _remembered.clear()
+            _remembered[key] = describe(column)
+        return copy.deepcopy(_remembered[key])  # a copy: the caller may change it
+    wrapper.__doc__ = describe.__doc__
+    return wrapper
+
+
+@remembered
 def profile_column(column: pd.Series) -> dict:
     """Describe one column: type, role, missing/unique/outlier counts and a distribution."""
     kind = detect_type(column)
@@ -288,9 +316,15 @@ def find_issues(df: pd.DataFrame, columns: list[dict]) -> list[dict]:
     return issues
 
 
+@remembered
+def summarize_column(column: pd.Series) -> dict:
+    """The name, type and role of a column."""
+    return {"name": str(column.name), "type": detect_type(column), "role": detect_role(column)}
+
+
 def column_summary(df: pd.DataFrame) -> list[dict]:
     """The name, type and role of every column: the light description the interface needs to offer choices."""
-    return [{"name": str(name), "type": detect_type(df[name]), "role": detect_role(df[name])} for name in df.columns]
+    return [summarize_column(df[name]) for name in df.columns]
 
 
 def table_preview(df: pd.DataFrame, rows: int = 50) -> dict:

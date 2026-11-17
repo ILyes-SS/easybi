@@ -64,3 +64,11 @@ def test_step_changes_lists_removed_and_edited_rows():
     assert dropped["removed"]["rowCount"] == 1 and dropped["edited"]["after"]["rowCount"] == 0
     filled = step_changes(df, {"type": "fill_missing", "params": {"column": "a", "method": "constant", "value": "0"}})
     assert filled["edited"]["before"]["rows"] == [{"a": None, "b": "y"}] and filled["edited"]["after"]["rows"] == [{"a": 0.0, "b": "y"}]
+
+
+def test_a_column_seen_before_is_not_described_again():
+    first = profile_column(pd.Series([1, 2, 3], name="n"))
+    first["missing"] = 99  # the caller's copy: what is remembered stays right
+    assert profile_column(pd.Series([1, 2, 3], name="n"))["missing"] == 0
+    assert profile_column(pd.Series([1, 2, None], name="n"))["missing"] == 1  # other values: described again
+    assert profile_column(pd.Series(["1", "2", "3"], name="n"))["type"] == "text"  # same text, other type

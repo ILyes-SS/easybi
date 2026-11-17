@@ -447,10 +447,14 @@ def changed_rows(before: pd.DataFrame, after: pd.DataFrame) -> pd.Series:
     shared = [name for name in after.columns if name in before.columns]
     if not shared or not after.index.isin(before.index).all():
         return pd.Series(False, index=after.index)
-    old = before.loc[after.index, shared].astype(object)
-    new = after[shared].astype(object)
-    differ = (old != new) & ~(old.isna() & new.isna())  # two empty cells are equal
-    return differ.any(axis=1)
+    old = before.loc[after.index, shared]
+    differ = pd.Series(False, index=after.index)
+    for name in shared:
+        if old[name].dtype == after[name].dtype and old[name].equals(after[name]):
+            continue  # most steps leave most columns as they were: skip the slow comparison below
+        a, b = old[name].astype(object), after[name].astype(object)
+        differ |= (a != b) & ~(a.isna() & b.isna())  # two empty cells are equal
+    return differ
 
 
 def step_changes(before: pd.DataFrame, step: dict, sources: dict | None = None) -> dict:
