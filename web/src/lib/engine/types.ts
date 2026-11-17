@@ -10,6 +10,8 @@ export type ColumnProfile = {
   name: string;
   type: ColumnType;
   role: ColumnRole;
+  /** Numbers only: they are all whole numbers (2, 15), even when stored as 2.0 because of an empty cell. */
+  whole?: boolean;
   missing: number;
   unique: number;
   outliers: number;
@@ -52,7 +54,7 @@ export type Issue = {
 export type CellValue = string | number | boolean | null;
 
 /** The light description of a column: enough to offer it in a list. */
-export type ColumnSummary = Pick<ColumnProfile, "name" | "type" | "role">;
+export type ColumnSummary = Pick<ColumnProfile, "name" | "type" | "role" | "whole">;
 
 /** How one step went when the whole pipeline was run (engine/pybi/steps.py, `run_pipeline`). */
 export type StepResult = {

@@ -190,6 +190,7 @@ def profile_column(column: pd.Series) -> dict:
         return info
 
     if kind == "number":
+        info["whole"] = whole_numbers(values)
         info["outliers"] = int(find_outliers(values).sum())
         info["stats"] = {name: float(getattr(values, name)()) for name in ("min", "max", "mean", "median")}
         info["box"] = box_plot(values)
@@ -316,10 +317,24 @@ def find_issues(df: pd.DataFrame, columns: list[dict]) -> list[dict]:
     return issues
 
 
+def whole_numbers(values: pd.Series) -> bool:
+    """Whether a number column only holds whole numbers (2, 15, -3), even when it is stored as decimals.
+
+    A column of whole numbers with one empty cell is stored as decimals (2.0, 15.0):
+    its type alone cannot tell.
+    """
+    values = values.dropna()
+    return bool(pd.api.types.is_integer_dtype(values) or (values % 1 == 0).all())
+
+
 @remembered
 def summarize_column(column: pd.Series) -> dict:
-    """The name, type and role of a column."""
-    return {"name": str(column.name), "type": detect_type(column), "role": detect_role(column)}
+    """The name, type and role of a column; for numbers, `whole` says whether they are all whole numbers."""
+    kind = detect_type(column)
+    summary = {"name": str(column.name), "type": kind, "role": detect_role(column)}
+    if kind == "number":
+        summary["whole"] = whole_numbers(column)
+    return summary
 
 
 def column_summary(df: pd.DataFrame) -> list[dict]:

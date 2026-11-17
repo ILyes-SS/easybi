@@ -26,6 +26,7 @@ export function PreviewTable({ columns: all, rows, total, className = "max-h-[30
       <>
         <Icon className={`mr-1.5 inline size-3.5 ${ROLE_META[column.role].color}`} />
         {column.name}
+        {column.whole !== undefined && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{column.whole ? "whole" : "decimal"}</span>}
       </>
     );
   };

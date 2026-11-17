@@ -72,3 +72,8 @@ def test_a_column_seen_before_is_not_described_again():
     assert profile_column(pd.Series([1, 2, 3], name="n"))["missing"] == 0
     assert profile_column(pd.Series([1, 2, None], name="n"))["missing"] == 1  # other values: described again
     assert profile_column(pd.Series(["1", "2", "3"], name="n"))["type"] == "text"  # same text, other type
+
+
+def test_whole_numbers_are_told_from_decimals():
+    assert profile_column(pd.Series([1, 2, None], name="n"))["whole"] is True  # stored as 1.0, 2.0
+    assert profile_column(pd.Series([1.5, 2], name="n"))["whole"] is False

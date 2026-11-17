@@ -4,6 +4,9 @@ import type { ColumnProfile } from "@/lib/engine/types";
 import { formatDate, formatNumber } from "@/lib/format";
 import { type Bar, BoxPlotChart, Distribution } from "./distribution";
 
+/** What kind of numbers a number column holds: "Whole numbers" (1, 2, 3) or "Decimals" (1.5). */
+const numberKind = (column: { whole?: boolean }) => (column.whole ? "Whole numbers" : "Decimals");
+
 /** The key figures of a column: lowest, average and highest value, or first and last date. */
 function keyFigures(column: ColumnProfile): [string, string][] {
   const { min, max, mean } = column.stats;
@@ -49,6 +52,7 @@ export function ColumnCard({ column, rows, onPick }: { column: ColumnProfile; ro
         <h3 className="min-w-0 flex-1 truncate font-medium" title={column.name}>
           {column.name}
         </h3>
+        {column.whole !== undefined && <Badge variant="outline">{numberKind(column)}</Badge>}
         <Badge variant="secondary" title={role.help}>
           {role.label}
         </Badge>
