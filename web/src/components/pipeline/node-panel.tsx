@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ColumnSummary, QualityReport, StepChanges, StepParams, TablePreview } from "@/lib/engine/types";
 import type { PipelineNode } from "@/lib/pipeline/build-graph";
-import { ALSO_COLUMNS, cleanParams, type Field, moreColumns, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
+import { ALSO_COLUMNS, cleanParams, defaultParams, type Field, moreColumns, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { FILE } from "@/lib/pipeline/steps";
 import { useAction } from "@/lib/use-action";
 import { FileUpload } from "./file-upload";
@@ -277,12 +277,14 @@ function FieldControl(props: {
 
 /**
  * "Apply to more columns" (`ALSO_COLUMNS`): the same operation on other columns, or on the same column
- * again (another value to replace), each with its own settings. A new one starts as a copy of the step's settings.
+ * again (another value to replace), each with its own settings. Another column starts as a copy of the step's
+ * settings; the same column again starts empty (copying the values it replaces would replace them twice).
  */
-function MoreColumns({ field, fields, params, columns, sources, onChange }: { field: Field; fields: Field[]; params: StepParams; columns: ColumnSummary[]; sources: [string, string, string][]; onChange: (changes: StepParams) => void }) {
+function MoreColumns({ field, stepType, params, columns, sources, onChange }: { field: Field; stepType: string; params: StepParams; columns: ColumnSummary[]; sources: [string, string, string][]; onChange: (changes: StepParams) => void }) {
   const entries = moreColumns(params);
+  const fields = STEP_TYPES[stepType].fields;
   const set = (next: StepParams[]) => onChange({ [ALSO_COLUMNS]: next });
-  const add = (column: string) => set([...entries, { ...params, [ALSO_COLUMNS]: [], column }]);
+  const add = (column: string) => set([...entries, { ...(column === params.column ? defaultParams(stepType) : params), [ALSO_COLUMNS]: [], column }]);
   return (
     <div className="grid gap-2 rounded-lg border bg-background p-3">
       <div>
@@ -488,7 +490,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                     <FieldControl key={field.name} field={field} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />
                   ))}
                 {type?.fields.length === 0 && <p className="text-sm">Nothing to set: this step works on the whole table.</p>}
-                {also && type && <MoreColumns field={also} fields={type.fields} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />}
+                {also && data.kind === "step" && <MoreColumns field={also} stepType={data.type} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />}
               </form>
             )}
           </Section>
