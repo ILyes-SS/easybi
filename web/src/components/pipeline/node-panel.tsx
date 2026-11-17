@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Download, GitCompareArrows, LoaderCircle, Maximize2, Plus, Save, Trash2, X } from "lucide-react";
+import { ArrowRight, Download, FileSearch, GitCompareArrows, LoaderCircle, Maximize2, Plus, Save, Settings2, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ModelReportView } from "@/components/ml/model-report";
@@ -98,10 +98,9 @@ function DataSection({ title, hint, table, empty }: { title: string; hint: strin
 /** Steps that build new rows (or bring a file): their rows cannot be compared with the ones they receive. */
 const NEW_ROWS = [FILE, "merge", "sql_query"];
 
-/** What a step removed and edited, in a dialog: the removed rows, and the edited rows before and after. */
-function ChangesButton({ datasetId, stepId }: { datasetId: string; stepId: string }) {
-  const [open, setOpen] = useState(false);
-  const [changes, error] = useLoaded<StepChanges>(open ? `/api/datasets/${datasetId}/changes?step=${encodeURIComponent(stepId)}` : null);
+/** What a step removed and edited: the removed rows, and the edited rows before and after. */
+function ChangesView({ datasetId, stepId }: { datasetId: string; stepId: string }) {
+  const [changes, error] = useLoaded<StepChanges>(`/api/datasets/${datasetId}/changes?step=${encodeURIComponent(stepId)}`);
   const block = (title: string, table: TablePreview | undefined, none: string) => (
     <section className="flex min-h-0 min-w-0 flex-col gap-2">
       <h3 className="text-sm font-medium">
@@ -112,35 +111,52 @@ function ChangesButton({ datasetId, stepId }: { datasetId: string; stepId: strin
     </section>
   );
   return (
-    <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <GitCompareArrows />
-        Removed and edited rows
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[92vh] flex-col overflow-y-auto sm:max-w-[min(98vw,120rem)]">
-          <div className="pr-10">
-            <DialogTitle>What this step changed</DialogTitle>
-            <DialogDescription>The rows it removed from its input, and the rows whose values it edited, as they came in and as they go out.</DialogDescription>
-          </div>
-          {error && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{error}</p>}
-          {!changes && !error && <Skeleton className="h-64 rounded-xl" />}
-          {changes && (
-            <>
-              {block("Removed rows", changes.removed ?? undefined, "No row was removed.")}
-              {changes.edited && changes.edited.after.rowCount > 0 ? (
-                <div className="grid gap-4 lg:grid-cols-2">
-                  {block("Edited rows, before", changes.edited.before, "")}
-                  {block("Edited rows, after", changes.edited.after, "")}
-                </div>
-              ) : (
-                block("Edited rows", undefined, "No value was changed.")
-              )}
-            </>
+    <Section title="Removed and edited rows" hint="The rows this step removed from its input, and the rows whose values it edited, as they came in and as they go out.">
+      {error && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{error}</p>}
+      {!changes && !error && <Skeleton className="h-64 rounded-xl" />}
+      {changes && (
+        <>
+          {block("Removed rows", changes.removed ?? undefined, "No row was removed.")}
+          {changes.edited && changes.edited.after.rowCount > 0 ? (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {block("Edited rows, before", changes.edited.before, "")}
+              {block("Edited rows, after", changes.edited.after, "")}
+            </div>
+          ) : (
+            block("Edited rows", undefined, "No value was changed.")
           )}
-        </DialogContent>
-      </Dialog>
-    </>
+        </>
+      )}
+    </Section>
+  );
+}
+
+type Tab = "settings" | "report" | "changes";
+
+/** The tabs of a step's panel, in the middle of its header. A tab that needs the step's data is off until it ran. */
+function Tabs({ tab, onChange, ran, compares }: { tab: Tab; onChange: (tab: Tab) => void; ran: boolean; compares: boolean }) {
+  const tabs: [Tab, string, typeof Settings2, boolean][] = [
+    ["settings", "Node settings", Settings2, true],
+    ["report", "Quality report", FileSearch, ran],
+    ...(compares ? [["changes", "Removed and edited rows", GitCompareArrows, ran] as [Tab, string, typeof Settings2, boolean]] : []),
+  ];
+  return (
+    <div role="tablist" aria-label="What to show" className="inline-flex flex-wrap rounded-lg border bg-muted p-0.5 text-sm">
+      {tabs.map(([key, label, Icon, enabled]) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={tab === key}
+          disabled={!enabled}
+          onClick={() => onChange(key)}
+          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 ${tab === key ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+        >
+          <Icon className="size-4" />
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -334,7 +350,12 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
   // their file (loaded when the node was hovered, see `reportUrl`), and a file node takes a new file.
   const isFileNode = data.kind === "step" && data.type === FILE;
   const fileLike = data.kind === "source" || isFileNode;
-  const [report, reportError] = useLoaded<QualityReport>(fileLike && data.status === "ok" ? reportUrl(datasetId, data.at) : null);
+  // A step has tabs: its settings (with its input and output), the quality report of the data it produces
+  // (laid out like a file's), and the rows it removed and edited.
+  const [tab, setTab] = useState<Tab>("settings");
+  const hasTabs = data.kind === "step" && !isFileNode;
+  const showReport = fileLike || tab === "report";
+  const [report, reportError] = useLoaded<QualityReport>(showReport && data.status === "ok" && !data.adding ? reportUrl(datasetId, data.at) : null);
   // A bar clicked in the quality report: its rows take the place of the output, on the right.
   const [picked, setPicked] = useState<Picked | null>(null);
 
@@ -354,11 +375,11 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
   const also = fields.find((field) => field.name === ALSO_COLUMNS);
   const producesData = data.kind === "source" || data.kind === "step";
   const linkButton = buttonVariants({ variant: "outline", size: "sm" });
-  const layout = fileLike ? "lg:grid-cols-[2fr_1fr]" : producesData || data.kind === "model" ? "lg:grid-cols-[1fr_20rem_1fr]" : "lg:grid-cols-[1fr_20rem]";
+  const layout = tab === "changes" ? "" : showReport ? "lg:grid-cols-[2fr_1fr]" : producesData || data.kind === "model" ? "lg:grid-cols-[1fr_20rem_1fr]" : "lg:grid-cols-[1fr_20rem]";
 
   return (
     <>
-      <header className="flex flex-wrap items-start gap-3 border-b p-4 pr-12">
+      <header className="flex flex-wrap items-start gap-3 border-b p-4 pr-12 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className="min-w-0 flex-1 basis-64">
           <DialogTitle className="truncate leading-snug">{data.title}</DialogTitle>
           <DialogDescription className={`flex items-center gap-1.5 ${status.text}`}>
@@ -366,9 +387,10 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
             {data.adding ? "Being added: its data arrives in a moment." : data.running ? "Running with the new settings…" : (data.error ?? `${status.label} · ${data.subtitle}`)}
           </DialogDescription>
         </div>
+        {hasTabs ? <Tabs tab={tab} onChange={setTab} ran={data.status === "ok" && !data.adding} compares={!NEW_ROWS.includes(data.type)} /> : <span />}
         {/* Download the data this node produces. */}
         {producesData && data.status === "ok" && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 xl:justify-self-end">
             {/* Plain download links: the browser handles the file. */}
             <a href={`/api/datasets/${datasetId}/export?format=csv&${stepQuery}`} download className={linkButton}>
               <Download />
@@ -378,16 +400,20 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
               <Download />
               Excel
             </a>
-            {data.kind === "step" && !NEW_ROWS.includes(data.type) && <ChangesButton datasetId={datasetId} stepId={node.id} />}
           </div>
         )}
       </header>
 
       {/* Columns side by side on a wide screen, each scrolling on its own; stacked in one scrolling page on a small one. */}
       <div className={`grid min-h-0 flex-1 content-start divide-y overflow-y-auto lg:content-stretch lg:divide-x lg:divide-y-0 lg:overflow-hidden ${layout}`}>
-        {fileLike ? (
+        {tab === "changes" ? (
+          <ChangesView datasetId={datasetId} stepId={node.id} />
+        ) : showReport ? (
           // A file: nothing comes in and there is nothing to set, so the room goes to its quality report.
-          <Section title="Quality report" hint="What the app understood of your file. The file itself is never modified: every step works on a copy.">
+          <Section
+            title="Quality report"
+            hint={fileLike ? "What the app understood of your file. The file itself is never modified: every step works on a copy." : "How the data looks once this step has run."}
+          >
             {isFileNode && (
               <FileUpload
                 current={typeof data.params.file === "string" ? String(data.params.name) : null}
@@ -428,7 +454,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
         )}
 
         {/* Middle: the node's own settings. */}
-        {!fileLike && (
+        {!showReport && tab !== "changes" && (
           <Section title="Settings" className="bg-muted/30">
             {data.kind === "dashboard" && (
               <p className="text-sm">This dashboard draws its charts from the data shown on the left. To feed it from another step, drag a link from that step to this node on the canvas.</p>
@@ -502,7 +528,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
             <ModelReportView report={data.report} />
           </Section>
         )}
-        {picked ? (
+        {tab === "changes" ? null : picked ? (
           <PickedRows key={JSON.stringify(picked)} datasetId={datasetId} at={data.at} picked={picked} onClose={() => setPicked(null)} className="p-4" />
         ) : (
           producesData && <DataSection title="Output" hint="What the next nodes receive." table={output} empty={data.adding ? "It runs as soon as it is added." : (data.error ?? "This step produced no data.")} />
