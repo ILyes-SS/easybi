@@ -2,7 +2,7 @@
 
 import { BrainCircuit, ChevronRight, LayoutDashboard, Lightbulb, Search } from "lucide-react";
 import { useState } from "react";
-import { IssueList } from "@/components/quality/issue-list";
+import { IssueList, useRemovedSuggestions } from "@/components/quality/issue-list";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { Fix, Issue } from "@/lib/engine/types";
@@ -153,6 +153,8 @@ function Choice({ icon, label, description, disabled, onPick }: { icon: React.Re
  */
 function Fixes({ issues, matches, searching, onApply, onApplyAll }: { issues: Issue[] | null; matches: (...texts: string[]) => boolean; searching: boolean; onApply: (issue: Issue, fix: Fix) => void; onApplyAll: (chain: Fix["step"][]) => void }) {
   const { datasetId } = usePipeline();
+  const [isRemoved] = useRemovedSuggestions(datasetId);
+  const count = (issues ?? []).filter((issue) => !isRemoved(issue)).length;
   const shown = (issues ?? []).filter((issue) => matches(issue.message, ...issue.fixes.map((fix) => fix.label)));
   if (searching && shown.length === 0) return null; // while searching, an empty list is just noise
   return (
@@ -161,7 +163,7 @@ function Fixes({ issues, matches, searching, onApply, onApplyAll }: { issues: Is
         <ChevronRight className="size-3.5 transition-transform group-open/fixes:rotate-90" />
         <Lightbulb className="size-3.5 text-amber-500" />
         Suggested fixes
-        <span className="ml-auto font-normal normal-case">{issues === null ? "no data here" : `${issues.length} problem${issues.length === 1 ? "" : "s"}`}</span>
+        <span className="ml-auto font-normal normal-case">{issues === null ? "no data here" : `${count} problem${count === 1 ? "" : "s"}`}</span>
       </summary>
       <div className="px-3 pb-3">
         {issues === null ? (

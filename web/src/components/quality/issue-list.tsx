@@ -1,6 +1,7 @@
 "use client";
 
-import { Activity, CircleCheck, CircleDashed, CircleOff, Copy, Equal, LoaderCircle, type LucideIcon, SpellCheck, WandSparkles } from "lucide-react";
+import { Activity, CircleCheck, CircleDashed, CircleOff, Copy, Equal, LoaderCircle, type LucideIcon, SpellCheck, WandSparkles, X } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import { FixButton } from "@/components/prepare/fix-button";
 import { Button } from "@/components/ui/button";
 import type { Fix, Issue } from "@/lib/engine/types";
@@ -29,14 +30,67 @@ export function chainOf(fixes: Fix[]): Fix["step"][] {
   });
 }
 
+// Removed suggestions, per workflow. A suggestion is known by its kind, its column and its fixes,
+// not by its message: that one holds counts, which change with every step.
+// ponytail: kept in this browser only (localStorage); in the database if they must follow the user.
+const removedKey = (datasetId: string) => `removed-suggestions:${datasetId}`;
+const suggestionKey = (issue: Issue) => [issue.kind, issue.column ?? "", ...issue.fixes.map((fix) => fix.label).sort()].join("|");
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+function readRemoved(datasetId: string): string {
+  try {
+    return localStorage.getItem(removedKey(datasetId)) ?? "[]";
+  } catch {
+    return "[]"; // storage blocked (private window...): nothing was removed
+  }
+}
+
+function parseList(raw: string): string[] {
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return []; // something else wrote there
+  }
+}
+
+/** The suggestions removed from a workflow, and a function to change that list. */
+export function useRemovedSuggestions(datasetId: string): [(issue: Issue) => boolean, (issues: Issue[], removed: boolean) => void] {
+  const raw = useSyncExternalStore(subscribe, () => readRemoved(datasetId), () => "[]");
+  const keys = parseList(raw);
+  const change = (issues: Issue[], removed: boolean) => {
+    const changed = issues.map(suggestionKey);
+    const next = removed ? [...keys, ...changed] : keys.filter((key) => !changed.includes(key));
+    try {
+      localStorage.setItem(removedKey(datasetId), JSON.stringify(next));
+    } catch {
+      // not kept: the suggestion comes back on the next visit
+    }
+    listeners.forEach((listener) => listener());
+  };
+  return [(issue) => keys.includes(suggestionKey(issue)), change];
+}
+
 /**
  * Plain-language list of the quality problems found in the data, each with its one-click fix (`after`, `onApply`: see `FixButton`).
  * "Apply all" adds the recommended fix of every problem, one step after the other, except the
  * ones left for the user to check (values only spelled alike: "Mali" and "Malawi" are not the same);
  * the pipeline canvas passes `onApplyAll` to add them itself.
  */
-export function IssueList({ datasetId, issues, after, onApply, onApplyAll }: { datasetId: string; issues: Issue[]; after?: string; onApply?: (fix: Fix) => void; onApplyAll?: (chain: Fix["step"][]) => void }) {
+export function IssueList({ datasetId, issues: all, after, onApply, onApplyAll }: { datasetId: string; issues: Issue[]; after?: string; onApply?: (fix: Fix) => void; onApplyAll?: (chain: Fix["step"][]) => void }) {
   const { run, pending } = useAction();
+  const [isRemoved, setRemoved] = useRemovedSuggestions(datasetId);
+  const issues = all.filter((issue) => !isRemoved(issue));
+  const removed = all.filter(isRemoved);
+  const bringBack = removed.length > 0 && (
+    <button type="button" className="justify-self-start text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => setRemoved(removed, false)}>
+      Show the {removed.length} suggestion{removed.length === 1 ? "" : "s"} you removed
+    </button>
+  );
+  if (issues.length === 0 && removed.length > 0) return <div className="grid">{bringBack}</div>;
   if (issues.length === 0) {
     return (
       <p className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm">
@@ -68,10 +122,14 @@ export function IssueList({ datasetId, issues, after, onApply, onApplyAll }: { d
               <Icon className="size-4 shrink-0 text-amber-500" />
               <span className="min-w-0 flex-1 basis-60">{issue.message}</span>
               <FixButton datasetId={datasetId} fixes={issue.fixes} after={after} onApply={onApply} />
+              <Button variant="ghost" size="icon-sm" className="-mr-2 text-muted-foreground" aria-label="Remove this suggestion" title="Remove this suggestion" onClick={() => setRemoved([issue], true)}>
+                <X />
+              </Button>
             </li>
           );
         })}
       </ul>
+      {bringBack}
     </div>
   );
 }
