@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { toOption } from "@/components/charts/to-option";
 import { formatNumber } from "@/lib/format";
+import { formatKpi } from "./defaults";
 import { GRID } from "./layout";
 import type { ChartData, DashboardData, Filter, KpiData, Widget } from "./types";
 
@@ -47,7 +48,7 @@ export async function buildDashboardHtml(input: {
       body = `<p class="note">${escapeHtml(result?.error ?? "No data.")}</p>`;
     } else if (widget.kind === "kpi") {
       const value = (result as KpiData).value;
-      body = `<p class="kpi">${value === null ? "–" : formatNumber(value)}</p>`;
+      body = `<p class="kpi">${formatKpi(widget, value)}</p>`;
     } else {
       // Functions inside the configuration (number formatters) cannot be written
       // as JSON and are dropped: exported charts use ECharts' default number format.

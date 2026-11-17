@@ -5,11 +5,13 @@ of a chart or a KPI card) and receives ready-to-draw numbers:
 
     {"id": "w1", "kind": "chart", "chart": "bar", "x": "Région", "y": "Revenue", "agg": "sum", "groupBy": null}
     {"id": "w2", "kind": "kpi", "column": "Revenue", "agg": "mean"}
+    {"id": "w3", "kind": "kpi", "column": "Région", "agg": "share", "value": "North"}
 """
 
 import pandas as pd
 
 from pybi.profiling import PERIODS, distribution, pick_period, to_period_labels
+from pybi.steps import comparable
 
 AGGREGATIONS = ("sum", "mean", "median", "min", "max", "count")
 MAX_CATEGORIES = 20  # bars or slices shown for a text column: the biggest ones
@@ -65,10 +67,25 @@ def clean(numbers) -> list:
 
 
 def kpi_value(df: pd.DataFrame, widget: dict) -> dict:
-    """One summary number: an aggregation of a number column, or the row count."""
+    """One summary number: an aggregation of a number column, or the row count.
+
+    Two more work on any column: "distinct", the number of different values
+    (empty cells left out), and "share", the percentage of all rows (empty
+    cells included) where the column holds `value`, e.g. 42.5 for 42.5%.
+    """
     agg = widget.get("agg", "count")
     if agg == "count":
         return {"value": len(df)}
+    if agg == "distinct":
+        return {"value": int(require(df, widget.get("column"), "this indicator").nunique())}
+    if agg == "share":
+        values = require(df, widget.get("column"), "this indicator")
+        wanted = widget.get("value")
+        if wanted is None or str(wanted).strip() == "":
+            raise ValueError("Choose the value whose share of the rows this indicator shows.")
+        # The typed text becomes the kind of value the column holds ("5" -> 5.0 in a number column).
+        matches = (values == comparable(values, wanted)).fillna(False)
+        return {"value": clean([100 * matches.sum() / len(df)])[0] if len(df) else None}
     values = require(df, widget.get("column"), "this indicator", numeric=True)
     return {"value": clean([values.agg(agg)])[0]}
 

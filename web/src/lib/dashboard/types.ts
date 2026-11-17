@@ -27,14 +27,22 @@ export type ChartWidget = {
   color: number;
 };
 
+/**
+ * What an indicator computes: an aggregation of a number column, or on any column the number
+ * of different values ("distinct"), or the percentage of rows where it holds `value` ("share").
+ */
+export type KpiCalculation = Aggregation | "distinct" | "share";
+
 export type KpiWidget = {
   id: string;
   kind: "kpi";
   title: string;
   layout: GridBox;
-  /** Number column that is aggregated; null when counting rows. */
+  /** The column it is about; null when counting rows. */
   column: string | null;
-  agg: Aggregation;
+  agg: KpiCalculation;
+  /** For "share": the value whose share of the rows is shown. */
+  value?: string | null;
 };
 
 export type Widget = ChartWidget | KpiWidget;
@@ -80,4 +88,10 @@ export const AGGREGATION_LABELS: Record<Aggregation, string> = {
   min: "Lowest",
   max: "Highest",
   count: "Number of rows",
+};
+
+export const KPI_LABELS: Record<KpiCalculation, string> = {
+  ...AGGREGATION_LABELS,
+  distinct: "Number of different values",
+  share: "Percentage of rows equal to a value",
 };

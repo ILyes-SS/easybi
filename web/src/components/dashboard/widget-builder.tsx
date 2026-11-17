@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { autoTitle, categories, GROUPABLE, measures, NEEDS_GROUP, withChartType, xChoices } from "@/lib/dashboard/defaults";
 import { COLOR_NAMES, SERIES_COLORS } from "@/lib/dashboard/palette";
-import { AGGREGATION_LABELS, type Aggregation, type ChartType, type ColumnInfo, type DateUnit, type Widget, type WidgetData } from "@/lib/dashboard/types";
+import { AGGREGATION_LABELS, type Aggregation, type ChartType, type ColumnInfo, type DateUnit, type FilterChoice, KPI_LABELS, type KpiCalculation, type Widget, type WidgetData } from "@/lib/dashboard/types";
 import { WidgetBody } from "./widget-card";
 
 const CHART_TYPES: { type: ChartType; label: string; icon: LucideIcon; hint: string }[] = [
@@ -56,6 +56,8 @@ export function WidgetBuilder(props: {
   columns: ColumnInfo[];
   /** The widget to edit (a fresh default one when adding). */
   initial: Widget;
+  /** The values of the columns that have few of them, offered for a "share" indicator. */
+  choices?: Record<string, FilterChoice>;
   isNew: boolean;
   onSave: (widget: Widget) => void;
   onClose: () => void;
@@ -89,16 +91,34 @@ export function WidgetBuilder(props: {
 
   let fields: React.ReactNode;
   if (draft.kind === "kpi") {
+    // Counting different values, or the share of a value, works on any column; the other calculations need numbers.
+    const fitting = (agg: KpiCalculation) => (agg === "distinct" || agg === "share" ? columns : measures(columns));
+    const offered = fitting(draft.agg);
+    const known = props.choices?.[draft.column ?? ""];
     fields = (
       <>
-        <Choice label="Calculation" value={draft.agg} options={aggregationOptions} onChange={(agg) => setDraft({ ...draft, agg: agg as Aggregation })} />
         <Choice
-          label="Column"
-          value={draft.column ?? ""}
-          disabled={draft.agg === "count"}
-          options={columnOptions(measures(columns))}
-          onChange={(column) => setDraft({ ...draft, column })}
+          label="Calculation"
+          value={draft.agg}
+          options={Object.entries(KPI_LABELS)}
+          onChange={(value) => {
+            const agg = value as KpiCalculation;
+            // The column chosen before stays if it fits; otherwise the first one that does.
+            const fits = agg === "count" || fitting(agg).some((column) => column.name === draft.column);
+            setDraft(fits ? { ...draft, agg } : { ...draft, agg, column: fitting(agg)[0]?.name ?? null, value: null });
+          }}
         />
+        <Choice label="Column" value={draft.column ?? ""} disabled={draft.agg === "count"} options={columnOptions(offered)} onChange={(column) => setDraft({ ...draft, column, value: null })} />
+        {draft.agg === "share" &&
+          (known && "values" in known ? (
+            // A column with few values offers them; others take what is typed (a number, a date...).
+            <Choice label="Value" value={draft.value ?? ""} options={[["", "Choose a value…"], ...known.values.map((value: string): [string, string] => [value, value])]} onChange={(value) => setDraft({ ...draft, value })} />
+          ) : (
+            <label className="grid gap-1 text-sm">
+              <span className="text-muted-foreground">Value</span>
+              <Input value={draft.value ?? ""} onChange={(event) => setDraft({ ...draft, value: event.target.value })} />
+            </label>
+          ))}
       </>
     );
   } else {

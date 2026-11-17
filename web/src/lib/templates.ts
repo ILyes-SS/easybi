@@ -1,4 +1,4 @@
-import type { DateUnit, WidgetDraft } from "@/lib/dashboard/types";
+import type { Aggregation, DateUnit, WidgetDraft } from "@/lib/dashboard/types";
 import type { Step } from "@/lib/engine/types";
 
 /**
@@ -28,7 +28,7 @@ const chart = (
   type: "bar" | "line" | "area" | "pie" | "scatter" | "histogram",
   x: string,
   y: string | null,
-  agg: WidgetDraft["agg"],
+  agg: Aggregation,
   groupBy: string | null = null,
   color = 0,
   dateUnit: DateUnit = "month",

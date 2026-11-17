@@ -223,6 +223,7 @@ export function DashboardView(props: {
           key={editing.widget.id}
           dashboardId={id}
           columns={columns}
+          choices={data.filterChoices}
           initial={editing.widget}
           isNew={editing.isNew}
           onSave={saveFromBuilder}

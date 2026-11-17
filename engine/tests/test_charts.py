@@ -98,3 +98,10 @@ def test_box_plot_matches_pandas():
     box = widget_data(df, {"kind": "chart", "chart": "boxplot", "x": "Région", "y": "Quantité"})
     first = df[df["Région"] == box["x"][0]]["Quantité"]
     assert box["boxes"][0] == [first.min(), first.quantile(0.25), first.median(), first.quantile(0.75), first.max()]
+
+
+def test_indicators_on_any_column():
+    df = pd.DataFrame({"region": ["N", "S", "N", None], "qty": [1.0, 2, 5, 5]})
+    assert widget_data(df, {"kind": "kpi", "column": "region", "agg": "distinct"}) == {"value": 2}
+    assert widget_data(df, {"kind": "kpi", "column": "region", "agg": "share", "value": "N"}) == {"value": 50.0}  # of all 4 rows
+    assert widget_data(df, {"kind": "kpi", "column": "qty", "agg": "share", "value": "5"}) == {"value": 50.0}  # "5" read as a number

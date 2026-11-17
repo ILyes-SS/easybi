@@ -90,12 +90,20 @@ export function registerDashboardTools(server: McpServer, baseUrl: string) {
   server.registerTool(
     "add_indicator",
     {
-      description: "Add a KPI card (one summary number) to a dashboard and return its value. With agg=count, column is not needed.",
-      inputSchema: { dashboardId: z.string(), column: z.string().nullable().default(null), agg: aggregation.default("sum"), title: z.string().optional() },
+      description:
+        "Add a KPI card (one summary number) to a dashboard and return its value. With agg=count, column is not needed. " +
+        "On any column: agg=distinct counts its different values; agg=share gives the percentage of all rows where it equals `value`.",
+      inputSchema: {
+        dashboardId: z.string(),
+        column: z.string().nullable().default(null),
+        agg: z.enum([...aggregation.options, "distinct", "share"]).default("sum"),
+        value: z.string().nullable().default(null).describe("For agg=share: the value counted"),
+        title: z.string().optional(),
+      },
     },
-    ({ dashboardId, column, agg, title }) =>
+    ({ dashboardId, column, agg, value, title }) =>
       answer(async () => {
-        const widget = await addWidget(dashboardId, { kind: "kpi", column, agg }, title);
+        const widget = await addWidget(dashboardId, { kind: "kpi", column, agg, value }, title);
         const data = await computeDashboard(dashboardId, [widget], []);
         return { added: widget.title, data: data.results[widget.id] };
       }),

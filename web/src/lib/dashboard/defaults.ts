@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { placeNew } from "./layout";
 import {
   AGGREGATION_LABELS,
@@ -34,14 +35,26 @@ export const NEEDS_GROUP: ChartType[] = ["stacked", "heatmap"];
 
 /** The title a widget gets when the user has not typed one, e.g. "Sum of revenue by region". */
 export function autoTitle(widget: Widget | WidgetDraft): string {
-  if (widget.kind === "kpi") {
-    return widget.agg === "count" ? "Number of rows" : `${AGGREGATION_LABELS[widget.agg]} of ${widget.column}`;
-  }
+  if (widget.kind === "kpi") return kpiMeaning(widget, "Number of rows");
   if (widget.chart === "histogram") return `Distribution of ${widget.x}`;
   if (widget.chart === "scatter") return `${widget.y} vs ${widget.x}`;
   if (widget.chart === "boxplot") return `Spread of ${widget.y} by ${widget.x}`;
   const what = widget.agg === "count" ? "Number of rows" : `${AGGREGATION_LABELS[widget.agg]} of ${widget.y}`;
   return `${what} by ${widget.x}${widget.groupBy ? ` and ${widget.groupBy}` : ""}`;
+}
+
+/** What an indicator's number is, in words: "Sum of revenue", "Different values of region", "Share of rows where region is North". */
+export function kpiMeaning(widget: Pick<KpiWidget, "agg" | "column" | "value">, rows = "number of rows"): string {
+  if (widget.agg === "count") return rows;
+  if (widget.agg === "distinct") return `Different values of ${widget.column}`;
+  if (widget.agg === "share") return `Share of rows where ${widget.column} is ${widget.value ?? "…"}`;
+  return `${AGGREGATION_LABELS[widget.agg]} of ${widget.column}`;
+}
+
+/** An indicator's number as shown: a percentage for a share, "–" when there is none. */
+export function formatKpi(widget: Pick<KpiWidget, "agg">, value: number | null): string {
+  if (value === null) return "–";
+  return widget.agg === "share" ? `${formatNumber(value)}%` : formatNumber(value);
 }
 
 /** A sensible first chart for any dataset: the first measure by the first category (or, failing that, date). */
