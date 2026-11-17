@@ -31,7 +31,7 @@ export function AddNodeSidebar({ place, title, issuesAt, onClose }: { place: Pla
 }
 
 function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place; title: string; issuesAt: (nodeId: string) => Issue[] | null | undefined; onClose: () => void }) {
-  const { addStep, addDashboard, trainModel, pending } = usePipeline();
+  const { addStep, addSteps, addDashboard, trainModel, pending } = usePipeline();
   const [query, setQuery] = useState("");
   // After a fix, the next one goes after it: the place moves on while the sidebar stays open.
   const [place, setPlace] = useState(start);
@@ -85,6 +85,11 @@ function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place;
                 setPlace({ ...place, after: stepId });
                 setFixed(fixed + 1);
               }
+            }}
+            onApplyAll={async (fixes) => {
+              if (pending) return;
+              // Every problem gets its recommended fix, in a row: nothing is left to fix here.
+              if (await addSteps(fixes.map((fix) => fix.step), place, true)) onClose();
             }}
           />
         )}
@@ -146,7 +151,7 @@ function Choice({ icon, label, description, disabled, onPick }: { icon: React.Re
  * The quality problems of the data where the node goes, each with its one-click
  * fix. Folded by default; it opens by itself while searching finds a fix.
  */
-function Fixes({ issues, matches, searching, onApply }: { issues: Issue[] | null; matches: (...texts: string[]) => boolean; searching: boolean; onApply: (issue: Issue, fix: Fix) => void }) {
+function Fixes({ issues, matches, searching, onApply, onApplyAll }: { issues: Issue[] | null; matches: (...texts: string[]) => boolean; searching: boolean; onApply: (issue: Issue, fix: Fix) => void; onApplyAll: (fixes: Fix[]) => void }) {
   const { datasetId } = usePipeline();
   const shown = (issues ?? []).filter((issue) => matches(issue.message, ...issue.fixes.map((fix) => fix.label)));
   if (searching && shown.length === 0) return null; // while searching, an empty list is just noise
@@ -162,7 +167,7 @@ function Fixes({ issues, matches, searching, onApply }: { issues: Issue[] | null
         {issues === null ? (
           <p className="text-sm text-muted-foreground">This node has no data: it did not run. Fix it first.</p>
         ) : (
-          <IssueList datasetId={datasetId} issues={shown} onApply={(fix) => onApply(shown.find((issue) => issue.fixes.includes(fix))!, fix)} />
+          <IssueList datasetId={datasetId} issues={shown} onApply={(fix) => onApply(shown.find((issue) => issue.fixes.includes(fix))!, fix)} onApplyAll={onApplyAll} />
         )}
       </div>
     </details>

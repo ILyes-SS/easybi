@@ -88,7 +88,14 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
   });
 
   async function addStep(type: string, place: Place, params?: StepParams, quiet?: boolean) {
+    return addSteps([{ type, params: params ?? defaultParams(type) }], place, quiet);
+  }
+
+  /** Add steps in a row at `place`, each reading the one before (see `PipelineActions.addSteps`). */
+  async function addSteps(chain: { type: string; params: StepParams }[], place: Place, quiet?: boolean) {
     const { after, before } = place;
+    const { type } = chain[0];
+    const width = COLUMN_WIDTH * chain.length; // the room the new nodes take, side by side
     const alone = after === UNLINKED;
     // The node it reads from. Just after a fix, it may still be the placeholder: the canvas has not received it yet.
     const from = nodes.find((node) => node.id === after)?.position ?? nodes.find((node) => node.id === GHOST)?.position;
@@ -106,7 +113,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
         size = pushed.size;
         for (const edge of edges) if (pushed.has(edge.source)) pushed.add(edge.target);
       }
-      for (const node of nodes) if (pushed.has(node.id)) moved[node.id] = { x: node.position.x + COLUMN_WIDTH, y: node.position.y };
+      for (const node of nodes) if (pushed.has(node.id)) moved[node.id] = { x: node.position.x + width, y: node.position.y };
     } else {
       // Adding after a node: go down until the spot is free.
       const taken = (spot: { x: number; y: number }) => nodes.some((node) => Math.abs(node.position.x - spot.x) < NODE_ROOM.x && Math.abs(node.position.y - spot.y) < NODE_ROOM.y);
@@ -115,12 +122,14 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     // Optimistic: a grey placeholder node, already linked, while the server creates the real one.
     const ghost: PipelineNode = {
       id: GHOST, type: "pipeline", position, draggable: false,
-      data: { kind: "step", at: GHOST, type, params: {}, reads: after, title: STEP_TYPES[type]?.label ?? type, subtitle: "Adding…", status: "skipped" },
+      data: { kind: "step", at: GHOST, type, params: {}, reads: after, title: STEP_TYPES[type]?.label ?? type, subtitle: chain.length > 1 ? `Adding ${chain.length} steps…` : "Adding…", status: "skipped" },
     };
     setNodes([...nodes.map((node) => (moved[node.id] ? { ...node, position: moved[node.id] } : node)), ghost]);
     if (!alone) setGuess([...edges.filter((edge) => !(before && edge.source === after && edge.target === before)), guessedLink(after, GHOST), ...(before ? [guessedLink(GHOST, before)] : [])]);
 
-    const response = await send(stepsUrl, "POST", { type, params: params ?? defaultParams(type), after, before: alone ? undefined : before, position, moved });
+    // ponytail: only the first new node looks for a free spot; the others follow it to the right.
+    const positions = chain.map((_, index) => ({ x: position.x + index * COLUMN_WIDTH, y: position.y }));
+    const response = await send(stepsUrl, "POST", { chain, after, before: alone ? undefined : before, positions, moved });
     if (!response) return null;
     const { id } = await response.json();
     if (!quiet) setOpenId(id); // its panel opens as soon as the node arrives
@@ -154,6 +163,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     open: setOpenId,
     openAdder: setAdder,
     addStep,
+    addSteps,
     removeStep,
     removeLink: (edge) => link(UNLINKED, edge.target, edge.data?.port),
     addDashboard,

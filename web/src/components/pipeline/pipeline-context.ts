@@ -27,6 +27,8 @@ export type PipelineActions = {
    * Resolves to the new step's id, or null if it failed.
    */
   addStep: (type: string, place: Place, params?: StepParams, quiet?: boolean) => Promise<string | null>;
+  /** Add several steps in a row at `place`, each reading the one before ("apply all the fixes"). Resolves to the last one's id, or null. */
+  addSteps: (chain: { type: string; params: StepParams }[], place: Place, quiet?: boolean) => Promise<string | null>;
   removeStep: (stepId: string) => void;
   /** Delete a link: the node it led to waits, unlinked, until another link is drawn. */
   removeLink: (edge: FlowEdge) => void;
