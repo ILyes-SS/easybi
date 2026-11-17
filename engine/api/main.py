@@ -39,12 +39,13 @@ _files: dict = {}  # see `read_file`
 def read_file(data: bytes, filename: str, options: dict) -> tuple[pd.DataFrame, dict]:
     """`read_table`, remembered: every change on the canvas sends the same file again, and reading an Excel file is slow."""
     key = (hashlib.md5(data).hexdigest(), filename.rsplit(".", 1)[-1].lower(), json.dumps(options, sort_keys=True))
-    if key not in _files:
+    read = _files.get(key)  # once, into a local: another request (routes run in threads) may empty the cache meanwhile
+    if read is None:
         # ponytail: forget them all when full; a size-aware cache if the engine serves big files.
         if len(_files) >= 20:
             _files.clear()
-        _files[key] = read_table(data, filename, options)
-    df, used = _files[key]
+        read = _files[key] = read_table(data, filename, options)
+    df, used = read
     return df.copy(), dict(used)  # copies: the steps must not change what is remembered
 
 

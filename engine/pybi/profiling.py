@@ -160,12 +160,14 @@ def remembered(describe):
     def wrapper(column: pd.Series) -> dict:
         # The pickled values: exact (1 and "1" differ), and much faster than pandas' own hashing on small columns.
         key = (describe.__name__, str(column.name), str(column.dtype), hashlib.md5(pickle.dumps(column.to_numpy(), protocol=5)).hexdigest())
-        if key not in _remembered:
+        # Read once into a local: another request (routes run in threads) may empty the cache meanwhile.
+        description = _remembered.get(key)
+        if description is None:
             # ponytail: forget everything when full; an LRU only if the engine serves many workflows at once.
             if len(_remembered) >= 5000:
                 _remembered.clear()
-            _remembered[key] = describe(column)
-        return copy.deepcopy(_remembered[key])  # a copy: the caller may change it
+            description = _remembered[key] = describe(column)
+        return copy.deepcopy(description)  # a copy: the caller may change it
     wrapper.__doc__ = describe.__doc__
     return wrapper
 
