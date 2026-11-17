@@ -1,19 +1,20 @@
 "use client";
 
-import { ArrowRight, Download, LoaderCircle, Maximize2, Plus, Save, Trash2, X } from "lucide-react";
+import { ArrowRight, Download, GitCompareArrows, LoaderCircle, Maximize2, Plus, Save, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ModelReportView } from "@/components/ml/model-report";
 import { ColumnCard } from "@/components/quality/column-card";
+import { type Picked, PickedRows } from "@/components/quality/picked-rows";
 import { PreviewTable } from "@/components/quality/preview-table";
 import { SummaryCards } from "@/components/quality/summary-cards";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ColumnSummary, QualityReport, StepParams, TablePreview } from "@/lib/engine/types";
+import type { ColumnSummary, QualityReport, StepChanges, StepParams, TablePreview } from "@/lib/engine/types";
 import type { PipelineNode } from "@/lib/pipeline/build-graph";
-import { cleanParams, type Field, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
+import { ALSO_COLUMNS, cleanParams, type Field, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { FILE } from "@/lib/pipeline/steps";
 import { useAction } from "@/lib/use-action";
 import { FileUpload } from "./file-upload";
@@ -94,6 +95,55 @@ function DataSection({ title, hint, table, empty }: { title: string; hint: strin
   );
 }
 
+/** Steps that build new rows (or bring a file): their rows cannot be compared with the ones they receive. */
+const NEW_ROWS = [FILE, "merge", "sql_query"];
+
+/** What a step removed and edited, in a dialog: the removed rows, and the edited rows before and after. */
+function ChangesButton({ datasetId, stepId }: { datasetId: string; stepId: string }) {
+  const [open, setOpen] = useState(false);
+  const [changes, error] = useLoaded<StepChanges>(open ? `/api/datasets/${datasetId}/changes?step=${encodeURIComponent(stepId)}` : null);
+  const block = (title: string, table: TablePreview | undefined, none: string) => (
+    <section className="flex min-h-0 min-w-0 flex-col gap-2">
+      <h3 className="text-sm font-medium">
+        {title}
+        {table && ` (${table.rowCount})`}
+      </h3>
+      {table && table.rowCount > 0 ? <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} className="max-h-[32vh]" /> : <p className="text-sm text-muted-foreground">{none}</p>}
+    </section>
+  );
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <GitCompareArrows />
+        Removed and edited rows
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex max-h-[92vh] flex-col overflow-y-auto sm:max-w-[min(98vw,120rem)]">
+          <div className="pr-10">
+            <DialogTitle>What this step changed</DialogTitle>
+            <DialogDescription>The rows it removed from its input, and the rows whose values it edited, as they came in and as they go out.</DialogDescription>
+          </div>
+          {error && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{error}</p>}
+          {!changes && !error && <Skeleton className="h-64 rounded-xl" />}
+          {changes && (
+            <>
+              {block("Removed rows", changes.removed ?? undefined, "No row was removed.")}
+              {changes.edited && changes.edited.after.rowCount > 0 ? (
+                <div className="grid gap-4 lg:grid-cols-2">
+                  {block("Edited rows, before", changes.edited.before, "")}
+                  {block("Edited rows, after", changes.edited.after, "")}
+                </div>
+              ) : (
+                block("Edited rows", undefined, "No value was changed.")
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 const controlClass =
   "w-full rounded-lg border border-input bg-transparent px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30";
 const optionClass = "bg-popover text-popover-foreground";
@@ -111,7 +161,28 @@ function FieldControl(props: {
   const value = params[field.name];
   const set = (next: StepParams[string]) => onChange({ [field.name]: next });
   let control;
-  if (field.kind === "text") {
+  const many = field.kind === "columns" || Array.isArray(value);
+  if (field.kind === "text" && Array.isArray(value)) {
+    // Several values (a fix for look-alike values replaces them all): one box each.
+    control = (
+      <div className="grid gap-1.5">
+        {value.map((item, index) => (
+          <div key={index} className="flex gap-1.5">
+            <Input value={item} aria-label={`${field.label} ${index + 1}`} onChange={(event) => set(value.map((other, at) => (at === index ? event.target.value : other)))} />
+            {value.length > 1 && (
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${item || "this value"}`} onClick={() => set(value.filter((_, at) => at !== index))}>
+                <X />
+              </Button>
+            )}
+          </div>
+        ))}
+        <Button type="button" variant="ghost" size="xs" className="justify-self-start" onClick={() => set([...value, ""])}>
+          <Plus />
+          Add a value
+        </Button>
+      </div>
+    );
+  } else if (field.kind === "text") {
     control = <Input value={String(value ?? "")} onChange={(event) => set(event.target.value)} />;
   } else if (field.kind === "code") {
     control = <textarea rows={8} spellCheck={false} value={String(value ?? "")} onChange={(event) => set(event.target.value)} className={`${controlClass} py-1.5 font-mono text-xs`} />;
@@ -167,14 +238,14 @@ function FieldControl(props: {
       </select>
     );
     if (field.kind === "columns") {
-      // An ordered list: subtracting or dividing depends on the order.
-      const list = Array.isArray(value) && value.length > 0 ? value : [""];
+      // An ordered list: subtracting or dividing depends on the order. An optional list may stay empty.
+      const list = Array.isArray(value) && value.length > 0 ? value : field.optional ? [] : [""];
       control = (
         <div className="grid gap-1.5">
           {list.map((name, index) => (
             <div key={index} className="flex gap-1.5">
               {columnSelect(name, (picked) => set(list.map((other, at) => (at === index ? picked : other))), false)}
-              {list.length > 1 && (
+              {(list.length > 1 || field.optional) && (
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${name || "this column"}`} onClick={() => set(list.filter((_, at) => at !== index))}>
                   <X />
                 </Button>
@@ -192,9 +263,9 @@ function FieldControl(props: {
     }
   }
   // A label leads to one control; a list of several gets a plain group.
-  const Wrapper = field.kind === "columns" ? "div" : "label";
+  const Wrapper = many ? "div" : "label";
   return (
-    <Wrapper className="grid gap-1 text-sm" role={field.kind === "columns" ? "group" : undefined} aria-label={field.kind === "columns" ? field.label : undefined}>
+    <Wrapper className="grid gap-1 text-sm" role={many ? "group" : undefined} aria-label={many ? field.label : undefined}>
       <span className="text-muted-foreground">{field.label}</span>
       {control}
       {field.hint && <span className="text-xs text-muted-foreground">{field.hint}</span>}
@@ -218,6 +289,8 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
   const isFileNode = data.kind === "step" && data.type === FILE;
   const fileLike = data.kind === "source" || isFileNode;
   const [report, reportError] = useLoaded<QualityReport>(fileLike && data.status === "ok" ? reportUrl(datasetId, data.at) : null);
+  // A bar clicked in the quality report: its rows take the place of the output, on the right.
+  const [picked, setPicked] = useState<Picked | null>(null);
 
   // The form starts from the saved settings; "Save" is enabled once something differs.
   const type = data.kind === "step" ? STEP_TYPES[data.type] : undefined;
@@ -231,6 +304,8 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
     ...steps.filter((step) => step.id !== node.id).map((step): [string, string, string] => [datasetId, step.id, `This pipeline: ${step.data.title}`]),
   ];
 
+  const fields = type?.fields.filter((field) => field.showIf?.(params) ?? true) ?? [];
+  const also = fields.find((field) => field.name === ALSO_COLUMNS);
   const producesData = data.kind === "source" || data.kind === "step";
   const linkButton = buttonVariants({ variant: "outline", size: "sm" });
   const layout = fileLike ? "lg:grid-cols-[2fr_1fr]" : producesData || data.kind === "model" ? "lg:grid-cols-[1fr_20rem_1fr]" : "lg:grid-cols-[1fr_20rem]";
@@ -257,6 +332,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
               <Download />
               Excel
             </a>
+            {data.kind === "step" && !NEW_ROWS.includes(data.type) && <ChangesButton datasetId={datasetId} stepId={node.id} />}
           </div>
         )}
       </header>
@@ -289,7 +365,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                 <SummaryCards report={report} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   {report.columns.map((column) => (
-                    <ColumnCard key={column.name} column={column} rows={report.rows} />
+                    <ColumnCard key={column.name} column={column} rows={report.rows} onPick={(bar) => setPicked({ column: column.name, bar })} />
                   ))}
                 </div>
               </>
@@ -340,14 +416,7 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                   run(`/api/datasets/${datasetId}/steps`, "PATCH", { stepId: node.id, params: cleanParams(data.type, params) });
                 }}
               >
-                <p className="text-sm text-muted-foreground">{type?.description ?? "This kind of step has no settings here."}</p>
-                {type?.fields
-                  .filter((field) => field.showIf?.(params) ?? true)
-                  .map((field) => (
-                    <FieldControl key={field.name} field={field} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />
-                  ))}
-                {type?.fields.length === 0 && <p className="text-sm">Nothing to set: this step works on the whole table.</p>}
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-wrap gap-2 border-b pb-3">
                   {type && type.fields.length > 0 && (
                     <Button type="submit" size="sm" disabled={pending || !changed}>
                       {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
@@ -368,6 +437,22 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
                     Remove step
                   </Button>
                 </div>
+                <p className="text-sm text-muted-foreground">{type?.description ?? "This kind of step has no settings here."}</p>
+                {fields
+                  .filter((field) => field.name !== ALSO_COLUMNS)
+                  .map((field) => (
+                    <FieldControl key={field.name} field={field} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />
+                  ))}
+                {type?.fields.length === 0 && <p className="text-sm">Nothing to set: this step works on the whole table.</p>}
+                {also && (
+                  <div className="grid gap-2 rounded-lg border bg-background p-3">
+                    <div>
+                      <p className="text-sm font-medium">Apply to more columns</p>
+                      <p className="text-xs text-muted-foreground">The same operation, with the same settings, on each column added here.</p>
+                    </div>
+                    <FieldControl field={also} params={params} columns={incoming} sources={sources} onChange={(changes) => setParams({ ...params, ...changes })} />
+                  </div>
+                )}
               </form>
             )}
           </Section>
@@ -379,7 +464,11 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
             <ModelReportView report={data.report} />
           </Section>
         )}
-        {producesData && <DataSection title="Output" hint="What the next nodes receive." table={output} empty={data.error ?? "This step produced no data."} />}
+        {picked ? (
+          <PickedRows key={JSON.stringify(picked)} datasetId={datasetId} at={data.at} picked={picked} onClose={() => setPicked(null)} className="p-4" />
+        ) : (
+          producesData && <DataSection title="Output" hint="What the next nodes receive." table={output} empty={data.error ?? "This step produced no data."} />
+        )}
       </div>
     </>
   );

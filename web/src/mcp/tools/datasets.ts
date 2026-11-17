@@ -53,10 +53,10 @@ export function registerDatasetTools(server: McpServer, baseUrl: string) {
         "Types: drop_duplicates {}; drop_column {column}; fill_missing {column, method: median|mean|mode|constant|drop_rows, value?}; " +
         "handle_outliers {column, method: cap|remove, factor: 1.5|3}; rename_column {column, new_name}; " +
         "filter_rows {column, operator: equals|not_equals|greater|less|contains|is_empty|is_not_empty, value?} (keeps the matching rows); " +
-        "sort_rows {column, descending?}; replace_values {column, find, replace}; change_type {column, to: number|date|text}; " +
+        "sort_rows {column, descending?}; replace_values {column, find (a value or a list of values), replace}; change_type {column, to: number|date|text}; " +
         "compute_column {new_name, operator: add|subtract|multiply|divide|average|min|max|concat, columns (list of column names, in order), value? (a number, when one column), separator? (concat)}; " +
         "date_part {column, part: year|quarter|month|month_name|weekday|day|hour}; bin_numbers {column, bins}; " +
-        "sql_query {query} (a SELECT on the table named data); merge {dataset (id of another dataset), how: join|append, on?, right_on?, kind?: left|inner|right|outer, relation?: one_to_one|one_to_many|many_to_one|many_to_many}. Prefer the `step` objects proposed by inspect_quality.",
+        "sql_query {query} (a SELECT on the table named data); merge {dataset (id of another dataset), how: join|append, on?, right_on?, kind?: left|inner|right|outer, relation?: one_to_one|one_to_many|many_to_one|many_to_many}. A step with a column also takes also_columns (a list of columns) to do the same on each of them. Prefer the `step` objects proposed by inspect_quality.",
       inputSchema: {
         datasetId: z.string(),
         type: z.enum(["drop_duplicates", "drop_column", "fill_missing", "handle_outliers", "rename_column", "filter_rows", "sort_rows", "replace_values", "change_type", "compute_column", "date_part", "bin_numbers", "sql_query", "merge"]),

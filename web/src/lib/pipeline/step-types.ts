@@ -18,7 +18,7 @@ export type Field = {
   options?: { value: Value; label: string }[];
   /** For "column" and "columns": only offer columns of this type (it may depend on the other settings). */
   only?: "number" | "date" | ((params: StepParams) => "number" | "date" | undefined);
-  /** For "column": the field may be left empty. */
+  /** For "column": the field may be left empty. For "columns": the list may be empty. */
   optional?: boolean;
   /** Shown under the field. */
   hint?: string;
@@ -30,6 +30,11 @@ export type Field = {
 export type StepType = { label: string; description: string; icon: LucideIcon; color: string; fields: Field[] };
 
 const column: Field = { name: "column", label: "Column", kind: "column" };
+
+/** The setting that runs a step on more columns than its `column` (engine: `run_step`). The node panel shows it in a section of its own. */
+export const ALSO_COLUMNS = "also_columns";
+/** "Apply to more columns", for a step that works on one column (`only`: the same kind of column as its main one). */
+const alsoOn = (only?: Field["only"]): Field => ({ name: ALSO_COLUMNS, label: "Also on", kind: "columns", optional: true, only });
 
 /** The operations of "compute_column" that take the columns in order, or one column and a fixed number. */
 const ARITHMETIC = ["add", "subtract", "multiply", "divide"];
@@ -74,6 +79,7 @@ export const STEP_TYPES: Record<string, StepType> = {
         ],
       },
       { name: "value", label: "Value", kind: "text", showIf: (params) => params.method === "constant" },
+      alsoOn(),
     ],
   },
   handle_outliers: {
@@ -101,6 +107,7 @@ export const STEP_TYPES: Record<string, StepType> = {
           { value: 3, label: "Only the extreme ones" },
         ],
       },
+      alsoOn("number"),
     ],
   },
   filter_rows: {
@@ -125,6 +132,7 @@ export const STEP_TYPES: Record<string, StepType> = {
         ],
       },
       { name: "value", label: "Value", kind: "text", showIf: (params) => params.operator !== "is_empty" && params.operator !== "is_not_empty" },
+      { ...alsoOn(), hint: "A row is kept when every one of these columns passes the test." },
     ],
   },
   rename_column: {
@@ -139,7 +147,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     description: 'Replace one value by another, for example "paris" by "Paris".',
     icon: Replace,
     color: "text-orange-500",
-    fields: [column, { name: "find", label: "Find", kind: "text" }, { name: "replace", label: "Replace with", kind: "text" }],
+    fields: [column, { name: "find", label: "Find", kind: "text" }, { name: "replace", label: "Replace with", kind: "text" }, alsoOn()],
   },
   sort_rows: {
     label: "Sort rows",
@@ -159,7 +167,7 @@ export const STEP_TYPES: Record<string, StepType> = {
       },
     ],
   },
-  drop_column: { label: "Remove a column", description: "Delete a column you do not need.", icon: Columns3, color: "text-red-500", fields: [column] },
+  drop_column: { label: "Remove a column", description: "Delete a column you do not need.", icon: Columns3, color: "text-red-500", fields: [column, alsoOn()] },
   change_type: {
     label: "Fix a column's format",
     description: "Read a column as numbers, dates or text when the import got it wrong.",
@@ -177,6 +185,7 @@ export const STEP_TYPES: Record<string, StepType> = {
           { value: "text", label: "Text" },
         ],
       },
+      alsoOn(),
     ],
   },
   compute_column: {
@@ -227,6 +236,7 @@ export const STEP_TYPES: Record<string, StepType> = {
           { value: "hour", label: "Hour" },
         ],
       },
+      alsoOn("date"),
     ],
   },
   bin_numbers: {
@@ -237,6 +247,7 @@ export const STEP_TYPES: Record<string, StepType> = {
     fields: [
       { ...column, only: "number" },
       { name: "bins", label: "Number of groups", kind: "choice", options: [2, 3, 4, 5, 10].map((value) => ({ value, label: String(value) })) },
+      alsoOn("number"),
     ],
   },
   merge: {
