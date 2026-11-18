@@ -811,10 +811,14 @@ No new library, no migration.
 | A remembered description could be changed by the code that receives it | Review | Every caller gets a copy |
 | Sorting by several columns by running the step once per column would make the last column the main one | Review before writing it | The sort takes all its columns in one call |
 | "Again on city" first copied the values the step already replaces | Seen in the browser | The same column again starts from empty settings |
+| A setting chosen while a new node was still being added would be lost: its panel starts again when the node's data arrives | Review after the browser test | The settings are locked while a node is being added or run |
+| Two requests at once could empty a cache between storing a value and reading it back | Review | The value is read once, into a local variable |
+| A step's quality report said "records in the file" | Seen in the browser | "records in this data" |
 
 ### How the AI verified the results
 
-- `uv run pytest`: 69 passed (5 new). `node scripts/test-pipeline.mjs`: ok. `node scripts/test-mcp.mjs`: passed. Type check and ESLint: no errors, on each commit alone.
+- `uv run pytest`: 69 passed (5 new). `node scripts/test-pipeline.mjs`: ok. `node scripts/test-mcp.mjs`: passed. Type check and ESLint: no errors, on each commit of the round checked out alone.
+- The three existing workflows run with exactly the same result for every step (status, label, rows, rows changed) as before this round.
 - Browser, on a test file with "Paris"/"paris"/"PARIS", "Lyon"/"lyon", "Alger"/"algiers", gaps and one outlier: removing the outlier suggestion left "Apply all 4"; applying them drew three grey nodes at once, then one replace node (7 rows changed) and two fills; "Again on city" with algiers → Alger: 10 rows changed; Ctrl + rectangle selected two nodes and moved both, the link back to the left was a mirrored S; a new sort node's panel opened before the server answered; sorting by region then price (largest first) worked; the Quality report and Removed and edited rows tabs showed the data after the fill step (4 rows edited); indicators: share of Paris 22.73% (10 of 44 rows), 8 different cities.
 
 ### What I kept or changed
