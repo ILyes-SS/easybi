@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { FixButton } from "@/components/prepare/fix-button";
 import { Button } from "@/components/ui/button";
 import type { Fix, Issue } from "@/lib/engine/types";
-import { ALSO_COLUMNS } from "@/lib/pipeline/step-types";
+import { ALSO_COLUMNS, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { useAction } from "@/lib/use-action";
 
 const ISSUE_ICONS: Record<Issue["kind"], LucideIcon> = {
@@ -18,17 +18,24 @@ const ISSUE_ICONS: Record<Issue["kind"], LucideIcon> = {
 };
 
 /**
- * The steps that apply these fixes, in a row. Every replacement goes into one step: the first
- * one, the others as its extra columns (on the same column or not), so look-alike values make one node.
+ * The steps that apply these fixes, in a row. Fixes of the same kind (every replacement, every
+ * filling of missing values...) go into one step: the first one, the others as its extra columns
+ * (on the same column or not), so each kind makes one node. Removed columns go last: another
+ * fix may still need them.
  */
 export function chainOf(fixes: Fix[]): Fix["step"][] {
-  const replacements = fixes.filter((fix) => fix.step.type === "replace_values");
-  return fixes.flatMap((fix) => {
-    if (fix.step.type !== "replace_values" || replacements.length < 2) return [fix.step];
-    if (fix !== replacements[0]) return [];
-    return [{ ...fix.step, params: { ...fix.step.params, [ALSO_COLUMNS]: replacements.slice(1).map((other) => other.step.params) } }];
-  });
+  const groups = new Map<string, Fix["step"][]>();
+  for (const { step } of fixes) {
+    // A step without a column (remove duplicates) has nothing to add to: it stays on its own.
+    const key = mergeable(step.type) ? step.type : `${step.type}:${groups.size}`;
+    groups.set(key, [...(groups.get(key) ?? []), step]);
+  }
+  const chain = [...groups.values()].map(([first, ...others]) => (others.length ? { ...first, params: { ...first.params, [ALSO_COLUMNS]: others.map((other) => other.params) } } : first));
+  return [...chain.filter((step) => step.type !== "drop_column"), ...chain.filter((step) => step.type === "drop_column")];
 }
+
+/** Whether a kind of step can do more than one column (`ALSO_COLUMNS`), so similar fixes can share its node. */
+export const mergeable = (type: string) => STEP_TYPES[type]?.fields.some((field) => field.name === ALSO_COLUMNS) ?? false;
 
 // Removed suggestions, per workflow. A suggestion is known by its kind, its column and its fixes,
 // not by its message: that one holds counts, which change with every step.

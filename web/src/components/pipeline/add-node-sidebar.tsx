@@ -2,11 +2,11 @@
 
 import { BrainCircuit, ChevronRight, LayoutDashboard, Lightbulb, Search } from "lucide-react";
 import { useState } from "react";
-import { IssueList, useRemovedSuggestions } from "@/components/quality/issue-list";
+import { IssueList, mergeable, useRemovedSuggestions } from "@/components/quality/issue-list";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { Fix, Issue } from "@/lib/engine/types";
-import { STEP_TYPES } from "@/lib/pipeline/step-types";
+import { ALSO_COLUMNS, moreColumns, STEP_TYPES } from "@/lib/pipeline/step-types";
 import { FILE, UNLINKED } from "@/lib/pipeline/steps";
 import { type Place, usePipeline } from "./pipeline-context";
 
@@ -31,7 +31,7 @@ export function AddNodeSidebar({ place, title, issuesAt, onClose }: { place: Pla
 }
 
 function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place; title: string; issuesAt: (nodeId: string) => Issue[] | null | undefined; onClose: () => void }) {
-  const { addStep, addSteps, addDashboard, trainModel, pending } = usePipeline();
+  const { addStep, addSteps, updateStep, addDashboard, trainModel, pending } = usePipeline();
   const [query, setQuery] = useState("");
   // After a fix, the next one goes after it: the place moves on while the sidebar stays open.
   const [place, setPlace] = useState(start);
@@ -39,8 +39,12 @@ function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place;
   // Right after a fix, the canvas does not have the new step yet: its problems are guessed as
   // the ones before, minus the one just fixed, until the real ones arrive.
   const [guessed, setGuessed] = useState<Issue[] | null>(null);
+  // The fix added last here: a fix of the same kind goes into its node instead of a new one.
+  const [last, setLast] = useState<Fix["step"] | null>(null);
+  // After such a fix, the node still shows its old problems until the server sends new ones.
+  const [stale, setStale] = useState<Issue[] | null | undefined>(undefined);
   const known = issuesAt(place.after);
-  const issues = known === undefined ? guessed : known;
+  const issues = known === undefined || known === stale ? guessed : known;
   const alone = place.after === UNLINKED;
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (...texts: string[]) => words.every((word) => texts.some((text) => text.toLowerCase().includes(word)));
@@ -78,10 +82,21 @@ function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place;
             searching={words.length > 0}
             onApply={async (issue, fix) => {
               if (pending) return; // one change at a time
+              const left = (issues ?? []).filter((other) => other !== issue);
+              if (last && last.type === fix.step.type && mergeable(last.type)) {
+                const merged = { ...last, params: { ...last.params, [ALSO_COLUMNS]: [...moreColumns(last.params), fix.step.params] } };
+                updateStep(place.after, merged.params);
+                setLast(merged);
+                setStale(known);
+                setGuessed(left);
+                setFixed(fixed + 1);
+                return;
+              }
               // quiet: stay here instead of opening the new step's panel, to go on with the next fix.
               const stepId = await addStep(fix.step.type, place, fix.step.params, true);
               if (stepId) {
-                setGuessed((issues ?? []).filter((other) => other !== issue));
+                setLast(fix.step);
+                setGuessed(left);
                 setPlace({ ...place, after: stepId });
                 setFixed(fixed + 1);
               }
