@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import type { StepParams } from "@/lib/engine/types";
 import type { FlowEdge } from "@/lib/pipeline/build-graph";
+import type { TableEdit } from "@/lib/pipeline/step-types";
 
 /**
  * Where a new node goes. `after`: the node it reads from ("none" = on its own,
@@ -29,6 +30,11 @@ export type PipelineActions = {
   addStep: (type: string, place: Place, params?: StepParams, quiet?: boolean) => Promise<string | null>;
   /** Add several steps in a row at `place`, each reading the one before ("apply all the fixes"). Resolves to the last one's id, or null. */
   addSteps: (chain: { type: string; params: StepParams }[], place: Place, quiet?: boolean) => Promise<string | null>;
+  /**
+   * A change made by hand on a node's Output table. It joins that node when it is an "edit the table" step;
+   * otherwise a new one is added right after the node (on its link, when it has one), and its panel opens.
+   */
+  editTable: (nodeId: string, edit: TableEdit) => void;
   /** Save a step's settings and run the pipeline again. Its node shows it is running meanwhile. */
   updateStep: (stepId: string, params: StepParams) => void;
   removeStep: (stepId: string) => void;

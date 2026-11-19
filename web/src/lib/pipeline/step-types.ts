@@ -1,4 +1,4 @@
-import { Activity, ArrowDownUp, Calculator, CalendarClock, Columns3, CopyMinus, Database, FileUp, Funnel, Group, type LucideIcon, Merge, PaintBucket, PencilLine, Replace, Type } from "lucide-react";
+import { Activity, ArrowDownUp, Calculator, CalendarClock, Columns3, CopyMinus, Database, FileUp, Funnel, Group, type LucideIcon, Merge, PaintBucket, PencilLine, Replace, TableProperties, Type } from "lucide-react";
 import type { StepParams } from "@/lib/engine/types";
 
 type Value = StepParams[string];
@@ -13,8 +13,9 @@ export type Field = {
    * "text": typed freely. "code": several lines of text (a SQL query).
    * "source": another table to merge with; it fills the `dataset` and `step` settings.
    * "columns": an ordered list of columns of the incoming data.
+   * "edits": the changes made by hand on the output table (`TableEdit`), listed to be removed.
    */
-  kind: "column" | "choice" | "text" | "code" | "source" | "columns";
+  kind: "column" | "choice" | "text" | "code" | "source" | "columns" | "edits";
   options?: { value: Value; label: string }[];
   /** For "column" and "columns": only offer columns of this type (it may depend on the other settings). */
   only?: "number" | "date" | ((params: StepParams) => "number" | "date" | undefined);
@@ -47,6 +48,32 @@ const alsoOn = (more: Partial<Field> = {}): Field => ({
 export function moreColumns(params: StepParams): StepParams[] {
   const { [ALSO_COLUMNS]: entries, ...settings } = params;
   return (Array.isArray(entries) ? entries : []).map((entry) => (typeof entry === "string" ? { ...settings, column: entry } : entry));
+}
+
+/** One change made by hand on a table preview (engine: `edit_table`). `row`: a position in the table as the edits before it left it. */
+export type TableEdit =
+  | { action: "set_cell"; row: number; column: string; value: string }
+  | { action: "delete_row" | "add_row"; row: number }
+  | { action: "delete_column"; column: string }
+  | { action: "add_column"; column: string; value: string };
+
+/** The kind of step that holds the edits made on a table preview. */
+export const EDIT_TABLE = "edit_table";
+
+/** An edit in a sentence, for the list of a step's edits. */
+export function describeEdit(edit: TableEdit): string {
+  switch (edit.action) {
+    case "set_cell":
+      return `Row ${edit.row + 1}, "${edit.column}": ${edit.value === "" ? "emptied" : `set to "${edit.value}"`}`;
+    case "delete_row":
+      return `Row ${edit.row + 1} removed`;
+    case "add_row":
+      return `Empty row added at row ${edit.row + 1}`;
+    case "delete_column":
+      return `Column "${edit.column}" removed`;
+    case "add_column":
+      return `Column "${edit.column}" added${edit.value ? ` with "${edit.value}"` : ""}`;
+  }
 }
 
 /** The operations of "compute_column" that take the columns in order, or one column and a fixed number. */
@@ -200,6 +227,13 @@ export const STEP_TYPES: Record<string, StepType> = {
       },
       { name: "new_value", label: "New value", kind: "text", showIf: (params) => params.by === "constant" },
     ],
+  },
+  [EDIT_TABLE]: {
+    label: "Edit the table by hand",
+    description: "Change a cell, remove or add rows and columns, right in the Output table of a node. Each change made there is kept in this step.",
+    icon: TableProperties,
+    color: "text-sky-500",
+    fields: [{ name: "edits", label: "Changes, in order", kind: "edits", hint: "To add one, edit the Output table: click a cell, or use the menus of the rows and columns." }],
   },
   sort_rows: {
     label: "Sort rows",

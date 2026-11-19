@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ColumnSummary, QualityReport, StepChanges, StepParams, TablePreview } from "@/lib/engine/types";
 import type { PipelineNode } from "@/lib/pipeline/build-graph";
-import { ALSO_COLUMNS, cleanParams, defaultParams, type Field, moreColumns, savedParams, STEP_TYPES } from "@/lib/pipeline/step-types";
+import { ALSO_COLUMNS, cleanParams, defaultParams, describeEdit, type Field, moreColumns, savedParams, STEP_TYPES, type TableEdit } from "@/lib/pipeline/step-types";
 import { FILE } from "@/lib/pipeline/steps";
 import { useAction } from "@/lib/use-action";
 import { FileUpload } from "./file-upload";
@@ -62,7 +62,7 @@ function Section({ title, hint, action, children, className = "" }: { title: str
  * turned (one line per column) to fit a narrow space; "Bigger view" shows it
  * almost full screen, the usual way round.
  */
-function DataSection({ title, hint, table, empty }: { title: string; hint: string; table: TablePreview | undefined; empty: string }) {
+function DataSection({ title, hint, table, empty, onEdit }: { title: string; hint: string; table: TablePreview | undefined; empty: string; onEdit?: (edit: TableEdit) => void }) {
   const [big, setBig] = useState(false);
   return (
     <Section
@@ -78,7 +78,7 @@ function DataSection({ title, hint, table, empty }: { title: string; hint: strin
       }
     >
       {table ? (
-        <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} transposed className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1" />
+        <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} transposed onEdit={onEdit} className="h-80 shrink-0 lg:h-auto lg:min-h-40 lg:flex-1" />
       ) : (
         <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{empty}</p>
       )}
@@ -88,7 +88,7 @@ function DataSection({ title, hint, table, empty }: { title: string; hint: strin
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{hint}</DialogDescription>
           </div>
-          {table && <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} className="min-h-0 flex-1" />}
+          {table && <PreviewTable columns={table.columns} rows={table.rows} total={table.rowCount} onEdit={onEdit} className="min-h-0 flex-1" />}
         </DialogContent>
       </Dialog>
     </Section>
@@ -179,8 +179,28 @@ function FieldControl(props: {
   const value = Array.isArray(raw) ? raw.filter((item) => typeof item === "string") : raw;
   const set = (next: StepParams[string]) => onChange({ [field.name]: next });
   let control;
-  const many = field.kind === "columns" || Array.isArray(value);
-  if (field.kind === "text" && Array.isArray(value)) {
+  const many = field.kind === "columns" || field.kind === "edits" || Array.isArray(value);
+  if (field.kind === "edits") {
+    // Removing one shifts nothing by itself: the ones after it were made on the table as it was with it.
+    const edits = (Array.isArray(raw) ? raw : []) as TableEdit[];
+    control =
+      edits.length === 0 ? (
+        <p className="text-sm">No change yet.</p>
+      ) : (
+        <ol className="grid gap-1">
+          {edits.map((edit, index) => (
+            <li key={index} className="flex items-center gap-1.5 rounded-md border px-2 py-1">
+              <span className="min-w-0 flex-1 truncate" title={describeEdit(edit)}>
+                {index + 1}. {describeEdit(edit)}
+              </span>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove: ${describeEdit(edit)}`} onClick={() => set(edits.filter((_, at) => at !== index))}>
+                <X />
+              </Button>
+            </li>
+          ))}
+        </ol>
+      );
+  } else if (field.kind === "text" && Array.isArray(value)) {
     // Several values (a fix for look-alike values replaces them all): one box each.
     control = (
       <div className="grid gap-1.5">
@@ -336,7 +356,7 @@ function MoreColumns({ field, stepType, params, columns, sources, onChange }: { 
 }
 
 function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; parent: PipelineNode | null; steps: PipelineNode[]; onClose: () => void }) {
-  const { datasetId, datasets, removeStep, updateStep, pending: saving } = usePipeline();
+  const { datasetId, datasets, removeStep, updateStep, editTable, pending: saving } = usePipeline();
   const { run, pending } = useAction();
   const { data } = node;
   const status = STATUS_META[data.status];
@@ -534,7 +554,16 @@ function PanelBody({ node, parent, steps, onClose }: { node: PipelineNode; paren
         {tab === "changes" ? null : picked ? (
           <PickedRows key={JSON.stringify(picked)} datasetId={datasetId} at={data.at} picked={picked} onClose={() => setPicked(null)} className="p-4" />
         ) : (
-          producesData && <DataSection title="Output" hint="What the next nodes receive." table={output} empty={data.adding ? "It runs as soon as it is added." : (data.error ?? "This step produced no data.")} />
+          producesData && (
+            <DataSection
+              title="Output"
+              hint="What the next nodes receive. Click a cell to change it; the menus of the rows and columns remove or add them. Each change is kept in an edit step."
+              table={output}
+              empty={data.adding ? "It runs as soon as it is added." : (data.error ?? "This step produced no data.")}
+              // Not while it runs: the table shown is about to be replaced, and positions in it with it.
+              onEdit={data.status === "ok" && !data.adding && !data.running && !saving ? (edit) => editTable(node.id, edit) : undefined}
+            />
+          )
         )}
       </div>
     </>

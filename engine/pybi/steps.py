@@ -215,6 +215,71 @@ def replace_values(df: pd.DataFrame, column: str, find: str | float | list, repl
     return df.assign(**{column: values.where(~matches, new)}), f'Replace {listed} with "{replace}" in "{column}"'
 
 
+def edit_table(df: pd.DataFrame, edits: list[dict] | None = None) -> tuple[pd.DataFrame, str]:
+    """Changes made by hand on the table preview, in order: one node holds them all.
+
+    An edit is one of:
+        {"action": "set_cell", "row": 3, "column": "Age", "value": "21"}  ("" empties the cell)
+        {"action": "delete_row", "row": 3}
+        {"action": "add_row", "row": 3}  (an empty row, put at that place: 0 = on top)
+        {"action": "delete_column", "column": "Age"}
+        {"action": "add_column", "column": "Note", "value": ""}  (every row gets the value)
+
+    `row` is a position in the table as the edits before it left it.
+    ponytail: rows are known by their position, so an edit lands on another row if a step
+    before this one changes the order or the number of rows. Key rows on an id column if that matters.
+    """
+    def position(edit: dict, end: int) -> int:
+        row = edit.get("row")
+        if not isinstance(row, int) or not 0 <= row <= end:
+            raise ValueError(f"Row {row if row is None else row + 1} is not in this data any more: remove that edit.")
+        return row
+
+    def column_of(edit: dict) -> str:
+        if edit.get("column") not in df.columns:
+            raise ValueError(f'The column "{edit.get("column")}" is not in this data any more: remove that edit.')
+        return edit["column"]
+
+    edits = edits or []
+    for edit in edits:
+        action = edit.get("action")
+        if action == "set_cell":
+            row, column = position(edit, len(df) - 1), column_of(edit)
+            values = df[column]
+            typed = edit.get("value")
+            new = None if typed is None or str(typed) == "" else comparable(values, typed)
+            # A whole-number or yes/no column cannot hold an empty cell or a decimal as it is.
+            if pd.api.types.is_bool_dtype(values) and new is None:
+                values = values.astype(object)
+            elif pd.api.types.is_integer_dtype(values) and (new is None or not float(new).is_integer()):
+                values = values.astype(float)
+            values = values.copy()
+            values.iloc[row] = new
+            df = df.assign(**{column: values})
+        elif action == "delete_row":
+            df = df.drop(index=df.index[position(edit, len(df) - 1)])
+        elif action == "add_row":
+            row = position(edit, len(df))
+            # A new label, so the rows already there keep theirs (see `changed_rows`).
+            label = (df.index.max() + 1) if len(df) else 0
+            empty = pd.DataFrame({name: [None] for name in df.columns}, index=[label]).astype(
+                {name: (float if pd.api.types.is_integer_dtype(df[name]) else object) for name in df.columns if not pd.api.types.is_float_dtype(df[name])})
+            df = pd.concat([df.iloc[:row], empty, df.iloc[row:]])
+        elif action == "delete_column":
+            df = df.drop(columns=column_of(edit))
+        elif action == "add_column":
+            name = str(edit.get("column") or "").strip()
+            if not name:
+                raise ValueError("Type the name of the new column.")
+            if name in df.columns:
+                raise ValueError(f'There is already a column named "{name}".')
+            typed = edit.get("value")
+            df = df.assign(**{name: None if typed is None or str(typed) == "" else typed})
+        else:
+            raise ValueError(f'"{action}" is not a known edit.')
+    return df, f"Edit the table by hand ({len(edits)} change{'' if len(edits) == 1 else 's'})"
+
+
 def change_type(df: pd.DataFrame, column: str, to: str) -> tuple[pd.DataFrame, str]:
     """Read a column as another kind of value: "number", "date" or "text".
 
@@ -430,6 +495,7 @@ STEP_TYPES = {
     "sort_rows": sort_rows,
     "replace_values": replace_values,
     "replace_if": replace_if,
+    "edit_table": edit_table,
     "change_type": change_type,
     "compute_column": compute_column,
     "date_part": date_part,
@@ -510,15 +576,16 @@ def changed_rows(before: pd.DataFrame, after: pd.DataFrame) -> pd.Series:
     after are compared, so sorting, removing rows or adding a column changes nothing.
     """
     shared = [name for name in after.columns if name in before.columns]
-    if not shared or not after.index.isin(before.index).all():
-        return pd.Series(False, index=after.index)
-    old = before.loc[after.index, shared]
+    kept = after.index.isin(before.index)  # rows added by the step (new labels) are not "changed"
     differ = pd.Series(False, index=after.index)
+    if not shared or not kept.any() or not after.index.is_unique or not before.index.is_unique:
+        return differ
+    old, new = before.loc[after.index[kept], shared], after.loc[kept, shared]
     for name in shared:
-        if old[name].dtype == after[name].dtype and old[name].equals(after[name]):
+        if old[name].dtype == new[name].dtype and old[name].equals(new[name]):
             continue  # most steps leave most columns as they were: skip the slow comparison below
-        a, b = old[name].astype(object), after[name].astype(object)
-        differ |= (a != b) & ~(a.isna() & b.isna())  # two empty cells are equal
+        a, b = old[name].astype(object), new[name].astype(object)
+        differ.loc[a.index] |= (a != b) & ~(a.isna() & b.isna())  # two empty cells are equal
     return differ
 
 

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { StepParams } from "@/lib/engine/types";
 import { COLUMN_WIDTH, type FlowEdge, NODE_ROOM, NODE_SIZE, type PipelineNode, ROW_HEIGHT } from "@/lib/pipeline/build-graph";
-import { defaultParams, STEP_TYPES } from "@/lib/pipeline/step-types";
+import { defaultParams, EDIT_TABLE, STEP_TYPES, type TableEdit } from "@/lib/pipeline/step-types";
 import { type Layout, UNLINKED } from "@/lib/pipeline/steps";
 import { useAction } from "@/lib/use-action";
 import { FlowEdgeView } from "./flow-edge";
@@ -146,6 +146,18 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     void send(stepsUrl, "PATCH", { stepId, params });
   }
 
+  function editTable(nodeId: string, edit: TableEdit) {
+    const node = nodes.find((candidate) => candidate.id === nodeId);
+    if (node?.data.kind === "step" && node.data.type === EDIT_TABLE) {
+      const edits = Array.isArray(node.data.params.edits) ? node.data.params.edits : [];
+      updateStep(nodeId, { ...node.data.params, edits: [...edits, edit] as StepParams[] });
+      return;
+    }
+    // On its one outgoing link, so what follows sees the edit; with none or several, a new branch.
+    const next = edges.filter((edge) => edge.source === nodeId && edge.data?.insertable);
+    void addStep(EDIT_TABLE, { after: nodeId, before: next.length === 1 ? next[0].target : undefined }, { edits: [edit] as StepParams[] });
+  }
+
   function removeStep(stepId: string) {
     setNodes(nodes.filter((node) => node.id !== stepId));
     setGuess(edges.filter((edge) => edge.source !== stepId && edge.target !== stepId));
@@ -175,6 +187,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     addStep,
     addSteps,
     updateStep,
+    editTable,
     removeStep,
     removeLink: (edge) => link(UNLINKED, edge.target, edge.data?.port),
     addDashboard,

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from api.main import app
 from pybi.io import read_table
 from pybi.profiling import profile
-from pybi.steps import apply_steps, run_pipeline
+from pybi.steps import apply_steps, run_pipeline, step_changes
 
 DATASETS = Path(__file__).parents[2] / "datasets"
 SAMPLES = ["sales.csv", "students.xlsx", "sensors.json"]
@@ -277,3 +277,24 @@ def test_replace_if_uses_the_other_rows():
     assert apply_steps(df, [{"type": "replace_if", "params": by_city}])[0]["age"].tolist() == [0, 20, 30, 0, 40]
     with pytest.raises(ValueError, match="no other row"):
         apply_steps(df, [{"type": "replace_if", "params": {"column": "age", "operator": "less", "value": "100", "by": "median"}}])
+
+
+def test_edit_table_by_hand():
+    df = pd.DataFrame({"name": ["a", "b", "c"], "age": [10, 20, 30]})
+    edits = [
+        {"action": "set_cell", "row": 0, "column": "age", "value": "12.5"},
+        {"action": "delete_row", "row": 1},
+        {"action": "add_row", "row": 0},
+        {"action": "set_cell", "row": 0, "column": "name", "value": "z"},
+        {"action": "add_column", "column": "note", "value": "ok"},
+        {"action": "delete_column", "column": "note"},
+    ]
+    result, log = apply_steps(df, [{"type": "edit_table", "params": {"edits": edits}}])
+    assert result["name"].tolist() == ["z", "a", "c"]
+    assert result["age"].iloc[1:].tolist() == [12.5, 30.0] and pd.isna(result["age"].iloc[0])
+    assert "6 changes" in log[0]["label"]
+    assert step_changes(df, {"type": "edit_table", "params": {"edits": edits[:1]}})["edited"]["after"]["rowCount"] == 1
+    for bad, message in [({"action": "delete_row", "row": 9}, "not in this data"), ({"action": "set_cell", "row": 0, "column": "zzz", "value": "1"}, "not in this data"),
+                         ({"action": "set_cell", "row": 0, "column": "age", "value": "abc"}, "not a number")]:
+        with pytest.raises(ValueError, match=message):
+            apply_steps(df, [{"type": "edit_table", "params": {"edits": [bad]}}])
