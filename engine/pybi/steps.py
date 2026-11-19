@@ -115,28 +115,78 @@ FILTER_TESTS = {
 }
 
 
-def filter_rows(df: pd.DataFrame, column: str, operator: str, value: str | float | None = None) -> tuple[pd.DataFrame, str]:
-    """Keep only the rows where a column passes a test (see `FILTER_TESTS`)."""
+def passes(values: pd.Series, operator: str, value: str | float | None = None) -> pd.Series:
+    """Which cells of a column pass a test (see `FILTER_TESTS`), as True/False per row."""
     if operator not in FILTER_TESTS:
         raise ValueError(f'"{operator}" is not a known test.')
-    values = df[column]
-    label = f'Keep rows where "{column}" {FILTER_TESTS[operator]}'
     if operator == "is_empty":
-        return df[values.isna()], label
+        return values.isna()
     if operator == "is_not_empty":
-        return df[values.notna()], label
+        return values.notna()
     if value is None or str(value).strip() == "":
         raise ValueError("Type the value to compare with.")
-    label = f'{label} "{value}"'
     if operator == "contains":
         # Plain text search, ignoring capitals; missing values never match.
-        return df[values.astype("string").str.contains(str(value), case=False, regex=False).fillna(False)], label
+        return values.astype("string").str.contains(str(value), case=False, regex=False).fillna(False).astype(bool)
     wanted = comparable(values, value)
     if operator == "equals":
-        return df[values == wanted], label
+        return values == wanted
     if operator == "not_equals":
-        return df[values != wanted], label
-    return df[values > wanted if operator == "greater" else values < wanted], label
+        return values != wanted
+    return values > wanted if operator == "greater" else values < wanted
+
+
+def test_label(column: str, operator: str, value) -> str:
+    """A test in a sentence: '"Age" is less than "18"'."""
+    label = f'"{column}" {FILTER_TESTS[operator]}'
+    return label if operator in ("is_empty", "is_not_empty") else f'{label} "{value}"'
+
+
+def filter_rows(df: pd.DataFrame, column: str, operator: str, value: str | float | None = None) -> tuple[pd.DataFrame, str]:
+    """Keep only the rows where a column passes a test (see `FILTER_TESTS`)."""
+    return df[passes(df[column], operator, value)], f"Keep rows where {test_label(column, operator, value)}"
+
+
+# What `replace_if` can put in the cells, and how it reads in a sentence.
+REPLACE_WITH = {
+    "mean": "the average", "median": "the median", "mode": "the most frequent value",
+    "min": "the smallest value", "max": "the largest value", "empty": "nothing (an empty cell)",
+}
+
+
+def replace_if(df: pd.DataFrame, column: str, operator: str, value: str | float | None = None, by: str = "mean",
+               new_value: str | float | None = None, where: str | None = None) -> tuple[pd.DataFrame, str]:
+    """Replace the cells of `column` on the rows that pass a test, by a value or a calculation.
+
+    The test is on `where` (default: `column` itself), e.g. "Age" less than 18.
+    `by`: a key of `REPLACE_WITH`, or "constant" for `new_value`. A calculation is
+    made on the other rows only: the average age of the people 18 or older, not
+    one dragged down by the values being replaced.
+    """
+    where = where or column
+    if where not in df.columns:
+        raise ValueError(f'This step needs the column "{where}", which this data does not have.')
+    values = df[column]
+    hit = passes(df[where], operator, value)
+    rest = values[~hit].dropna()
+    if by == "constant":
+        if new_value is None or str(new_value).strip() == "":
+            raise ValueError("Type the value to put in those cells.")
+        new, said = comparable(values, new_value), f'"{new_value}"'
+    elif by == "empty":
+        new, said = None, REPLACE_WITH[by]
+    elif by in REPLACE_WITH:
+        if by != "mode" and not pd.api.types.is_numeric_dtype(values):
+            raise ValueError(f'"{column}" is not a number column, so its {REPLACE_WITH[by].removeprefix("the ")} cannot be computed.')
+        if rest.empty:
+            raise ValueError(f"Every row passes the test {test_label(where, operator, value)}: no other row is left to compute {REPLACE_WITH[by]} from.")
+        new = rest.mode().iloc[0] if by == "mode" else getattr(rest, by)()
+        said = f"{REPLACE_WITH[by]} of the other rows ({short(new) if by != 'mode' else new})"
+    else:
+        raise ValueError(f'"{by}" is not a known way to replace values.')
+    # A whole-number column would otherwise refuse an average like 31.4: it becomes decimals.
+    result = values.astype(float) if new is not None and isinstance(new, float) and pd.api.types.is_integer_dtype(values) else values
+    return df.assign(**{column: result.mask(hit, new)}), f'Replace "{column}" with {said} where {test_label(where, operator, value)}'
 
 
 def sort_rows(df: pd.DataFrame, column: str, descending: bool = False, then_by: list[dict] | None = None) -> tuple[pd.DataFrame, str]:
@@ -379,6 +429,7 @@ STEP_TYPES = {
     "filter_rows": filter_rows,
     "sort_rows": sort_rows,
     "replace_values": replace_values,
+    "replace_if": replace_if,
     "change_type": change_type,
     "compute_column": compute_column,
     "date_part": date_part,

@@ -266,3 +266,14 @@ def test_api_merges_a_second_file():
     files = [("file", ("sales.csv", sales)), ("others", ("sales.csv", sales))]
     report = client.post("/profile", files=files, data={"steps": steps, "others_meta": meta}).json()
     assert report["rows"] == 1215 + 1200 and report["stepLog"][0]["label"] == 'Add the rows of "sales again"'
+
+
+def test_replace_if_uses_the_other_rows():
+    df = pd.DataFrame({"age": [10, 20, 30, 16, 40], "city": ["a", "b", "b", "a", "c"]})
+    result, log = apply_steps(df, [{"type": "replace_if", "params": {"column": "age", "operator": "less", "value": "18", "by": "mean"}}])
+    assert result["age"].tolist() == [30.0, 20.0, 30.0, 30.0, 40.0]  # the average of 20, 30 and 40
+    assert "where" in log[0]["label"] and "18" in log[0]["label"]
+    by_city = {"column": "age", "where": "city", "operator": "equals", "value": "a", "by": "constant", "new_value": "0"}
+    assert apply_steps(df, [{"type": "replace_if", "params": by_city}])[0]["age"].tolist() == [0, 20, 30, 0, 40]
+    with pytest.raises(ValueError, match="no other row"):
+        apply_steps(df, [{"type": "replace_if", "params": {"column": "age", "operator": "less", "value": "100", "by": "median"}}])
