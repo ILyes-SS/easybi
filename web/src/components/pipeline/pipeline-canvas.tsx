@@ -214,6 +214,12 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
     return node.data.status === "ok" && "issues" in node.data ? (node.data.issues ?? []) : null;
   }
 
+  /** The kind and settings of a step node, even one still being added (they are known already). */
+  function stepAt(nodeId: string) {
+    const node = nodes.find((candidate) => candidate.id === nodeId);
+    return node?.data.kind === "step" ? { type: node.data.type, params: node.data.params } : undefined;
+  }
+
   const openNode = nodes.find((node) => node.id === openId) ?? null;
   const parentId = edges.find((edge) => edge.target === openId && !edge.data?.port)?.source;
   const trainNode = nodes.find((node) => node.id === trainAt);
@@ -254,7 +260,7 @@ export function PipelineCanvas(props: { datasetId: string; datasets: { id: strin
         <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: 0.15 }} />
         <MiniMap position="bottom-right" pannable zoomable className="max-sm:hidden" nodeColor={(node: PipelineNode) => MINIMAP_COLORS[node.data.status]} />
       </ReactFlow>
-      <AddNodeSidebar place={adder} title={nodes.find((node) => node.id === adder?.after)?.data.title ?? ""} issuesAt={issuesAt} onClose={() => setAdder(null)} />
+      <AddNodeSidebar place={adder} title={nodes.find((node) => node.id === adder?.after)?.data.title ?? ""} issuesAt={issuesAt} stepAt={stepAt} onClose={() => setAdder(null)} />
       <NodePanel node={openNode} parent={nodes.find((node) => node.id === parentId) ?? null} steps={nodes.filter((node) => stepIds.has(node.id) && !node.data.adding)} onClose={() => setOpenId(null)} />
 
       {/* Training a model from the canvas: the same form as the Predictions page; the model then appears as a node. */}

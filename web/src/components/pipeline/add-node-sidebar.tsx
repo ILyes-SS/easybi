@@ -18,19 +18,22 @@ import { type Place, usePipeline } from "./pipeline-context";
  * @param title the name of the node the new one reads from.
  * @param issuesAt the quality problems of the data a node produces, as the canvas received them:
  * undefined while the canvas does not have that node yet, null when it produced no data.
+ * @param stepAt the kind and settings of a step node (a fix of the same kind joins it), undefined for other nodes.
  */
-export function AddNodeSidebar({ place, title, issuesAt, onClose }: { place: Place | null; title: string; issuesAt: (nodeId: string) => Issue[] | null | undefined; onClose: () => void }) {
+export function AddNodeSidebar({ place, title, issuesAt, stepAt, onClose }: { place: Place | null; title: string; issuesAt: (nodeId: string) => Issue[] | null | undefined; stepAt: StepAt; onClose: () => void }) {
   return (
     <Dialog open={place !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="top-0 right-0 left-auto flex h-dvh max-h-dvh w-full max-w-md translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 data-open:slide-in-from-right-8 data-open:zoom-in-100 sm:max-w-md">
         {/* A new key for each place: the search and the fixes start again. */}
-        {place && <SidebarBody key={`${place.after}>${place.before ?? ""}`} place={place} title={title} issuesAt={issuesAt} onClose={onClose} />}
+        {place && <SidebarBody key={`${place.after}>${place.before ?? ""}`} place={place} title={title} issuesAt={issuesAt} stepAt={stepAt} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place; title: string; issuesAt: (nodeId: string) => Issue[] | null | undefined; onClose: () => void }) {
+type StepAt = (nodeId: string) => Fix["step"] | undefined;
+
+function SidebarBody({ place: start, title, issuesAt, stepAt, onClose }: { place: Place; title: string; issuesAt: (nodeId: string) => Issue[] | null | undefined; stepAt: StepAt; onClose: () => void }) {
   const { addStep, addSteps, updateStep, addDashboard, trainModel, pending } = usePipeline();
   const [query, setQuery] = useState("");
   // After a fix, the next one goes after it: the place moves on while the sidebar stays open.
@@ -39,8 +42,6 @@ function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place;
   // Right after a fix, the canvas does not have the new step yet: its problems are guessed as
   // the ones before, minus the one just fixed, until the real ones arrive.
   const [guessed, setGuessed] = useState<Issue[] | null>(null);
-  // The fix added last here: a fix of the same kind goes into its node instead of a new one.
-  const [last, setLast] = useState<Fix["step"] | null>(null);
   // After such a fix, the node still shows its old problems until the server sends new ones.
   const [stale, setStale] = useState<Issue[] | null | undefined>(undefined);
   const known = issuesAt(place.after);
@@ -83,10 +84,11 @@ function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place;
             onApply={async (issue, fix) => {
               if (pending) return; // one change at a time
               const left = (issues ?? []).filter((other) => other !== issue);
-              if (last && last.type === fix.step.type && mergeable(last.type)) {
-                const merged = { ...last, params: { ...last.params, [ALSO_COLUMNS]: [...moreColumns(last.params), fix.step.params] } };
-                updateStep(place.after, merged.params);
-                setLast(merged);
+              // A fix of the same kind as the step it goes after joins that step, rather than making another node.
+              // Not on a link: the new step would then sit between two nodes, not after this one.
+              const target = place.before ? undefined : stepAt(place.after);
+              if (target && target.type === fix.step.type && mergeable(target.type)) {
+                updateStep(place.after, { ...target.params, [ALSO_COLUMNS]: [...moreColumns(target.params), fix.step.params] });
                 setStale(known);
                 setGuessed(left);
                 setFixed(fixed + 1);
@@ -95,7 +97,6 @@ function SidebarBody({ place: start, title, issuesAt, onClose }: { place: Place;
               // quiet: stay here instead of opening the new step's panel, to go on with the next fix.
               const stepId = await addStep(fix.step.type, place, fix.step.params, true);
               if (stepId) {
-                setLast(fix.step);
                 setGuessed(left);
                 setPlace({ ...place, after: stepId });
                 setFixed(fixed + 1);
