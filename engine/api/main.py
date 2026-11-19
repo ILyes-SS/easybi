@@ -199,7 +199,8 @@ def suggest_route(loaded: Loaded) -> dict:
 
 
 @app.post("/ml/train")
-def train_route(loaded: Loaded, target: str = Form(...), features: str = Form("null"), algorithm: str = Form("auto")) -> dict:
+def train_route(loaded: Loaded, target: str = Form(...), features: str = Form("null"), algorithm: str = Form("auto"),
+                test_size: float = Form(0.2), folds: int = Form(3), seed: int = Form(0)) -> dict:
     """Train a model predicting `target`, with one kind of model or the best of all (see `pybi.ml.train`).
 
     Returns the report plus the trained model as base64 text under "model":
@@ -208,7 +209,7 @@ def train_route(loaded: Loaded, target: str = Form(...), features: str = Form("n
     """
     df, _, _ = loaded
     try:
-        report, model_file = train(df, target, json.loads(features), algorithm)
+        report, model_file = train(df, target, json.loads(features), algorithm, test_size, folds, seed)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return {**report, "model": base64.b64encode(model_file).decode()}

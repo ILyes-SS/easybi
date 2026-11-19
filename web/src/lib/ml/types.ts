@@ -17,6 +17,8 @@ export type ModelReport = {
   candidates?: { key: string; name: string; score: number }[];
   trainRows: number;
   testRows: number;
+  /** How it was trained (absent on older models: 20% kept aside, 3 parts, split 0). */
+  settings?: { testSize: number; folds: number; seed: number };
   /** Most important first. */
   features: ModelFeature[];
   /** Regression: error, baselineError, improvement. Classification: accuracy, baselineAccuracy, improvement. */

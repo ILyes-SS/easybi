@@ -116,3 +116,12 @@ def test_api_train_predict_forecast():
     assert client.post("/ml/train", files=file, data={"target": "student_id"}).status_code == 422
     forecasted = client.post("/forecast", files=file, data={"date": "enrolled_on", "value": "final_grade", "agg": "mean"})
     assert forecasted.status_code == 200 and forecasted.json()["period"] == "day"
+
+
+def test_training_settings_change_the_split():
+    students = read("students.xlsx")
+    default, _ = train(students, "result", algorithm="tree")
+    report, _ = train(students, "result", algorithm="tree", test_size=0.4, folds=5, seed=7)
+    assert report["testRows"] > default["testRows"] and report["settings"] == {"testSize": 0.4, "folds": 5, "seed": 7}
+    with pytest.raises(ValueError, match="between 10% and 50%"):
+        train(students, "result", test_size=0.9)

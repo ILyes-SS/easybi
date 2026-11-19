@@ -79,9 +79,14 @@ export async function suggestWidgets(input: EngineInput): Promise<WidgetDraft[]>
   return (await (await callEngine("/suggest", input)).json()).widgets;
 }
 
+/** How a model is trained: the share of rows kept aside to check it, the parts "auto" compares on, and which random split. */
+export type TrainSettings = { testSize?: number; folds?: number; seed?: number };
+
 /** Ask the engine to train a model predicting `target` (`algorithm`: one kind of model, or "auto" for the best of all). Returns its report and the model file to store. */
-export async function trainModel(input: EngineInput, target: string, features: string[] | null, algorithm = "auto") {
-  const response = await callEngine("/ml/train", input, { target, features: JSON.stringify(features), algorithm });
+export async function trainModel(input: EngineInput, target: string, features: string[] | null, algorithm = "auto", settings: TrainSettings = {}) {
+  const fields = { test_size: settings.testSize, folds: settings.folds, seed: settings.seed };
+  const given = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined).map(([name, value]) => [name, String(value)]));
+  const response = await callEngine("/ml/train", input, { target, features: JSON.stringify(features), algorithm, ...given });
   const { model, ...report } = await response.json();
   // The engine keeps nothing: it sends the trained model back as base64 text.
   return { report: report as ModelReport, modelFile: new Uint8Array(Buffer.from(model, "base64")) };

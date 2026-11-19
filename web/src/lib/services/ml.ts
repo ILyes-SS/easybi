@@ -1,5 +1,5 @@
 import { createModel, deleteModel, findModel } from "@/lib/db/models";
-import { forecastSeries, predictWithModel, trainModel } from "@/lib/engine/client";
+import { forecastSeries, predictWithModel, trainModel, type TrainSettings } from "@/lib/engine/client";
 import { UserError } from "@/lib/errors";
 import type { ForecastRequest } from "@/lib/ml/types";
 import { deleteStoredFile, readStoredFile, saveFile } from "@/lib/storage";
@@ -19,11 +19,12 @@ export async function requireModel(id: string) {
  * @param features columns to learn from; null lets the engine use every suitable column.
  * @param stepId the step whose output it learns from. Default: the end of the pipeline.
  * @param algorithm the kind of model (see ALGORITHMS in engine/pybi/ml.py), or "auto" to compare them and keep the best.
+ * @param settings the split and the comparison (see `train` in engine/pybi/ml.py); the engine's defaults otherwise.
  */
-export async function trainAndSaveModel(datasetId: string, target: string, features: string[] | null, stepId?: string, algorithm = "auto") {
+export async function trainAndSaveModel(datasetId: string, target: string, features: string[] | null, stepId?: string, algorithm = "auto", settings: TrainSettings = {}) {
   const dataset = await requireDataset(datasetId);
   const at = stepId ?? endOf(dataset.steps as Step[]);
-  const { report, modelFile } = await trainModel(await engineInput(dataset, at), target, features, algorithm);
+  const { report, modelFile } = await trainModel(await engineInput(dataset, at), target, features, algorithm, settings);
   const storageKey = await saveFile(modelFile, "joblib");
   return createModel({ name: `Predict ${target}`, datasetId, stepId: at, target, task: report.task, report, storageKey });
 }

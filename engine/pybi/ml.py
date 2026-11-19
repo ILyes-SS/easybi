@@ -131,12 +131,12 @@ def join_names(names: list[str]) -> str:
     return quoted[0] if len(quoted) == 1 else f'{", ".join(quoted[:-1])} and {quoted[-1]}'
 
 
-def pick_algorithm(X: pd.DataFrame, y: pd.Series, features: list[str], task: str) -> tuple[str, list[dict]]:
+def pick_algorithm(X: pd.DataFrame, y: pd.Series, features: list[str], task: str, folds: int = 3) -> tuple[str, list[dict]]:
     """Try every kind of model and say which one does best.
 
     Each is scored by cross-validation on the learning rows only: they are cut
-    in 3 parts, and the model is trained on two and checked on the third, three
-    times. The rows kept aside for the final check are never used here, so that
+    in `folds` parts, and the model is trained on all but one and checked on
+    that one, once per part. The rows kept aside for the final check are never used here, so that
     check stays honest.
 
     Returns (best key, [{key, name, score}]) where score is the share of right
@@ -146,13 +146,14 @@ def pick_algorithm(X: pd.DataFrame, y: pd.Series, features: list[str], task: str
     scoring = "neg_mean_absolute_error" if task == "regression" else "accuracy"
     results = []
     for key, entry in ALGORITHMS.items():
-        scores = cross_val_score(build_pipeline(X, features, entry[index]()), X, y, cv=3, scoring=scoring)
+        scores = cross_val_score(build_pipeline(X, features, entry[index]()), X, y, cv=folds, scoring=scoring)
         results.append({"key": key, "name": entry[0], "score": round(abs(float(scores.mean())), 4), "rank": float(scores.mean())})
     best = max(results, key=lambda result: result["rank"])["key"]
     return best, [{name: value for name, value in result.items() if name != "rank"} for result in results]
 
 
-def train(df: pd.DataFrame, target: str, features: list[str] | None = None, algorithm: str = "auto") -> tuple[dict, bytes]:
+def train(df: pd.DataFrame, target: str, features: list[str] | None = None, algorithm: str = "auto",
+          test_size: float = 0.2, folds: int = 3, seed: int = SEED) -> tuple[dict, bytes]:
     """Train a model that predicts `target`, and explain how good it is.
 
     Args:
@@ -160,6 +161,9 @@ def train(df: pd.DataFrame, target: str, features: list[str] | None = None, algo
         target: name of the column to predict.
         features: columns to learn from; by default every usable column.
         algorithm: a key of `ALGORITHMS`, or "auto" to try them all and keep the best.
+        test_size: the share of rows kept aside to check the model (0.1 to 0.5).
+        folds: in how many parts "auto" cuts the learning rows to compare the models (2 to 10).
+        seed: which random split of the rows; the same seed gives the same split.
 
     Returns:
         (report, model_file). `report` is JSON-safe: task, metrics, baseline,
@@ -170,6 +174,10 @@ def train(df: pd.DataFrame, target: str, features: list[str] | None = None, algo
     """
     if target not in df.columns:
         raise ValueError(f'The column "{target}" is not in this data.')
+    if not 0.1 <= test_size <= 0.5:
+        raise ValueError("Keep between 10% and 50% of the rows aside to check the model.")
+    if not 2 <= folds <= 10:
+        raise ValueError("Compare the models on 2 to 10 parts of the rows.")
     task = choose_task(df[target])
     allowed = usable_features(df, target)
     features = [name for name in (features or allowed) if name in allowed]
@@ -183,13 +191,13 @@ def train(df: pd.DataFrame, target: str, features: list[str] | None = None, algo
             X[name] = X[name].astype("string").astype(object).where(X[name].notna(), np.nan)
     y = known[target] if task == "regression" else known[target].astype(str)
 
-    # The model learns on 80% of the rows and is judged on the 20% it has never seen.
+    # The model learns on most rows (80% by default) and is judged on the rest, which it has never seen.
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=SEED, stratify=y if task == "classification" else None
+        X, y, test_size=test_size, random_state=seed, stratify=y if task == "classification" else None
     )
     candidates = []
     if algorithm == "auto":
-        algorithm, candidates = pick_algorithm(X_train, y_train, features, task)
+        algorithm, candidates = pick_algorithm(X_train, y_train, features, task, folds)
     elif algorithm not in ALGORITHMS:
         raise ValueError(f'"{algorithm}" is not a known kind of model.')
     name, how_it_works = ALGORITHMS[algorithm][:2]
@@ -214,6 +222,7 @@ def train(df: pd.DataFrame, target: str, features: list[str] | None = None, algo
         "candidates": candidates,  # how each kind of model did, when they were compared
         "trainRows": len(X_train),
         "testRows": len(X_test),
+        "settings": {"testSize": test_size, "folds": folds, "seed": seed},
         "features": [describe_feature(known[name], share) for name, share in ranked],
         "warnings": [],
     }

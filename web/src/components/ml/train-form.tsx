@@ -30,6 +30,9 @@ export function TrainForm({ datasetId, stepId, columns, onTrained }: { datasetId
   const [target, setTarget] = useState(usable[0]?.name ?? "");
   const [excluded, setExcluded] = useState<string[]>([]);
   const [algorithm, setAlgorithm] = useState("auto");
+  const [testSize, setTestSize] = useState(0.2);
+  const [folds, setFolds] = useState(3);
+  const [seed, setSeed] = useState(0);
   const [calling, setCalling] = useState(false);
   // True while the model page is loading, so the button stays busy until we actually leave.
   const [opening, startOpening] = useTransition();
@@ -43,7 +46,7 @@ export function TrainForm({ datasetId, stepId, columns, onTrained }: { datasetId
       const response = await fetch("/api/models", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ datasetId, stepId, target, features, algorithm }),
+        body: JSON.stringify({ datasetId, stepId, target, features, algorithm, testSize, folds, seed }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
@@ -115,12 +118,33 @@ export function TrainForm({ datasetId, stepId, columns, onTrained }: { datasetId
         </select>
       </label>
 
+      <details className="rounded-lg border text-sm">
+        <summary className="cursor-pointer px-3 py-2 font-medium">Training settings</summary>
+        <div className="grid gap-3 px-3 pb-3 sm:grid-cols-3">
+          <label className="grid gap-1">
+            <span>Rows kept aside to check it: {Math.round(testSize * 100)}%</span>
+            <input type="range" min={0.1} max={0.5} step={0.05} value={testSize} onChange={(event) => setTestSize(Number(event.target.value))} className="accent-primary" />
+            <span className="text-xs text-muted-foreground">It learns on the other {Math.round((1 - testSize) * 100)}%.</span>
+          </label>
+          <label className="grid gap-1">
+            <span>Parts to compare models on</span>
+            <input type="number" min={2} max={10} value={folds} disabled={algorithm !== "auto"} onChange={(event) => setFolds(Math.min(10, Math.max(2, Math.round(Number(event.target.value)) || 3)))} className="h-8 rounded-lg border border-input bg-transparent px-2 disabled:opacity-50 dark:bg-input/30" />
+            <span className="text-xs text-muted-foreground">Only when the app picks the kind of model.</span>
+          </label>
+          <label className="grid gap-1">
+            <span>Random split number</span>
+            <input type="number" min={0} value={seed} onChange={(event) => setSeed(Math.max(0, Math.round(Number(event.target.value)) || 0))} className="h-8 rounded-lg border border-input bg-transparent px-2 dark:bg-input/30" />
+            <span className="text-xs text-muted-foreground">Another number picks other rows to check on.</span>
+          </label>
+        </div>
+      </details>
+
       <div className="flex items-center gap-3">
         <Button disabled={training || candidates.length === excluded.length} onClick={train}>
           {training ? <LoaderCircle className="animate-spin" /> : <BrainCircuit />}
           {training ? "Training…" : "Train a model"}
         </Button>
-        {training && <p className="text-sm text-muted-foreground">Learning on 80% of the rows, then checking on the rest. A few seconds.</p>}
+        {training && <p className="text-sm text-muted-foreground">Learning on {Math.round((1 - testSize) * 100)}% of the rows, then checking on the rest. A few seconds.</p>}
       </div>
     </div>
   );
