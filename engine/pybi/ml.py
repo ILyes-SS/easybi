@@ -82,7 +82,8 @@ def usable_features(df: pd.DataFrame, target: str) -> list[str]:
     features = []
     for name in df.columns:
         role = detect_role(df[name])
-        if name == target or role not in ("measure", "category"):
+        # An empty column (one just added by hand, say) has nothing to learn from.
+        if name == target or role not in ("measure", "category") or df[name].isna().all():
             continue
         if role == "category" and df[name].nunique() > MAX_CATEGORY_VALUES:
             continue

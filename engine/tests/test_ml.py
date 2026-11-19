@@ -125,3 +125,9 @@ def test_training_settings_change_the_split():
     assert report["testRows"] > default["testRows"] and report["settings"] == {"testSize": 0.4, "folds": 5, "seed": 7}
     with pytest.raises(ValueError, match="between 10% and 50%"):
         train(students, "result", test_size=0.9)
+
+
+def test_an_empty_column_is_not_learned_from():
+    students = read("students.xlsx").assign(note=None)
+    report, _ = train(students, "result", algorithm="tree")
+    assert "note" not in [feature["name"] for feature in report["features"]]
