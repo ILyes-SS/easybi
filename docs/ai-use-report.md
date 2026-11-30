@@ -833,7 +833,7 @@ No new library, no migration.
 
 ### Prompt
 
-- *To complete: paste the prompt of this round (the AI session that wrote it could not recover it).*
+- *To complete: paste the prompt of this round.*
 
 ### Generated output
 
@@ -848,12 +848,12 @@ No new library, no migration.
 
 ### Problems encountered (by the AI, and how it solved them)
 
-| Problem | Fix |
-|---|---|
-| Training failed after a column was added by hand: an empty column was given to the model | Columns with no value are left out of the model's inputs (`usable_features`), tested |
-| Counting the rows a step changed assumed every row of the output existed before; an added row broke it | `changed_rows` compares only the rows that existed before; added rows are not "changed" |
-| A whole-number column cannot hold 12.5 or an empty cell | It becomes a decimal column when an edit or a replacement needs it |
-| A fix joining the step before it did not happen when the sidebar was reopened later | The sidebar reads the kind of the node it adds after from the canvas (`stepAt`), not from what it added itself |
+| Problem | How it was found | Fix |
+|---|---|---|
+| Training failed after a column was added by hand: an empty column was given to the model | *Not recorded* | Columns with no value are left out of the model's inputs (`usable_features`), tested |
+| Counting the rows a step changed assumed every row of the output existed before; an added row broke it | *Not recorded* | `changed_rows` compares only the rows that existed before; added rows are not "changed" |
+| A whole-number column cannot hold 12.5 or an empty cell | *Not recorded* | It becomes a decimal column when an edit or a replacement needs it |
+| A fix added after a step of its kind did not join that step once the sidebar was opened again | *Not recorded* | It now joins it in that case too (commit `2eb1dfe`) |
 
 Known ceiling, marked `ponytail:` in `edit_table`: hand edits know rows by their position, so a step added before them that reorders or removes rows moves them onto other rows.
 

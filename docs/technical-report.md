@@ -49,7 +49,7 @@ on any dataset.
 | MCP tools return facts and sentences, not pictures | An assistant reads numbers and the engine's plain-language explanations, and gives the user links to the pages for the visuals. |
 | Tool errors are answers | A wrong id or an impossible step comes back as an explained error the assistant can relay or recover from. |
 | Stateless MCP endpoint, optional token | Each request is independent (simple, works on any hosting). `MCP_TOKEN` can lock the endpoint until real accounts exist. |
-| The pipeline is a tree, and "the data at a step" is a chain | A step reads from exactly one place (another step or the file). So the data coming out of any node is the file plus the chain of steps leading to it (`pathTo`), and every existing engine route keeps receiving a straight list. Only the canvas needs the whole tree, through one new route (`/pipeline`). Only a merge step has a second input (another dataset, or a step of the same pipeline), drawn as a second link. |
+| The pipeline is a tree, and "the data at a step" is a chain | A step reads from one main place (another step or the file). So the data coming out of any node is the file plus the chain of steps leading to it (`pathTo`), and every existing engine route keeps receiving a straight list. Only the canvas needs the whole tree, through one new route (`/pipeline`). Only a merge step has a second input (another dataset, or a step of the same pipeline), drawn as a second link. |
 | A failing step is saved, not refused, on the canvas | Like n8n: the node turns red with the engine's explanation, what comes after it turns grey, and other branches keep working. Refusing would make it impossible to add a step before filling in its settings. One-click fixes, recipes, templates and the AI assistant still use the strict mode, where a step that cannot run is refused. |
 | Dashboards and models name the step they read | `stepId` on each ("source" = the raw file). That is what a link to a dashboard node means, and why two dashboards can show two different preparations of the same file. |
 | The canvas never owns the truth | Every action is sent to the server, the engine re-runs the pipeline, and the page comes back with fresh nodes. Only positions are kept in the browser between two answers. |
@@ -107,7 +107,7 @@ Defined in `web/prisma/schema.prisma`. Every top-level table also has `ownerId` 
 
 A step: `{ "id": "…", "type": "fill_missing", "params": { "column": "Région", "method": "constant", "value": "Unknown" }, "inputs": ["<id of previous step>"] }`
 
-A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région", "chart": "bar", "x": "Région", "y": "Quantité", "agg": "sum", "groupBy": null, "dateUnit": "auto", "color": 0, "layout": { "x": 0, "y": 0, "w": 6, "h": 4 } }`
+A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région", "chart": "bar", "x": "Région", "y": "Quantité", "agg": "sum", "groupBy": null, "dateUnit": "auto", "color": 0, "layout": { "x": 0, "y": 0, "w": 6, "h": 6 } }`
 
 ## 4. Implemented functions
 
@@ -343,7 +343,7 @@ These are the simplifications made on purpose, each findable in the code by sear
 - A step added from the canvas is saved before it is configured, so what follows it (dashboards included) has no data until its settings are filled in.
 - A model keeps the data it was trained on: to use another branch, a new model is trained from there.
 - Nodes added outside the canvas (by the AI assistant) are placed automatically and can overlap until they are dragged.
-- The whole pipeline is re-run on every change and every page load. The engine remembers recently read files and column descriptions, which keeps a 35-step workflow under 1 s of engine time on the sample files; larger files would need the prepared data itself cached.
+- The whole pipeline is re-run on every change and every page load. The engine remembers recently read files and column descriptions, which brought a 35-step workflow from 9 s to 1.8 s per page load (0.7 s of it in the engine); larger files would need the prepared data itself cached.
 - There is no free formula step: a computed column is one of the listed operations (arithmetic, average, min, max, join as text) over chosen columns or a number; anything more goes through the SQL step.
 - Watched files must be in the app's own `inbox/` folder; the app does not read arbitrary paths or URLs. Changes are looked for every few minutes while the server runs, not instantly. Reports are saved in the app, not emailed.
 - Optimistic updates cover the canvas (add, remove, link, unlink); other screens wait for the server.
