@@ -5,9 +5,9 @@
 ## Before the demo
 
 1. `./dev.sh`, then open http://localhost:3000. The header must say "Engine connected".
-4. Connect the assistant beforehand (see the root README) and check it lists the PyBI tools. Have `cd web && node scripts/test-mcp.mjs` ready as a fallback proof.
-2. Delete old datasets so the list starts empty.
-3. Keep the `datasets/` folder open in a file explorer, ready to drag from.
+2. Connect the assistant beforehand (see the root README) and check it lists the PyBI tools. Have `cd web && node scripts/test-mcp.mjs` ready as a fallback proof.
+3. Delete old datasets so the list starts empty.
+4. Keep the `datasets/` folder open in a file explorer, ready to drag from.
 
 ## Script
 
@@ -27,6 +27,8 @@
 | 8e | "+" > "SQL query": `SELECT "Région", SUM(Quantité) AS total FROM data GROUP BY 1` | "For people who know SQL, any reshaping in one step. It can only read: the engine refuses anything else." |
 | 8f | "+" > "Merge with other data", pick another dataset or a step of this pipeline, "How the rows relate": many to many; hover the second link and delete it with its bin | "Two sources become one table: rows added underneath, or columns matched on a key, one-to-one up to many-to-many. A merge step has two inputs." |
 | 8g | "+" on the last node: open "Suggested fixes" at the top of the sidebar; apply two | "The quality problems of the data at that node, in one place. Each fix adds a step and the next one goes after it." |
+| 8g2 | "+" > "Replace values on a condition": Chiffre d'affaires is greater than 10000, replace with the median of the other rows | "A fix I write as a rule: the data-entry errors above 10,000 become the median of the rows that do not pass the test, so the errors do not drag it." |
+| 8g3 | In a node's Output table, click a cell and change it; open a row's menu and remove it | "Hand edits are steps too: they go into one 'Edit the table by hand' node, listed and removable one by one. The file is still untouched." |
 | 8h | "+" > "Prediction model" | "A model is a node too: data in, what it learned out. Four kinds of model were compared and the best one kept." |
 | 9 | "Save as recipe", name it | "The whole pipeline is now reusable." |
 | 10 | Upload `sales.csv` again (as "next month"), "Apply a recipe" | "Same cleaning in one click. The median is recomputed on the new file." |
@@ -42,7 +44,7 @@
 | 20 | Home page: click the "Sensors and energy" example | "A template is sample data, cleaning steps and a dashboard, created through the same functions a user would use." |
 | 21 | On `students.xlsx`: New dashboard, "Suggest a dashboard" | "No template needed for your own file: the app proposes charts from the column roles. Note it averages grades instead of adding them up." |
 | 22 | Students dataset: click the last node, "Predict or forecast", predict `result`, Train | "I only chose what to predict. The app chose classification, and... 100%? It warns me: `final_grade` is the answer in disguise." |
-| 23 | Go back, untick `final_grade`, train again | "An honest model: 76% correct, against 71% for always answering 'pass'. Here are its mistakes and what matters most." |
+| 23 | Go back, untick `final_grade`, open "Training settings" to show the share kept aside, then train again | "An honest model: 76% correct, against 71% for always answering 'pass'. Here are its mistakes and what matters most." |
 | 24 | Move the what-if sliders (study hours, previous grade, absences) | "The prediction follows. This shows what the model learned, not a guarantee of cause and effect." |
 | 25 | Sensors dataset: predict `power_kw`; push the load slider | "A number this time, so a regression. The error is 85% smaller than guessing the average." |
 | 26 | Sales (template) dataset: Forecast `Chiffre d'affaires` | "History, forecast and a range that should contain the real value 8 times out of 10. A range is more honest than one number." |
@@ -107,6 +109,10 @@
 | Where does the panel get its tables? | `web/src/components/pipeline/node-panel.tsx` → `/api/datasets/[id]/preview` → `previewNode` |
 | Where are node positions saved? | `savePositions` in `pipeline-canvas.tsx` → `saveLayout` in `preparation.ts` (the `layout` column of `Dataset`) |
 | How is a step removed from the middle? | `web/src/lib/services/preparation.ts` → `removeStep` |
+| How does "replace on a condition" compute its value? | `engine/pybi/steps.py` → `replace_if` (on the rows that fail the test, via `passes`) |
+| What happens when I edit a table cell? | `PreviewTable` `onEdit` in `web/src/components/quality/preview-table.tsx` → `editTable` in `pipeline-canvas.tsx` → `edit_table` in `engine/pybi/steps.py` |
+| Why do fixes of the same kind make one node? | `chainOf` and `mergeable` in `web/src/components/quality/issue-list.tsx`; the sidebar joins a fix to the step before it (`stepAt` in `add-node-sidebar.tsx`) |
+| Where are the training settings checked? | `engine/pybi/ml.py` → `train` (`test_size`, `folds`, `seed`) |
 | What happens on upload? | `web/src/lib/services/datasets.ts` → `importDataset` |
 | How does the web app call Python? | `web/src/lib/engine/client.ts` → `profileFile` |
 
@@ -122,7 +128,7 @@
 | "Add a new kind of step" (e.g. round a column) | `engine/pybi/steps.py`: write a function returning `(df, label)`, add it to `STEP_TYPES` |
 | "Offer another fix for missing values" | `engine/pybi/profiling.py`, `missing_value_fixes`: add a `fix(...)` line. No interface change needed |
 | "Recommend the average instead of the median" | Same function: swap the order of the two lines (the first fix is the recommended one) |
-| "Change the default recipe name" | `web/src/components/prepare/step-list.tsx`: `defaultName` |
+| "Change the default recipe name" | `web/src/app/datasets/[id]/page.tsx`: `defaultName` of `SaveRecipeButton` |
 | "Add a calculation" (e.g. standard deviation) | `engine/pybi/charts.py`: add `"std"` to `AGGREGATIONS`; `web/src/lib/dashboard/types.ts`: add it to `Aggregation` and `AGGREGATION_LABELS` |
 | "Show 10 categories instead of 20" | `engine/pybi/charts.py`: `MAX_CATEGORIES` |
 | "Make bars square / lines thicker" | `web/src/components/charts/to-option.ts`: `borderRadius`, `lineStyle.width` |
@@ -133,8 +139,8 @@
 | "Make new charts wider / taller" | `web/src/lib/dashboard/layout.ts`: `CHART_SIZE` |
 | "Add a chart to a template" | `web/src/lib/templates.ts`: add a `chart(...)` line |
 | "Change the look of the exported page" | `web/src/lib/dashboard/export-html.ts`: the `<style>` block |
-| "Use another model" (e.g. gradient boosting) | `engine/pybi/ml.py`, `train`: replace `RandomForestRegressor` / `RandomForestClassifier` |
-| "Test on 30% instead of 20%" | `engine/pybi/ml.py`, `train`: `test_size` |
+| "Add another kind of model" | `engine/pybi/ml.py`: one entry in `ALGORITHMS` (name, sentence, regressor, classifier) |
+| "Test on 30% instead of 20%" | Live: "Training settings" in the training form. Default: `engine/pybi/ml.py`, `train`: `test_size`, and `testSize` in `web/src/components/ml/train-form.tsx` |
 | "Make the range 95% instead of 80%" | `engine/pybi/forecast.py`: `INTERVAL` (and the "8 times out of 10" sentence) |
 | "Forecast 12 months ahead by default" | `engine/pybi/forecast.py`: `HORIZON` |
 | "Reword an explanation" | `engine/pybi/ml.py` or `forecast.py`: the sentence itself |

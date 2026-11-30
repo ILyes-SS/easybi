@@ -11,7 +11,8 @@ when they ran and red, with the reason, when they failed.
 
 It covers the whole path: import a CSV, Excel, JSON or SQL dump file, read its quality
 report, fix issues in one click or with your own steps (rename, filter, sort,
-replace, fix a format, compute a column, SQL), branch the pipeline, merge it
+replace, replace on a condition, fix a format, compute a column, SQL, or edit
+the table by hand), branch the pipeline, merge it
 with another dataset, save it as a reusable recipe, build or auto-generate
 dashboards with filters and a drag-and-drop layout, export them
 (HTML, PDF, CSV, Excel), train a prediction model explained in plain language,
@@ -48,7 +49,7 @@ and prints a `postgres://...` URL to use as `DATABASE_URL`.
 ## Tests
 
 ```bash
-cd engine && uv run pytest               # 69 tests: every feature and the full flow on the three sample datasets (about 30 s)
+cd engine && uv run pytest               # 73 tests: every feature and the full flow on the three sample datasets (about 30 s)
 cd web && npx tsc --noEmit               # type check
 cd web && node scripts/test-pipeline.mjs # the pipeline's tree logic (no server needed)
 cd web && node scripts/test-mcp.mjs      # with the app running: the full flow through the MCP server

@@ -20,6 +20,7 @@ displays the result.
 | `src/lib/pipeline/` | `steps.ts`: how steps hang together (the chain leading to a step, the end of the pipeline). `step-types.ts`: the catalog of step types with their icon and form. `build-graph.ts`: turns a dataset and the engine's run into the nodes and links of the canvas |
 | `src/components/pipeline/` | The pipeline canvas (React Flow), the main screen of a dataset: `pipeline-canvas.tsx` owns the server calls, `pipeline-node.tsx` and `flow-edge.tsx` draw nodes and links, `node-panel.tsx` is the input / settings / output panel |
 | `src/lib/templates.ts` | The ready-made examples offered on the home page |
+| `src/components/quality/` | The quality report pieces; `preview-table.tsx` is every data table, editable on a node's Output; `issue-list.tsx` groups suggested fixes of the same kind into one step (`chainOf`) |
 | `src/components/charts/` | `to-option.ts` turns a widget + numbers into an ECharts configuration; `chart.tsx` draws it |
 | `src/mcp/` | The MCP server: `server.ts` assembles it, `tools/` holds one file per group of tools, `result.ts` formats answers and errors |
 | `scripts/test-mcp.mjs` | End-to-end check of the MCP server against the running app |

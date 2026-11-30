@@ -37,8 +37,8 @@ on any dataset.
 | PDF = the same page with the print dialog | One export to maintain. The page has a fixed width matching a landscape A4 sheet, so screen and paper look the same. |
 | The user picks only the column to predict | The engine decides the rest: a number with many values is a regression, a few labels a classification; identifiers, free text and dates are refused with a reason. |
 | Every model is compared with a naive baseline | "Right 76% of the time" means nothing alone. Next to "always answering the most common value is right 71% of the time" it does. The baseline is the best answer that ignores all columns. |
-| Judged on rows the model never saw | 80% of the rows to learn, 20% to check, with a fixed seed so results are reproducible. |
-| Random forest as the "better model" | Works on numbers and categories without tuning or scaling, and is hard to break on small messy data. Not the most accurate method, but a dependable one for a first answer. |
+| Judged on rows the model never saw | By default 80% of the rows to learn, 20% to check, with a fixed seed so results are reproducible. "Training settings" change the share kept aside (10% to 50%), the number of parts the models are compared on (2 to 10) and the seed; the report records the settings used. |
+| Four kinds of model compared, the best one kept | Random forest, gradient boosting, linear and decision tree are scored by cross-validation on the learning rows only (`pick_algorithm`), so the final check stays honest. The user can also impose one kind. None needs tuning or scaling. |
 | Importance by shuffling a column | "How much worse does the model get if this column is scrambled?" is measured per original column on unseen rows, so it can be stated in one sentence. |
 | The explanation is written by the engine | Sentences are built from the metrics in Python, so the interface and (later) an AI assistant show the same wording. |
 | A "too good to be true" warning | When one column gives a near-perfect score, it is probably the answer in disguise (pass/fail and the grade it comes from). The app says so and suggests retraining without it. |
@@ -49,7 +49,7 @@ on any dataset.
 | MCP tools return facts and sentences, not pictures | An assistant reads numbers and the engine's plain-language explanations, and gives the user links to the pages for the visuals. |
 | Tool errors are answers | A wrong id or an impossible step comes back as an explained error the assistant can relay or recover from. |
 | Stateless MCP endpoint, optional token | Each request is independent (simple, works on any hosting). `MCP_TOKEN` can lock the endpoint until real accounts exist. |
-| The pipeline is a tree, and "the data at a step" is a chain | A step reads from exactly one place (another step or the file). So the data coming out of any node is the file plus the chain of steps leading to it (`pathTo`), and every existing engine route keeps receiving a straight list. Only the canvas needs the whole tree, through one new route (`/pipeline`). Merging two branches (a join) is not possible in this model. |
+| The pipeline is a tree, and "the data at a step" is a chain | A step reads from exactly one place (another step or the file). So the data coming out of any node is the file plus the chain of steps leading to it (`pathTo`), and every existing engine route keeps receiving a straight list. Only the canvas needs the whole tree, through one new route (`/pipeline`). Only a merge step has a second input (another dataset, or a step of the same pipeline), drawn as a second link. |
 | A failing step is saved, not refused, on the canvas | Like n8n: the node turns red with the engine's explanation, what comes after it turns grey, and other branches keep working. Refusing would make it impossible to add a step before filling in its settings. One-click fixes, recipes, templates and the AI assistant still use the strict mode, where a step that cannot run is refused. |
 | Dashboards and models name the step they read | `stepId` on each ("source" = the raw file). That is what a link to a dashboard node means, and why two dashboards can show two different preparations of the same file. |
 | The canvas never owns the truth | Every action is sent to the server, the engine re-runs the pipeline, and the page comes back with fresh nodes. Only positions are kept in the browser between two answers. |
@@ -92,20 +92,22 @@ Preparation flow: clicking a fix sends `{type, params}` to
 run the whole list on the raw file, and saves it only if that succeeds. The page
 then reloads its report, now computed on the prepared data.
 
-### Data model (so far)
+### Data model
+
+Defined in `web/prisma/schema.prisma`. Every top-level table also has `ownerId` (empty until accounts exist) and `createdAt`.
 
 | Table | Fields |
 |---|---|
-| `Dataset` | name, fileName, storageKey, sizeBytes, rowCount, columns (name/type/role), importOptions, steps, ownerId, createdAt |
-| `Recipe` | name, steps, ownerId, createdAt |
+| `Dataset` | name, fileName, storageKey, sizeBytes, rowCount, columns (name/type/role), importOptions, steps, layout (node positions on the canvas), folder, watchFile and fileHash (watched inbox file) |
+| `RefreshRun` | datasetId (deleted with its dataset), status (updated/failed), rowCount, message: one line of a dataset's "History of changes" |
+| `Recipe` | name, steps (a copy, not a link) |
+| `Dashboard` | name, datasetId (deleted with its dataset), stepId (the step it reads; "source" = raw file), widgets, filters (kept so a reload shows the same view), reportEvery (day/week/month), updatedAt |
+| `Report` | dashboardId (deleted with its dashboard), storageKey: a saved HTML copy of a dashboard |
+| `MlModel` | name, datasetId (deleted with its dataset), stepId, target, task, report (metrics, importances, explanation, training settings), storageKey (model file) |
 
 A step: `{ "id": "…", "type": "fill_missing", "params": { "column": "Région", "method": "constant", "value": "Unknown" }, "inputs": ["<id of previous step>"] }`
 
-| `Dashboard` | name, datasetId (deleted with its dataset), widgets, ownerId, createdAt, updatedAt |
-
-A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région", "chart": "bar", "x": "Région", "y": "Quantité", "agg": "sum", "groupBy": null, "dateUnit": "auto", "color": 0 }`
-
-| `MlModel` | name, datasetId (deleted with its dataset), target, task, report (metrics, importances, explanation), storageKey (model file), ownerId, createdAt |
+A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région", "chart": "bar", "x": "Région", "y": "Quantité", "agg": "sum", "groupBy": null, "dateUnit": "auto", "color": 0, "layout": { "x": 0, "y": 0, "w": 6, "h": 4 } }`
 
 ## 4. Implemented functions
 
@@ -114,7 +116,7 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 | 1 | Data import (CSV, Excel, JSON; separators, encodings, date and number formats) | Done | `engine/pybi/io.py` |
 | 2 | Data quality report (types, missing, duplicates, outliers, unique counts) | Done | `engine/pybi/profiling.py`, `web/src/components/quality` |
 | 5 | Column understanding (date, measure, category, identifier, free text) | Done | `engine/pybi/roles.py` |
-| 3 | Data preparation: one-click fixes (at the top of the "add a node" sidebar), and steps the user describes: rename, filter, sort, replace, fix a format, compute a column from any number of columns (arithmetic, average, min, max, join as text), extract part of a date, group numbers into ranges, SQL query, merge with another dataset or branch (one-to-one to many-to-many, any join kind). Import also reads SQL dumps | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/lib/pipeline/step-types.ts` |
+| 3 | Data preparation: one-click fixes (at the top of the "add a node" sidebar), and steps the user describes: rename, filter, sort, replace, fix a format, replace values on a condition (by a value, or by the average, median, most frequent, smallest or largest value of the other rows), edit the table by hand (change a cell, add or remove rows and columns, all kept in one step), compute a column from any number of columns (arithmetic, average, min, max, join as text), extract part of a date, group numbers into ranges, SQL query, merge with another dataset or branch (one-to-one to many-to-many, any join kind). Import also reads SQL dumps | Done | `engine/pybi/steps.py`, `web/src/lib/services/preparation.ts`, `web/src/lib/pipeline/step-types.ts` |
 | 3+ | Pipeline canvas as the main screen of a dataset: click a node for its input, settings and output (the file node shows its quality report, a model node its results); add a step, a dashboard or a model after any node; insert on a link; draw and delete links; branches and merges; saved positions; green/red status with row counts; optimistic updates | Done (beyond the brief, which asked only for pipeline-ready storage) | `web/src/components/pipeline/`, `web/src/lib/pipeline/`, `run_pipeline` in `engine/pybi/steps.py` |
 | 4 | Recipe replay: same preparation and same dashboard on a new file | Done | `replayDashboard` in `web/src/lib/services/dashboards.ts` |
 | 6 | Auto-dashboard: suggested KPIs and charts | Done | `engine/pybi/suggest.py` |
@@ -123,7 +125,7 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 | 9 | Dashboard editor with drag-and-drop layout (move, resize) | Done | `web/src/components/dashboard/dashboard-view.tsx`, `web/src/lib/dashboard/layout.ts` |
 | 10 | Save, reload, duplicate dashboards; export as HTML and PDF; prepared data as CSV/Excel | Done | `web/src/lib/services/dashboards.ts`, `web/src/lib/dashboard/export-html.ts` |
 | 14 | Templates: sales, student results, sensors and energy | Done | `web/src/lib/templates.ts` |
-| 11 | ML wizard: classification or regression chosen automatically; four kinds of model (random forest, gradient boosting, linear, decision tree) compared by cross-validation, or one imposed; baseline, plain-language report; trained from the canvas or the Predictions page | Done | `engine/pybi/ml.py`, `web/src/components/ml/` |
+| 11 | ML wizard: classification or regression chosen automatically; four kinds of model (random forest, gradient boosting, linear, decision tree) compared by cross-validation, or one imposed; training settings (share of rows kept aside, parts compared on, random split); baseline, plain-language report; trained from the canvas or the Predictions page | Done | `engine/pybi/ml.py`, `web/src/components/ml/` |
 | 12 | What-if simulator | Done | `engine/pybi/ml.py` `predict`, `web/src/components/ml/what-if.tsx` |
 | 13 | Forecasting with an uncertainty range | Done | `engine/pybi/forecast.py`, `web/src/components/ml/forecast-panel.tsx` |
 | 15 | MCP server: 14 tools covering datasets, quality, preparation, dashboards, charts, predictions, forecasts and exports | Done | `web/src/mcp/`, `web/src/app/api/mcp/route.ts` |
@@ -132,7 +134,7 @@ A widget: `{ "id": "…", "kind": "chart", "title": "Sum of Quantité by Région
 
 ## 5. Evidence that it works on different datasets
 
-### Automated tests (`cd engine && uv run pytest`): 50 passed
+### Automated tests (`cd engine && uv run pytest`): 73 passed
 
 **Full flow** (`engine/tests/test_full_flow.py`), one test per domain, with no
 dataset-specific code except the file name: import, quality report, recommended
@@ -177,20 +179,22 @@ Preparation, on each of the three datasets:
 | Box plot | Equal to pandas quantiles on `sales.csv` |
 | Model comparison | Four kinds scored, the kept one has the best score; an imposed kind is not compared |
 | `/pipeline` with preview | Per-step status and columns; input and output tables of the last step; issues with their fixes |
+| Replace on a condition | Ages under 18 replaced by the average of the others (30, not one dragged down by the replaced values); a test on another column; "no other row" when every row passes |
+| Edit the table by hand | Set a cell (a whole-number column becomes decimals for 12.5), remove and add rows and columns, in order; the edited row counted as changed; a missing row or column, or text in a number column, refused with a clear message |
 
-Charts (7 tests): bar totals compared with a plain pandas `groupby` on `sales.csv`;
+Charts: bar totals compared with a plain pandas `groupby` on `sales.csv`;
 monthly line in time order with 24 points; one series per machine on
 `sensors.json` (45 days x 3 machines); scatter, histogram and KPI on
 `students.xlsx`; value, range and date filters; a dashboard with a deleted
 column and a text column used as a value returns two explained errors and one
 correct KPI.
 
-Suggestions (4 tests): on each of the three files the auto-dashboard returns 4
+Suggestions: on each of the three files the auto-dashboard returns 4
 indicators and 4 to 6 charts, and every one of them computes without error; a
 temperature is averaged, a quantity summed; a table with only numbers, or only
 text, still gets a valid (smaller) suggestion.
 
-Machine learning (8 tests). The sample data was generated with known patterns, so the tests check that the model finds them:
+Machine learning. The sample data was generated with known patterns, so the tests check that the model finds them:
 
 | Dataset | Prediction | Result |
 |---|---|---|
@@ -199,6 +203,8 @@ Machine learning (8 tests). The sample data was generated with known patterns, s
 | `students.xlsx` | `result` without the grade | Better than the baseline but below 100%; a strong profile predicts "pass", a weak one "fail" |
 | `sales.csv` | `Canal` (generated at random) | No better than the baseline, and the explanation says so |
 | `sales.csv` | `Chiffre d'affaires` | Same metrics on two trainings (reproducible); model file under 3 MB |
+| `students.xlsx` | `result` with training settings | 40% kept aside gives more check rows, the settings are in the report; 90% is refused |
+| `students.xlsx` | `result` with an empty column added | The empty column is not used to learn |
 
 Forecasts: monthly on `sales.csv` (24 months of history, 6 ahead, yearly cycle
 detected), daily on `sensors.json`; the range always contains the forecast and
@@ -337,8 +343,8 @@ These are the simplifications made on purpose, each findable in the code by sear
 - A step added from the canvas is saved before it is configured, so what follows it (dashboards included) has no data until its settings are filled in.
 - A model keeps the data it was trained on: to use another branch, a new model is trained from there.
 - Nodes added outside the canvas (by the AI assistant) are placed automatically and can overlap until they are dragged.
-- The whole pipeline is re-run on every change and every page load. Fine for files of a few MB; a cache would be needed beyond.
-- There is no free formula step: a computed column is one operation between a column and another column or a number (anything more goes through the SQL step).
+- The whole pipeline is re-run on every change and every page load. The engine remembers recently read files and column descriptions, which keeps a 35-step workflow under 1 s of engine time on the sample files; larger files would need the prepared data itself cached.
+- There is no free formula step: a computed column is one of the listed operations (arithmetic, average, min, max, join as text) over chosen columns or a number; anything more goes through the SQL step.
 - Watched files must be in the app's own `inbox/` folder; the app does not read arbitrary paths or URLs. Changes are looked for every few minutes while the server runs, not instantly. Reports are saved in the app, not emailed.
 - Optimistic updates cover the canvas (add, remove, link, unlink); other screens wait for the server.
 - Folders are one level deep and apply to datasets only.
@@ -347,11 +353,12 @@ These are the simplifications made on purpose, each findable in the code by sear
 - Saved recipes cannot be renamed or deleted from the interface yet.
 - Charts show at most 20 categories (the largest), 8 coloured series and 2,000 scatter points; a pie groups everything after 7 slices as "Other".
 - The default calculation of a manually added chart is a sum; suggested charts guess sum or average from the column name. Both can be changed in the builder.
-- Filters are not saved with the dashboard: they reset when the page is reloaded (exports do use the filters on screen).
 - Clicking a chart filters only when its axis is a column with a list of values, not a date or a number range.
 - On a phone the cards are stacked and cannot be moved.
 - Exported charts use the chart library's default number format, and the PDF goes through the browser's print dialog (a dashboard taller than one page continues on the next).
-- Models: one method (random forest) with fixed settings, no tuning; the score comes from a single 80/20 split, so it can move by a few points on small data.
+- Models: four kinds compared with their default settings, no tuning of each one; the final score comes from a single split (20% kept aside by default), so it can move by a few points on small data or with another seed.
+- A hand edit of a table knows rows by their position: if a step before it changes the order or the number of rows, the edit lands on another row.
+- "Replace values on a condition" computes the average, median... on the rows that fail the test, at run time; it refuses when no row is left.
 - The "answer in disguise" warning only catches the obvious case (one column giving a near-perfect score).
 - The what-if simulator shows what the model would answer; it does not prove that changing a value causes the change.
 - Forecasts assume the future resembles the past, need at least 12 periods, and ignore other columns.
