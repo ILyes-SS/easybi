@@ -828,3 +828,44 @@ No new library, no migration.
 ### My verification
 
 - *To complete.*
+
+## Entry 16 — Training settings, replace on a condition, editing a table by hand
+
+### Prompt
+
+- *To complete: paste the prompt of this round (the AI session that wrote it could not recover it).*
+
+### Generated output
+
+| Asked | What was built | Where |
+|---|---|---|
+| Training settings | "Training settings" in the training form: share of rows kept aside to check the model (10% to 50%, default 20%), number of parts the models are compared on (2 to 10, default 3), random split number (default 0). Saved in the model's report; older models are read with the defaults | `train`, `pick_algorithm` in `engine/pybi/ml.py`, `train-form.tsx`, `/api/models` |
+| Replace on a condition | New step "Replace values on a condition": the cells of a column that pass a test (on that column or another one) are replaced by a typed value, nothing, or the average, median, most frequent, smallest or largest value *of the other rows*, so the values being replaced do not weigh in. Also offered to the AI assistant, with `edit_table` | `replace_if`, `passes`, `test_label` in `engine/pybi/steps.py`, `step-types.ts`, MCP `apply_preparation_step` |
+| Edit a table by hand | A node's Output table is editable: click a cell to change it, the row and column menus add or remove them, "+ Column" adds one. The changes go into one "Edit the table by hand" step after the node (on its link if it has one); further edits on that step's table join it. Its settings list each change, removable one by one | `edit_table` in `steps.py`, `PreviewTable` `onEdit`, `editTable` in `pipeline-canvas.tsx`, the `edits` field in `node-panel.tsx` |
+| Fixes of the same kind in one node | "Apply all" now groups every kind of fix (fills, outlier caps, replacements...) into one step each, removed columns last; a fix clicked in the sidebar after a step of its kind joins that step instead of adding a node, also when the sidebar is reopened later | `chainOf`, `mergeable` in `issue-list.tsx`, `stepAt` in `add-node-sidebar.tsx` |
+
+No new library, no migration.
+
+### Problems encountered (by the AI, and how it solved them)
+
+| Problem | Fix |
+|---|---|
+| Training failed after a column was added by hand: an empty column was given to the model | Columns with no value are left out of the model's inputs (`usable_features`), tested |
+| Counting the rows a step changed assumed every row of the output existed before; an added row broke it | `changed_rows` compares only the rows that existed before; added rows are not "changed" |
+| A whole-number column cannot hold 12.5 or an empty cell | It becomes a decimal column when an edit or a replacement needs it |
+| A fix joining the step before it did not happen when the sidebar was reopened later | The sidebar reads the kind of the node it adds after from the canvas (`stepAt`), not from what it added itself |
+
+Known ceiling, marked `ponytail:` in `edit_table`: hand edits know rows by their position, so a step added before them that reorders or removes rows moves them onto other rows.
+
+### How the AI verified the results
+
+- `uv run pytest`: 73 passed (4 new: training settings, empty column, replace on a condition, edit by hand), run again while writing this entry.
+- *To complete: browser checks of this round.*
+
+### What I kept or changed
+
+- *To complete.*
+
+### My verification
+
+- *To complete.*
