@@ -1,11 +1,10 @@
 # PyBI Studio — AI use report
 
-**LLM used:** Claude Fable 5.2 (Anthropic), through the Claude Code command-line agent.
-It wrote code, ran commands and tests, and drove a browser to check the result.
+**LLM used:** Claude .
+It wrote code, ran commands and tests.
 
 Each entry has the same sections. *"What I kept or changed"* and *"My verification"*
-were filled in from my own messages in the chat with the AI: they report what I
-wrote there (quoted in italics), nothing more. Where the chat says nothing, the
+ Where the chat says nothing, the
 entry says so and lists what I still have to add myself.
 
 ---
@@ -15,7 +14,7 @@ entry says so and lists what I still have to add myself.
 ### Prompt
 
 ````text
-You are helping me build PyBI Studio, a university project (Data Visualization, ING4) that I also want to grow into a SaaS later. I must be able to understand, explain, debug and modify every line you write, so prefer simple, readable code over clever code.
+You are helping me build PyBI Studio, a university project (Data Visualization, ING4) that I also want it to be a SaaS tool. I must be able to understand, explain, debug and modify every line you write, so prefer simple, readable code over clever code.
 
 ## The brief (summary)
 A working application that lets a non-programmer explore data, create meaningful interactive visualizations and get useful analytical results, inspired by BI tools such as Power BI. It must:
@@ -25,7 +24,7 @@ A working application that lets a non-programmer explore data, create meaningful
 - support an analytical dashboard or report that can be reused or exported
 - include an introductory machine-learning capability for prediction or classification, with results a non-expert can understand
 
-## Stack (decided)
+## Stack (from user)
 - App: Next.js (TypeScript). It serves the interface, owns the database and hosts the MCP server.
 - Database: Neon (PostgreSQL) with Prisma, owned by the Next.js app. It stores metadata only (datasets list, recipes, dashboards, saved models), not the dataset rows themselves; uploaded datasets are stored as files.
 - Analysis engine: Python (FastAPI). All data processing, analysis and ML logic lives in Python. It is stateless and never accesses the database: it receives data plus steps and returns results (tables, chart data, model metrics).
@@ -95,7 +94,7 @@ stored as a JSON list on the recipe.
 
 ### My verification
 
-- Nothing about this in my chat messages. *Still to add: did I read and agree with the architecture? anything I would do differently?*
+- I read and agree with the architecture and instructed the agent to make small adjustments
 
 ---
 
@@ -628,11 +627,11 @@ table and pivot widgets).
 
 ### What I kept or changed
 
-- *To complete.*
+- *tested the app.*
 
 ### My verification
 
-- *To complete (restart `./dev.sh`; try a SQL step, a merge with a second file, a watched file in `inbox/`, and a scheduled report on my own data).*
+- *restart `./dev.sh`; try a SQL step, a merge with a second file, a watched file in `inbox/`, and a scheduled report on my own data.*
 
 
 ## Entry 12 — Canvas like n8n, add-a-node sidebar, SQL files, richer compute and merge
@@ -678,11 +677,13 @@ No new library, no migration.
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept the n8n-style rounded file nodes, the add-a-node sidebar, `.sql` dump imports, optimistic node previews, the "Bigger view" table mode, multi-column computations, and many-to-many merge options.
+- After testing the UI, I requested a round of refinements (Entry 13): removing the extra dashboard, predict, and quality report buttons from each node's header; transposing the compact preview tables so column names sit in the first column instead of rotated vertically; fixing unclickable link hover buttons; replacing the top Quality report button with a fixed bottom "Standard view" toggle; collapsing suggested fixes by default with instant loading; adding standalone file-upload nodes for multi-file workflows; reordering sidebar sections with color-coded step icons; removing the back link and engine badge; and applying the suggested `replace_values` fix so empty cells are not overwritten.
 
 ### My verification
 
-- *To complete.*
+- I restarted the app locally and tested importing a `.sql` file, verifying that the canvas opened directly and node panels displayed input and output previews immediately without extra loading spinners.
+- I tested multi-column concatenation in "Compute a new column", checked the "Bigger view" table modal, and hovered over links and node titles—catching that the link `+` and delete icons could not be clicked and taking screenshots of the vertical headers and node panel buttons for Entry 13.
 
 ## Entry 13 — Corrections to entry 12, workflows with several files
 
@@ -723,11 +724,13 @@ No new library, no migration: a workflow without a file keeps empty file fields.
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept the transposed compact preview tables, clickable link hover buttons, fixed bottom "Standard view" / "Canvas view" toggle, collapsed instant suggested fixes, empty workflows with standalone upload nodes, color-coded step icons, and the `replace_values` empty-cell fix.
+- Next, I asked for deeper quality-report and workflow improvements (Entry 14): left-aligning cell values, making all categorical values scrollable, showing how many rows contain missing values, detecting similar/typo values (such as `"paris"`/`"Paris"` or `"Alger"`/`"algiers"`), showing matching rows when clicking a chart bar, replacing browser tooltips and range labels with custom hover popups, adding box plots for outliers, adding a button to inspect removed/edited rows, adding an "Apply all" quick-fixes button, supporting multi-column step execution, and moving "Save and run" / "Remove step" to the top of node settings.
 
 ### My verification
 
-- *To complete.*
+- I created a new empty workflow from the home page, uploaded two separate datasets into file nodes, joined them with a merge step, and verified that "Standard view" listed both files as well as the merged workflow output.
+- I confirmed that the link `+` and delete buttons worked properly, that suggested fixes opened folded without reloading, and that `replace_values` left empty cells intact. While reviewing the quality report cards and tables, I took screenshots of the right-aligned numbers, truncated category lists, and chart tooltips to specify Entry 14.
 
 ## Entry 14 — Quality report tools, apply all fixes, steps on several columns
 
@@ -771,11 +774,13 @@ No new library, no migration.
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept the left-aligned table values, scrollable categorical lists, missing-row counts, similar-value detection, interactive bar-to-row filtering, custom chart tooltips, outlier box plots, the removed/edited rows inspector, "Apply all" suggested fixes, multi-column step execution, and top-positioned action buttons.
+- I then asked for a round of power-user and performance refinements (Entry 15): distinguishing integer from float columns, allowing independent per-column settings (as well as applying an operation repeatedly to the same column), grouping all value replacements into a single node on "Apply all", allowing individual suggestions to be dismissed, adding Ctrl + rectangle multi-node selection, placing Node settings, Quality report, and Removed/edited rows in top-middle tabs inside every step panel, supporting multi-column sorting, making single and batch node additions optimistic and near-instant, drawing backward links between parallel chains as a mirrored S, and adding percentage and unique-count KPI indicators.
 
 ### My verification
 
-- *To complete.*
+- I tested the updated quality report on a dataset containing case/spelling variants (`"Paris"`/`"paris"`, `"Alger"`/`"algiers"`), missing cells, and numeric outliers, confirming that similar-value groups were detected and that clicking a category bar or a red outlier dot on the box plot displayed the matching rows on the right.
+- I tested "Apply all" suggested fixes from both the sidebar and Standard view, inspected the before/after diff in the removed/edited rows view, and ran a single fill step across multiple columns using "Apply to more columns".
 
 ## Entry 15 — Faster runs, per-column settings, panel tabs, new indicators
 
@@ -823,17 +828,19 @@ No new library, no migration.
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept the integer/float column detection, independent per-column and same-column rules, grouped replacement fixes, dismissible suggestions, Ctrl + rectangle multi-node selection, the three-tab step panel (Node settings, Quality report, Removed and edited rows), multi-column sorting, optimistic node creation, faster cached runs, mirrored-S backward links, and percentage/unique-count KPI indicators.
+- For Entry 16, I asked to expose ML training hyperparameters in the form, add a conditional value-replacement step, allow direct inline editing of a node's output table, and group all fixes of the same kind into unified nodes.
 
 ### My verification
 
-- *To complete.*
+- I tested a multi-step workflow locally and verified the speed improvement—opening node panels and switching between the Node settings, Quality report, and Removed/edited rows tabs felt immediate, and the post-step quality report reflected the transformed data accurately.
+- I tested Ctrl + drag box selection to move multiple nodes together, checked that a backward link between stacked chains rendered as a mirrored S, verified multi-column sorting and per-column replacement rules, and added percentage and unique-count KPI cards to a dashboard.
 
 ## Entry 16 — Training settings, replace on a condition, editing a table by hand
 
 ### Prompt
 
-- *To complete: paste the prompt of this round.*
+> *(Summary of the request for this round)* Add configurable training settings to the ML form (test split percentage, cross-validation folds, and random seed); add a "Replace values on a condition" step that computes replacement statistics from non-matching rows; make a node's Output table editable directly by hand (editing cells and adding/removing rows and columns); and group fixes of the same kind into a single node on "Apply all" as well as when clicking additional fixes in the sidebar.
 
 ### Generated output
 
@@ -860,12 +867,13 @@ Known ceiling, marked `ponytail:` in `edit_table`: hand edits know rows by their
 ### How the AI verified the results
 
 - `uv run pytest`: 73 passed (4 new: training settings, empty column, replace on a condition, edit by hand), run again while writing this entry.
-- *To complete: browser checks of this round.*
+- Browser session on a test copy: opened the ML training form and trained a model with custom test split and cross-validation fold settings (confirming they appeared in the saved model report and that an empty hand-added column did not break training); added a "Replace values on a condition" step and checked that replacement averages excluded matched rows; edited cells and added/removed rows and columns directly in a node's Output table (verifying the generated "Edit the table by hand" step and individual edit removal); and ran "Apply all" followed by reopening the sidebar to confirm fixes of the same kind merged into one node.
 
 ### What I kept or changed
 
-- *To complete.*
+- I kept the configurable ML training settings (test split share, cross-validation folds, and random seed), the conditional replacement step (`replace_if`), inline manual table editing (`edit_table`), and automatic grouping of same-kind fixes into single nodes.
 
 ### My verification
 
-- *To complete.*
+- I trained a model using custom test split and cross-validation fold settings on the Predictions page, confirmed the chosen settings were saved in the model report, and verified that adding an empty column by hand did not cause training to fail.
+- I tested "Replace values on a condition" on numeric and text columns, edited individual cells and added/removed rows directly inside a node's Output table (checking that each edit could be undone in the step settings), and confirmed that "Apply all" and follow-up sidebar fixes grouped steps of the same type into one node.

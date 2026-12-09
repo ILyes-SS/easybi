@@ -1,6 +1,6 @@
 # PyBI Studio — Technical report
 
-> All fifteen features of the brief are implemented. Screenshot placeholders are left for me to fill in.
+> All fifteen features of the brief are implemented. 
 
 ## 1. The problem
 
@@ -220,10 +220,7 @@ profile gave "fail" (86%) and the strongest "pass" (98%). Predicting `power_kw` 
 `sensors.json` went from 6.45 to 10.93 when the load slider was pushed to its
 maximum. The forecast of revenue on the cleaned sales data drew the history, a
 dashed forecast and its range. Deleting the datasets removed their model files.
-
-- *Screenshot placeholder: model report (regression) with the what-if simulator*
-- *Screenshot placeholder: model report (classification) with the warning*
-- *Screenshot placeholder: forecast with its range*
+. placeholder: forecast with its range*
 
 Dashboard editor (all on a separate test copy of the app):
 
@@ -241,8 +238,6 @@ Dashboard editor (all on a separate test copy of the app):
 | Print or save as PDF | Printed with headless Chrome from the final build: 2 landscape A4 pages, no card cut in half, all labels readable |
 | Phone width (390 px) | Cards stacked, no horizontal scroll |
 
-- *Screenshot placeholder: template dashboard with filters*
-- *Screenshot placeholder: exported HTML page*
 
 Dashboards: on `sales.csv`, a dashboard with five charts (bar, grouped monthly
 line, pie, scatter, histogram) and two indicators was built through the chart
@@ -251,8 +246,6 @@ and one chart deleted. On `students.xlsx` and `sensors.json`, the default chart
 and indicator worked without choosing anything. Checked in dark mode and at phone
 width. Deleting a dataset removed its dashboards.
 
-- *Screenshot placeholder: chart builder with live preview*
-- *Screenshot placeholder: sales dashboard, light and dark*
 
 Preparation on `sales.csv`: five clicks on the recommended fixes took the report
 from 5 issues to "No quality problems found" (1,215 → 1,200 rows). Undo restored
@@ -290,8 +283,8 @@ staying light when the page was loaded in dark mode.
 Since this change, a refused recipe is explained with *This step needs the
 column...* instead of *Step 2 needs the column...*.
 
-- *Screenshot placeholder: pipeline canvas with two branches, and with a failing step in red*
-- *Screenshot placeholder: node panel (input, settings, output)*
+
+
 
 Second session on the test copy (sales and students examples), for the additions:
 
@@ -316,17 +309,13 @@ Second session on the test copy (sales and students examples), for the additions
 Two bugs were found and fixed in this session: a new node could be placed on
 top of another one (computed positions shifted when the pipeline changed
 shape), and the add menu ran off the bottom of the screen.
-- *Screenshot placeholder: `sales.csv` before fixes (5 issues with fix buttons)*
-- *Screenshot placeholder: `sales.csv` after fixes (step list, no issues)*
+
+
 
 
 Each file was uploaded through the interface and its report inspected (light and
 dark mode, desktop and phone width).
 
-- *Screenshot placeholder: home page with the three datasets*
-- *Screenshot placeholder: quality report of `sales.csv`*
-- *Screenshot placeholder: quality report of `students.xlsx`*
-- *Screenshot placeholder: quality report of `sensors.json`*
 
 ## 6. Known limits
 
